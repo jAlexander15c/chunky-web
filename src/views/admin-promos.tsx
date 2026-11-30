@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ChecklistPicker } from "@/components/checklist-picker";
 import { FullSheet, SheetChevron } from "@/components/full-sheet";
 import { createPromo, deletePromo, fetchAdminPromos, fetchMenu, formatPrice, HttpError, updatePromo, getPanamaToday } from "@/helpers";
 import type { IMenuCategory, IMenuItem, IPromoAdmin, IPromoInput } from "@/helpers";
@@ -86,8 +87,8 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
         {editing !== undefined && <FullSheet title={selecting ? "Aplica a" : editing ? "Editar promo" : "Nueva promo"} onClose={closeSheet}>{(close) => selecting ? <div className="adm-promo-editor">
             <p>Elige categorías completas o productos individuales.</p>
             <h3>Categorías</h3>{categories.map((category) => <label key={category.id}><input type="checkbox" checked={draft.categoryIds.includes(category.id)} onChange={() => toggleTarget("categoryIds", category.id)} /> {category.name}</label>)}
-            <h3>Productos</h3>{items.map((item) => <label key={item.id}><input type="checkbox" checked={draft.itemIds.includes(item.id)} onChange={() => toggleTarget("itemIds", item.id)} /> {item.name}</label>)}
-            <button className="adm-btn adm-btn--solid" type="button" onClick={() => setSelecting(false)}>Listo</button>
+            <ChecklistPicker label="Productos" placeholder="Busca el producto" options={items.map((item) => ({ id: item.id, label: item.name, detail: categories.find((category) => category.id === item.categoryId)?.name }))} selected={draft.itemIds} onToggle={(id) => toggleTarget("itemIds", id)} />
+            <div className="adm-sheet-acts"><button className="adm-btn adm-btn--solid" type="button" onClick={() => setSelecting(false)}>Listo · {draft.categoryIds.length + draft.itemIds.length} elegidos</button></div>
         </div> : <form className="adm-promo-editor" onSubmit={(event) => { event.preventDefault(); void save(close); }}>
             <label>Nombre que ve el cliente<input required maxLength={40} value={draft.name} disabled={busy} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
             <fieldset disabled={busy}><legend>Tipo</legend><label><input type="radio" name="kind" checked={draft.kind === "two_for_one"} onChange={() => setDraft({ ...draft, kind: "two_for_one", percent: null })} /> 2x1</label><label><input type="radio" name="kind" checked={draft.kind === "percent"} onChange={() => setDraft({ ...draft, kind: "percent", percent: 20 })} /> % menos</label></fieldset>
@@ -99,8 +100,8 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
             <p className="adm-note">Al pasar la fecha se apaga sola.</p>
             <label><input type="checkbox" checked={draft.isEnabled} disabled={busy} onChange={(event) => setDraft({ ...draft, isEnabled: event.target.checked })} /> Activa</label>
             {sheetError && <p role="alert">{sheetError}</p>}
-            <button className="adm-btn adm-btn--solid" disabled={busy || !draft.name.trim() || draft.categoryIds.length + draft.itemIds.length === 0 || draft.categoryIds.length + draft.itemIds.length > 200} type="submit">{busy ? "Guardando…" : "Guardar promo"}</button>
             {editing && (confirmDelete ? <div role="alert"><p>¿Borrar {editing.name}? Esta acción no se puede deshacer.</p><button type="button" className="adm-btn" disabled={busy} onClick={() => void remove(close)}>Sí, borrar promo</button><button type="button" className="adm-btn" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancelar</button></div> : <button className="adm-btn" type="button" disabled={busy} onClick={() => setConfirmDelete(true)}>Borrar</button>)}
+            <div className="adm-sheet-acts"><button className="adm-btn adm-btn--solid" disabled={busy || !draft.name.trim() || draft.categoryIds.length + draft.itemIds.length === 0 || draft.categoryIds.length + draft.itemIds.length > 200} type="submit">{busy ? "Guardando…" : "Guardar promo"}</button></div>
         </form>}</FullSheet>}
     </section>;
 };

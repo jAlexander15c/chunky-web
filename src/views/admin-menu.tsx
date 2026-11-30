@@ -28,6 +28,7 @@ import { ItemDialog } from "./admin/menu-item-dialog";
 import type { IItemDraft } from "./admin/menu-item-dialog";
 import { ModifierDialog } from "./admin/menu-modifier-dialog";
 import { OpsEmpty, OpsSkeleton } from "@/components";
+import { normalizeSearchText } from "@/helpers/search-picker";
 
 /* ============ Sección ============ */
 
@@ -44,6 +45,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
     const [notice, setNotice] = useState<INotice | null>(null);
     const [dialog, setDialog] = useState<MenuDialog | null>(null);
     const [openCategoryId, setOpenCategoryId] = useState<string | null>(null);
+    const [search, setSearch] = useState("");
     // Lo creado en esta visita se marca para encontrarlo en la lista
     const [recentIds, setRecentIds] = useState<string[]>([]);
 
@@ -85,10 +87,20 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
         return groups;
     }, [items, categories]);
 
-    const groups = [
+    // Con búsqueda se ven solo los productos que coinciden, con su categoría abierta
+    const searchWords = normalizeSearchText(search).split(/\s+/).filter(Boolean);
+    const isSearching = searchWords.length > 0;
+    const getVisibleItems = (categoryId: string) => {
+        const categoryItems = itemsByCategory.get(categoryId) ?? [];
+        if (!isSearching) return categoryItems;
+        return categoryItems.filter((item) => searchWords.every((word) => normalizeSearchText(item.name).includes(word)));
+    };
+
+    const allGroups = [
         ...categories,
         ...(itemsByCategory.has(NO_CATEGORY_ID) ? [{ id: NO_CATEGORY_ID, name: "Sin categoría", color: "GREY" as const }] : []),
     ];
+    const groups = isSearching ? allGroups.filter((category) => getVisibleItems(category.id).length > 0) : allGroups;
 
     const getModifierUsage = (modifierId: string) => items.filter((item) => item.modifierIds.includes(modifierId)).length;
 
@@ -234,17 +246,27 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                         <h3 className="script">Lo que ya hay</h3>
                         <p className="adm-note">Toca una categoría para ver sus productos y editarlos.</p>
                     </div>
+                    <input
+                        className="adm-search"
+                        type="search"
+                        placeholder="Buscar producto"
+                        aria-label="Buscar producto"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                    />
                 </div>
 
                 {isLoading ? (
                     <OpsSkeleton label="Cargando el menú…" />
+                ) : isSearching && groups.length === 0 ? (
+                    <OpsEmpty title={`Ningún producto coincide con "${search.trim()}".`} />
                 ) : groups.length === 0 ? (
                     <OpsEmpty title="Todavía no hay categorías. Crea la primera con el botón de arriba." />
                 ) : (
                     <ul className="adm-menu-cats">
                         {groups.map((category) => {
-                            const categoryItems = itemsByCategory.get(category.id) ?? [];
-                            const isOpen = openCategoryId === category.id;
+                            const categoryItems = getVisibleItems(category.id);
+                            const isOpen = isSearching || openCategoryId === category.id;
                             const isRealCategory = category.id !== NO_CATEGORY_ID;
 
                             return (

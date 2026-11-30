@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 
+import { ChecklistPicker } from "@/components/checklist-picker";
 import { FullSheet, SheetChevron } from "@/components/full-sheet";
 import {
     COMBO_DAY_LABELS,
@@ -200,21 +201,16 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                     <small>El cliente lo ve como "1 {slot.label.trim().toLowerCase() || "galleta"} a elegir".</small>
                 </label>
                 <p className="adm-note">Marca los productos que se pueden elegir en este hueco. Con uno solo, el hueco va fijo.</p>
-                {groups.map((group) => (
-                    <fieldset key={group.id} className="adm-combo-form__group">
-                        <legend>{group.name}</legend>
-                        {group.items.map((item) => (
-                            <label key={item.id} className="adm-combo-form__check">
-                                <input type="checkbox" checked={slot.itemIds.includes(item.id)} onChange={() => toggleSlotItem(editingSlot, item.id)} />
-                                <span>{item.name}</span>
-                                {item.price !== null && <small>{formatPrice(item.price)}</small>}
-                            </label>
-                        ))}
-                    </fieldset>
-                ))}
+                <ChecklistPicker
+                    label="Productos del hueco"
+                    placeholder="Busca el producto"
+                    options={groups.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.name, detail: group.name, hint: item.price !== null ? formatPrice(item.price) : undefined })))}
+                    selected={slot.itemIds}
+                    onToggle={(id) => toggleSlotItem(editingSlot, id)}
+                />
+                {slots.length > 1 && <button type="button" className="adm-btn adm-btn--block" onClick={() => removeSlot(editingSlot)}>Quitar este hueco</button>}
                 <div className="adm-combo-form__actions">
-                    <button type="button" className="adm-btn adm-btn--solid adm-btn--block" onClick={() => setEditingSlot(null)}>Listo</button>
-                    {slots.length > 1 && <button type="button" className="adm-btn adm-btn--block" onClick={() => removeSlot(editingSlot)}>Quitar este hueco</button>}
+                    <button type="button" className="adm-btn adm-btn--solid adm-btn--block" onClick={() => setEditingSlot(null)}>Listo · {slot.itemIds.length} elegidos</button>
                 </div>
             </div>
         );
@@ -334,17 +330,17 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
 
             {error && <p className="adm-combo-form__error" role="alert">{error}</p>}
 
+            {combo && (isConfirmingDelete ? (
+                <div className="adm-combo-form__confirm" role="alert">
+                    <p>¿Borrar {combo.name}? Esta acción no se puede deshacer.</p>
+                    <button type="button" className="adm-btn adm-btn--danger" disabled={isSending} onClick={() => void confirmDelete()}>Sí, borrar combo</button>
+                    <button type="button" className="adm-btn" disabled={isSending} onClick={() => setIsConfirmingDelete(false)}>Cancelar</button>
+                </div>
+            ) : (
+                <button type="button" className="adm-btn adm-btn--block" disabled={isSending} onClick={() => setIsConfirmingDelete(true)}>Borrar combo</button>
+            ))}
             <div className="adm-combo-form__actions">
                 <button type="submit" className="adm-btn adm-btn--solid adm-btn--block" disabled={isSending}>{isSending ? "Guardando…" : "Guardar"}</button>
-                {combo && (isConfirmingDelete ? (
-                    <div className="adm-combo-form__confirm" role="alert">
-                        <p>¿Borrar {combo.name}? Esta acción no se puede deshacer.</p>
-                        <button type="button" className="adm-btn adm-btn--danger" disabled={isSending} onClick={() => void confirmDelete()}>Sí, borrar combo</button>
-                        <button type="button" className="adm-btn" disabled={isSending} onClick={() => setIsConfirmingDelete(false)}>Cancelar</button>
-                    </div>
-                ) : (
-                    <button type="button" className="adm-btn adm-btn--block" disabled={isSending} onClick={() => setIsConfirmingDelete(true)}>Borrar combo</button>
-                ))}
             </div>
         </form>
     );

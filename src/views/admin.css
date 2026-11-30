@@ -2746,3 +2746,16 @@ span.adm-optchip { display: inline-flex; align-items: center; cursor: default; }
 
 /* Toques de 44px y foco visible en las filas que se tocan */
 .adm-table--customers tbody tr { transition: background-color var(--ops-fast) var(--ops-ease, ease); }
+
+/* En las hojas del tablero (promos, combos) Listo y Guardar quedan pegados abajo; lo demás se desplaza */
+.fsheet__body .adm-sheet-acts:last-child,
+.fsheet__body .adm-combo-form > .adm-combo-form__actions:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: grid;
+    margin: 0 -0.6rem -1.4rem;
+    padding: 0.7rem 0.6rem 1.4rem;
+    background: #fffdf4;
+    border-top: 1px solid rgb(58 75 142 / 0.14);
+}

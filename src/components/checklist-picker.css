@@ -1,0 +1,93 @@
+/* Elegir varios con búsqueda (promos y huecos de combo en el tablero) */
+
+.cpick { display: grid; gap: 0.5rem; min-width: 0; }
+
+.cpick__label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+}
+
+.cpick__tokens { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.cpick__token {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 36px;
+    padding: 0.3rem 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--sky);
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cpick__token span { color: var(--text-soft); font-weight: 800; }
+
+.cpick__bar { display: flex; gap: 0.5rem; align-items: stretch; }
+
+.cpick__input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+    border: 1.5px solid #e4dec6;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.cpick__only {
+    flex: none;
+    min-height: 44px;
+    padding: 0 0.8rem;
+    border: 1.5px solid #e4dec6;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.cpick__only[aria-pressed="true"] { background: var(--mora); border-color: var(--mora); color: var(--crema); }
+
+.cpick__list {
+    display: grid;
+    border: 1px solid #e4dec6;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.cpick__row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 46px;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cpick__row + .cpick__row { border-top: 1px solid #e4dec6; }
+.cpick__row input { width: 18px; height: 18px; flex: none; accent-color: var(--mora); }
+.cpick__row span { flex: 1; min-width: 0; }
+.cpick__row small { font-size: 0.75rem; color: var(--text-soft); white-space: nowrap; }
+.cpick__row em { font-style: normal; font-size: 0.78rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+
+.cpick__empty { margin: 0; padding: 0.7rem 0.85rem; font-size: 0.85rem; color: var(--text-soft); }
+
+.cpick__input:focus-visible,
+.cpick__only:focus-visible,
+.cpick__token:focus-visible { outline: 3px solid var(--orquidea); outline-offset: 1px; }
