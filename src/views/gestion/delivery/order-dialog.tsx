@@ -427,6 +427,40 @@ export const DeliveryOrderDialog = ({ token, order, meId, roles, onChanged, onCl
                     ) : null
                 ) : null}
 
+                <div className="dlv-minor">
+                    {stage === "en-camino" && (isMine || isCaja) ? (
+                        <button
+                            type="button"
+                            className="ges-btn ges-btn--sm"
+                            onClick={() => void run(() => releaseDeliveryOrder(token, order.id), "No pudimos soltar el pedido.")}
+                            disabled={isSending}
+                        >
+                            Soltar delivery
+                        </button>
+                    ) : null}
+
+                    {isCaja && order.paymentMethod === "whatsapp" && needsCollect ? (
+                        isConfirmingCancel ? (
+                            <span className="dlv-cancel">
+                                ¿Cancelar el pedido de {order.customerName}?
+                                <button
+                                    type="button"
+                                    className="ges-btn ges-btn--sm ges-btn--danger"
+                                    onClick={() => void run(() => cancelDeliveryOrder(token, order.id), "No pudimos cancelar el pedido.", true)}
+                                    disabled={isSending}
+                                >
+                                    Sí, cancelar
+                                </button>
+                                <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsConfirmingCancel(false)}>No</button>
+                            </span>
+                        ) : (
+                            <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsConfirmingCancel(true)} disabled={isSending}>
+                                Cancelar pedido
+                            </button>
+                        )
+                    ) : null}
+                </div>
+
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts dlv-acts">
@@ -465,40 +499,6 @@ export const DeliveryOrderDialog = ({ token, order, meId, roles, onChanged, onCl
                                     ? `Cobrar ${formatCash(order.total)} y dar ${formatCash(change)}`
                                     : `Entregado y cobrado`}
                         </button>
-                    ) : null}
-                </div>
-
-                <div className="dlv-minor">
-                    {stage === "en-camino" && (isMine || isCaja) ? (
-                        <button
-                            type="button"
-                            className="ges-btn ges-btn--sm"
-                            onClick={() => void run(() => releaseDeliveryOrder(token, order.id), "No pudimos soltar el pedido.")}
-                            disabled={isSending}
-                        >
-                            Soltar delivery
-                        </button>
-                    ) : null}
-
-                    {isCaja && order.paymentMethod === "whatsapp" && needsCollect ? (
-                        isConfirmingCancel ? (
-                            <span className="dlv-cancel">
-                                ¿Cancelar el pedido de {order.customerName}?
-                                <button
-                                    type="button"
-                                    className="ges-btn ges-btn--sm ges-btn--danger"
-                                    onClick={() => void run(() => cancelDeliveryOrder(token, order.id), "No pudimos cancelar el pedido.", true)}
-                                    disabled={isSending}
-                                >
-                                    Sí, cancelar
-                                </button>
-                                <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsConfirmingCancel(false)}>No</button>
-                            </span>
-                        ) : (
-                            <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsConfirmingCancel(true)} disabled={isSending}>
-                                Cancelar pedido
-                            </button>
-                        )
                     ) : null}
                 </div>
             </div>

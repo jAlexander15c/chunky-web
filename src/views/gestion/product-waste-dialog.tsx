@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from "react";
 
 import { FullSheet, SheetChevron } from "@/components";
 import { HttpError, formatQuantity } from "@/helpers";
+import { normalizeSearchText } from "@/helpers/search-picker";
 import { registerProductWaste } from "@/helpers/inventory";
 import { MANUAL_WASTE_CHOICES } from "@/helpers/product-waste";
 import type { IBatchProductStatus, ManualWasteReason } from "@/helpers/product-waste";
@@ -19,7 +20,7 @@ interface IProductWasteDialogProps {
 
 const NOTE_MAX_LENGTH = 200;
 
-const matchesName = (name: string, query: string) => name.toLocaleLowerCase("es").includes(query.trim().toLocaleLowerCase("es"));
+const matchesName = (name: string, query: string) => normalizeSearchText(name).includes(normalizeSearchText(query));
 
 /** Hoja a pantalla completa con buscador para elegir el producto, como en Salida sin venta. */
 const ProductPicker = ({

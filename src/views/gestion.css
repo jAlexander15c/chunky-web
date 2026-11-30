@@ -1650,3 +1650,14 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 /* La llave de recuperación del tablero: discreta, debajo del teclado */
 .ges-login__recover { display: block; text-align: center; text-decoration: underline; }
+
+/* En las hojas de gestión, la fila de acciones que cierra el formulario queda pegada abajo (Preparé, lotes…) */
+.fsheet__body .ges-rec-sheet > .ges-rec-acts:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -0.6rem -1.4rem;
+    padding: 0.7rem 0.6rem 1.4rem;
+    background: #fffdf4;
+    border-top: 1px solid rgb(58 75 142 / 0.14);
+}

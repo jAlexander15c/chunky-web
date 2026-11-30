@@ -6,6 +6,9 @@ import { getEffectiveOptionRules } from "@/helpers/recipe-option-rules";
 import type { IOptionRule, IOptionRuleInput, IOptionRuleOverride } from "@/helpers/inventory";
 import type { IModifier, IModifierOption } from "@/helpers/modifiers";
 
+import { SearchPicker } from "@/components/search-picker";
+import type { IPickerOption } from "@/helpers/search-picker";
+
 import "./recipe-options.css";
 
 /** Lo mínimo de un insumo que necesitan las reglas. */
@@ -87,28 +90,12 @@ const OptionRuleModal = ({
     const inRecipe = supplies.filter((supply) => recipeSupplyIds.includes(supply.id));
     const others = supplies.filter((supply) => !recipeSupplyIds.includes(supply.id));
 
-    const supplyOptions = () => (
-        <>
-            {inRecipe.length ? (
-                <optgroup label="En esta receta">
-                    {inRecipe
-                        .map((supply) => (
-                            <option key={supply.id} value={supply.id}>
-                                {supply.name} · {supply.unit}
-                            </option>
-                        ))}
-                </optgroup>
-            ) : null}
-            <optgroup label="Otros insumos">
-                {others
-                    .map((supply) => (
-                        <option key={supply.id} value={supply.id}>
-                            {supply.name} · {supply.unit}
-                        </option>
-                    ))}
-            </optgroup>
-        </>
-    );
+    // Para buscar el insumo: primero los de esta receta, con su grupo en el detalle
+    const pickerOptions: IPickerOption<number>[] = [...inRecipe, ...others].map((supply) => ({
+        id: supply.id,
+        label: supply.name,
+        detail: `${recipeSupplyIds.includes(supply.id) ? "En esta receta" : "Otro insumo"} · ${supply.unit === "unit" ? "u" : supply.unit}`,
+    }));
 
     const getInputs = (): IOptionRuleInput[] => {
         if (mode === "none") return [];
@@ -189,19 +176,15 @@ const OptionRuleModal = ({
                                 setAdds((current) => current.map((entry, n) => (n === index ? { ...entry, ...next } : entry)));
                             return (
                                 <div key={index} className="ropt-row">
-                                    <label className="ropt-field ropt-field--grow">
-                                        <span>Insumo</span>
-                                        <select
-                                            value={row.supplyId}
-                                            onChange={(event) => {
-                                                const id = Number(event.target.value) || "";
-                                                update({ supplyId: id, unit: supplyById(id)?.unit ?? "" });
-                                            }}
-                                        >
-                                            <option value="">Elegir…</option>
-                                            {supplyOptions()}
-                                        </select>
-                                    </label>
+                                    <div className="ropt-field--grow">
+                                        <SearchPicker
+                                            label="Insumo"
+                                            options={pickerOptions}
+                                            value={row.supplyId === "" ? null : row.supplyId}
+                                            limit={5}
+                                            onChange={(id) => update({ supplyId: id ?? "", unit: id === null ? "" : supplyById(id)?.unit ?? "" })}
+                                        />
+                                    </div>
                                     <label className="ropt-field ropt-field--qty">
                                         <span>Cantidad</span>
                                         <input
@@ -242,29 +225,20 @@ const OptionRuleModal = ({
 
                 {mode === "swap" ? (
                     <div className="ropt-rows">
-                        <label className="ropt-field">
-                            <span>Quita de la receta</span>
-                            <select
-                                value={swap.replacesSupplyId}
-                                onChange={(event) => setSwap({ ...swap, replacesSupplyId: Number(event.target.value) || "" })}
-                            >
-                                <option value="">Elegir…</option>
-                                {supplyOptions()}
-                            </select>
-                        </label>
-                        <label className="ropt-field">
-                            <span>Pone en su lugar</span>
-                            <select
-                                value={swap.supplyId}
-                                onChange={(event) => {
-                                    const id = Number(event.target.value) || "";
-                                    setSwap({ ...swap, supplyId: id, unit: supplyById(id)?.unit ?? "" });
-                                }}
-                            >
-                                <option value="">Elegir…</option>
-                                {supplyOptions()}
-                            </select>
-                        </label>
+                        <SearchPicker
+                            label="Quita de la receta"
+                            options={pickerOptions}
+                            value={swap.replacesSupplyId === "" ? null : swap.replacesSupplyId}
+                            limit={5}
+                            onChange={(id) => setSwap({ ...swap, replacesSupplyId: id ?? "" })}
+                        />
+                        <SearchPicker
+                            label="Pone en su lugar"
+                            options={pickerOptions}
+                            value={swap.supplyId === "" ? null : swap.supplyId}
+                            limit={5}
+                            onChange={(id) => setSwap({ ...swap, supplyId: id ?? "", unit: id === null ? "" : supplyById(id)?.unit ?? "" })}
+                        />
                         <div className="ropt-row">
                             <label className="ropt-field ropt-field--grow">
                                 <span>Cantidad</span>

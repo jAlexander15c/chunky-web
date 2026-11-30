@@ -154,8 +154,49 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
         return byModifier;
     }, [catalog.products]);
 
+    const save = () =>
+        void run(async () => {
+            await saveRecipe(
+                token,
+                product.variantId,
+                { ...recipe, itemId: product.itemId, name: getFullName(product), productionMode: "MADE_TO_ORDER" },
+                "gestion"
+            );
+            await load();
+            await onChanged();
+            setNotice("Receta guardada. Cada venta descuenta estos insumos.");
+        });
+
+    const ingredientCount = recipe.ingredients.length;
+
     return (
-        <FullSheet title={`${getFullName(product)} · Receta`} onClose={onClose}>
+        <FullSheet
+            title={`${getFullName(product)} · Receta`}
+            onClose={onClose}
+            // Guardar queda fijo abajo: las opciones de la receta pueden ser largas
+            footer={
+                isBatch || isLoading
+                    ? undefined
+                    : () => (
+                          <>
+                              <span className="fsheet__foot-sum">
+                                  <small>{isDirty ? "Sin guardar" : isSaved ? "Guardada" : "Receta nueva"}</small>
+                                  <b>
+                                      {ingredientCount} ingrediente{ingredientCount === 1 ? "" : "s"}
+                                  </b>
+                              </span>
+                              <button
+                                  type="button"
+                                  className="ges-btn ges-btn--solid"
+                                  disabled={busy || ingredientCount === 0 || (isSaved && !isDirty)}
+                                  onClick={save}
+                              >
+                                  {busy ? "Guardando…" : isSaved && !isDirty ? "Guardada" : "Guardar receta"}
+                              </button>
+                          </>
+                      )
+            }
+        >
             {() => (
                 <div className="ges-rec-sheet">
                     {isBatch ? null : isLoading ? (
@@ -196,33 +237,13 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
                                 </p>
                             ) : null}
 
-                            <div className="ges-rec-acts">
-                                <button
-                                    type="button"
-                                    className="ges-btn ges-btn--solid"
-                                    disabled={busy || recipe.ingredients.length === 0 || (isSaved && !isDirty)}
-                                    onClick={() =>
-                                        void run(async () => {
-                                            await saveRecipe(
-                                                token,
-                                                product.variantId,
-                                                { ...recipe, itemId: product.itemId, name: getFullName(product), productionMode: "MADE_TO_ORDER" },
-                                                "gestion"
-                                            );
-                                            await load();
-                                            await onChanged();
-                                            setNotice("Receta guardada. Cada venta descuenta estos insumos.");
-                                        })
-                                    }
-                                >
-                                    {busy ? "Guardando…" : isSaved && !isDirty ? "Guardada" : "Guardar receta"}
-                                </button>
-                                {isSaved && !isConfirmingDelete ? (
+                            {isSaved && !isConfirmingDelete ? (
+                                <div className="ges-rec-acts">
                                     <button type="button" className="ges-btn" disabled={busy} onClick={() => setIsConfirmingDelete(true)}>
                                         Quitar receta
                                     </button>
-                                ) : null}
-                            </div>
+                                </div>
+                            ) : null}
                             {isConfirmingDelete ? (
                                 <div className="ges-rec-confirm" role="alert">
                                     <p>Sin receta, {product.name} se vende sin descontar insumos. Las reglas de sus opciones se quedan.</p>

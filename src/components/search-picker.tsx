@@ -92,7 +92,15 @@ export const SearchPicker = <T,>({
                 ) : (
                     matches.map((option) => (
                         <li key={String(option.id)}>
-                            <button type="button" className="spick__option" onClick={() => onChange(option.id)}>
+                            <button
+                                type="button"
+                                className="spick__option"
+                                onClick={() => {
+                                    // En modo "agregar" el valor vuelve a null: la búsqueda queda limpia para el siguiente
+                                    setSearch("");
+                                    onChange(option.id);
+                                }}
+                            >
                                 <span>
                                     {option.label}
                                     {option.detail ? <small>{option.detail}</small> : null}

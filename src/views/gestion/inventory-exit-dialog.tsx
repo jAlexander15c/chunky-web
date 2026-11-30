@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ModifierPicker } from "@/components";
+import { SearchPicker } from "@/components/search-picker";
+import type { IPickerOption } from "@/helpers/search-picker";
 import { HttpError, formatCartModifiers, formatModifierOptions, getItemModifiers, useCategories, useModifiers } from "@/helpers";
 import type { ICartModifier } from "@/helpers";
 import type { IItem } from "@/interfaces";
@@ -25,7 +27,6 @@ const formatDate = (date: string) => new Date(date).toLocaleString("es-PA", { da
 export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialVariantId = "" }: IInventoryExitDialogProps) => {
     const [reason, setReason] = useState<InventoryExitReason>("pruebas");
     const [note, setNote] = useState("");
-    const [categoryId, setCategoryId] = useState("");
     const [variantId, setVariantId] = useState(initialVariantId);
     const [quantity, setQuantity] = useState("1");
     const [chosen, setChosen] = useState<ICartModifier[]>([]);
@@ -43,7 +44,7 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
     const [catalogItems, setCatalogItems] = useState<IItem[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [catalogError, setCatalogError] = useState("");
-    const items = categoryId ? catalogItems.filter((item) => categoryId === "__none__" ? !item.category_id : item.category_id === categoryId) : catalogItems;
+    const items = catalogItems;
     const loadCatalog = useCallback(async (signal?: AbortSignal) => {
         setCatalogError("");
         try {
@@ -67,6 +68,11 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
     const modifiers = useModifiers({ live: true, variantId: variantId || undefined, optionIds: chosen.map((entry) => entry.modifierOptionId) });
     const selectedItem = items.find((item) => item.variants.some((variant) => variant.variant_id === variantId));
     const itemModifiers = selectedItem ? getItemModifiers(selectedItem, modifiers, chosen.map((entry) => entry.modifierOptionId)) : [];
+    // Un solo buscador de producto o variante; la categoría va en el detalle para encontrarlo también por ahí
+    const productOptions: IPickerOption<string>[] = items.flatMap((item) => item.variants.filter((variant) => variant.variant_id && !variant.deleted_at).map((variant) => {
+        const label = [variant.option1_value, variant.option2_value, variant.option3_value].filter(Boolean).join(" / ");
+        return { id: variant.variant_id, label: item.item_name + (label ? ` · ${label}` : ""), detail: categories.find((category) => category.id === item.category_id)?.name ?? "Sin categoría" };
+    }));
     const quantityValue = Number(quantity);
     const validQuantity = Number.isInteger(quantityValue) && quantityValue >= 1 && quantityValue <= 1000;
 
@@ -149,8 +155,7 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
                     {reason === "pedidos_externos" ? <p className="ges-warning">PedidosYa: úsalo solo si ese pedido no pasó ya por Caja, la web o Loyverse; si no, se descuenta dos veces.</p> : null}
                     <label className="ges-field"><span>Nota (opcional)</span><input value={note} maxLength={500} disabled={reviewing} onChange={(event) => setNote(event.target.value)} placeholder={reason === "pedidos_externos" ? "Ej. número del pedido" : reason === "marketing" ? "Ej. video para Instagram" : "Ej. receta nueva"} /></label>
                     {!reviewing ? <>
-                        <label className="ges-field"><span>Categoría</span><select value={categoryId} onChange={(event) => { setCategoryId(event.target.value); setVariantId(""); setChosen([]); }}><option value="">Todos los productos</option><option value="__none__">Sin categoría</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-                        <label className="ges-field"><span>Producto / variante</span><select value={variantId} onChange={(event) => { setVariantId(event.target.value); setChosen([]); }}><option value="">{isLoading ? "Cargando productos…" : "Elige un producto"}</option>{items.flatMap((item) => item.variants.filter((variant) => variant.variant_id && !variant.deleted_at).map((variant) => { const label = [variant.option1_value, variant.option2_value, variant.option3_value].filter(Boolean).join(" / "); return <option key={variant.variant_id} value={variant.variant_id}>{item.item_name}{label ? ` · ${label}` : ""}</option>; }))}</select></label>
+                        <SearchPicker label="Producto / variante" placeholder="Busca el producto" options={productOptions} value={variantId || null} isLoading={isLoading} emptyText="Ningún producto coincide." onChange={(id) => { setVariantId(id ?? ""); setChosen([]); }} />
                         {catalogError ? <p className="ges-error" role="alert">No pudimos cargar los productos. {catalogError}</p> : null}
                         <label className="ges-field"><span>Cantidad</span><input type="number" min={1} max={1000} step={1} inputMode="numeric" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
                         {!validQuantity ? <p className="ges-error">Usa una cantidad entera de 1 a 1000.</p> : null}
@@ -161,8 +166,8 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
                     {lines.length ? <div className="ges-rows" aria-label="Productos de la salida">{lines.map((line) => <div className="ges-r" key={line.key}><span><b>{reviewing ? `${line.quantity} × ` : ""}{line.name}</b>{line.modifiers.length ? <><br /><em>{formatCartModifiers(line.modifiers, ", ")}</em></> : null}</span>{!reviewing ? <span className="ges-stepper"><button type="button" className="ges-btn ges-btn--sm" aria-label={line.quantity > 1 ? `Uno menos de ${line.name}` : `Quitar ${line.name}`} onClick={() => changeLineQuantity(line.key, -1)}>−</button><b>{line.quantity}</b><button type="button" className="ges-btn ges-btn--sm" aria-label={`Uno más de ${line.name}`} disabled={line.quantity >= 1000} onClick={() => changeLineQuantity(line.key, 1)}>+</button></span> : null}</div>)}</div> : null}
                 </fieldset>
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
+                <details><summary>Salidas recientes</summary><div className="ges-rows" style={{ marginTop: "0.7rem" }}>{loadingHistory ? <p className="ges-empty">Cargando salidas…</p> : null}{historyError ? <><p className="ges-error" role="alert">{historyError}</p><button type="button" className="ges-btn" disabled={pending} onClick={() => void loadHistory()}>Reintentar historial</button></> : null}{!loadingHistory && !historyError && !history.length ? <p className="ges-empty">Todavía no hay salidas registradas.</p> : null}{history.map((exit) => <div className="ges-note" key={exit.id}><b>#{exit.id} · {INVENTORY_EXIT_LABELS[exit.reason]}</b><br />{exit.actorName} · {formatDate(exit.createdAt)}{exit.note ? <p>{exit.note}</p> : null}<ul>{exit.lines.map((line, index) => <li key={index}>{line.quantity} × {line.name}{line.modifiers.length ? ` · ${formatModifierOptions(line.modifiers)}` : ""}</li>)}</ul></div>)}</div></details>
                 <div className="ges-modal__acts"><button type="button" className="ges-btn" disabled={pending} onClick={() => reviewing ? setReviewing(false) : onClose()}>{reviewing ? "Editar" : "Cerrar"}</button><button type="button" className="ges-btn ges-btn--solid" disabled={pending || !lines.length} onClick={() => reviewing ? void submit() : setReviewing(true)}>{pending ? "Registrando…" : reviewing ? "Confirmar salida" : lines.length ? `Revisar salida · ${unitCount} ${unitCount === 1 ? "producto" : "productos"}` : "Revisar salida"}</button></div>
-                <details open><summary>Salidas recientes</summary><div className="ges-rows" style={{ marginTop: "0.7rem" }}>{loadingHistory ? <p className="ges-empty">Cargando salidas…</p> : null}{historyError ? <><p className="ges-error" role="alert">{historyError}</p><button type="button" className="ges-btn" disabled={pending} onClick={() => void loadHistory()}>Reintentar historial</button></> : null}{!loadingHistory && !historyError && !history.length ? <p className="ges-empty">Todavía no hay salidas registradas.</p> : null}{history.map((exit) => <div className="ges-note" key={exit.id}><b>#{exit.id} · {INVENTORY_EXIT_LABELS[exit.reason]}</b><br />{exit.actorName} · {formatDate(exit.createdAt)}{exit.note ? <p>{exit.note}</p> : null}<ul>{exit.lines.map((line, index) => <li key={index}>{line.quantity} × {line.name}{line.modifiers.length ? ` · ${formatModifierOptions(line.modifiers)}` : ""}</li>)}</ul></div>)}</div></details>
             </div>
         </div>
     );

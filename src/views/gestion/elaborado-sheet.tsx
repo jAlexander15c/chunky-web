@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { FullSheet, OpsSkeleton } from "@/components";
 import { HttpError } from "@/helpers";
@@ -88,14 +88,29 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
     // Solo insumos comprados: un elaborado no lleva otro elaborado ni lo que sale de un lote del menú
     const ingredientOptions = supplies.filter((supply) => !isIntermediate(supply) && supply.inventoryType !== "PREPARED_PRODUCT");
     const unitLabel = getIntermediateUnitLabel(form.unit);
+    const formId = useId();
 
     return (
-        <FullSheet title={isNew ? "Nuevo elaborado" : form.name || "Elaborado"} onClose={onClose}>
+        <FullSheet
+            title={isNew ? "Nuevo elaborado" : form.name || "Elaborado"}
+            onClose={onClose}
+            // El botón va fijo abajo y envía el formulario por su id
+            footer={
+                isLoading
+                    ? undefined
+                    : () => (
+                          <button type="submit" form={formId} className="ges-btn ges-btn--solid" disabled={busy}>
+                              {busy ? "Guardando…" : isNew ? "Crear elaborado" : "Guardar cambios"}
+                          </button>
+                      )
+            }
+        >
             {(close) =>
                 isLoading ? (
                     <OpsSkeleton label="Cargando…" />
                 ) : (
                     <form
+                        id={formId}
                         className="ges-rec-sheet"
                         onSubmit={(event) => {
                             event.preventDefault();
@@ -186,11 +201,6 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
                                 {error}
                             </p>
                         ) : null}
-                        <div className="ges-rec-acts">
-                            <button type="submit" className="ges-btn ges-btn--solid" disabled={busy}>
-                                {busy ? "Guardando…" : isNew ? "Crear elaborado" : "Guardar cambios"}
-                            </button>
-                        </div>
                     </form>
                 )
             }

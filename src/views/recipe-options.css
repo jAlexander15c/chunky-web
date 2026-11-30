@@ -92,6 +92,17 @@
 .ropt-modal__panel h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--mora); }
 .ropt-modal__acts { display: grid; grid-template-columns: 1fr 1.5fr; gap: 0.5rem; }
 
+/* Guardar opción queda pegado abajo aunque la opción tenga varios insumos */
+.ropt-modal__panel > .ropt-modal__acts:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -1.1rem -1.1rem;
+    padding: 0.7rem 1.1rem 1.1rem;
+    background: #fffef6;
+    border-top: 1px solid var(--ropt-line);
+}
+
 @media (max-width: 520px) {
     .ropt-modal { align-items: end; padding: 0; }
     .ropt-modal__panel {

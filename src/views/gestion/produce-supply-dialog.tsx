@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { FullSheet, OpsSkeleton } from "@/components";
 import { HttpError, formatQuantity } from "@/helpers";
+import { normalizeSearchText } from "@/helpers/search-picker";
 import type { ISupplyStatus } from "@/helpers";
 import { getBatchShortcuts, getIntermediateUnitLabel, parsePositiveAmount } from "@/helpers/elaborados";
 import { fetchSupplyRecipe, previewSupplyProduction, produceSupply } from "@/helpers/inventory";
@@ -27,7 +28,7 @@ export const ProduceSupplyDialog = ({ token, elaborados, supply: initialSupply, 
 
     if (supply) return <ProduceSupplySheet token={token} supply={supply} onSaved={onSaved} onClose={onClose} />;
 
-    const matches = elaborados.filter((entry) => entry.name.toLocaleLowerCase("es").includes(search.trim().toLocaleLowerCase("es")));
+    const matches = elaborados.filter((entry) => normalizeSearchText(entry.name).includes(normalizeSearchText(search)));
     return (
         <FullSheet title="¿Qué preparaste?" onClose={onClose}>
             {() => (

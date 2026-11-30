@@ -1,6 +1,8 @@
 import { SUPPLY_CATEGORY_LABEL } from "@/helpers";
 import type { ISupplyStatus } from "@/helpers";
 import { compatibleUnits, isIntermediate } from "@/helpers/inventory";
+import type { IPickerOption } from "@/helpers/search-picker";
+import { SearchPicker } from "@/components/search-picker";
 
 export interface IRecipeIngredient {
     inventoryItemId: number;
@@ -23,10 +25,14 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
     const update = (index: number, next: Partial<IRecipeIngredient>) =>
         onChange(ingredients.map((entry, n) => (n === index ? { ...entry, ...next } : entry)));
 
-    const addable = supplies.filter((supply) => !ingredients.some((entry) => entry.inventoryItemId === supply.id));
-    const bought = addable.filter((supply) => !isIntermediate(supply));
-    const elaborados = addable.filter(isIntermediate);
-    const categories = [...new Set(bought.map((supply) => supply.category))];
+    // Lo que se puede agregar, con su grupo (categoría o "Elaborado") para buscarlo también por ahí
+    const addableOptions: IPickerOption<number>[] = supplies
+        .filter((supply) => !ingredients.some((entry) => entry.inventoryItemId === supply.id))
+        .map((supply) => ({
+            id: supply.id,
+            label: supply.name,
+            detail: `${isIntermediate(supply) ? "Elaborado" : SUPPLY_CATEGORY_LABEL[supply.category]} · ${supply.unit === "unit" ? "u" : supply.unit}`,
+        }));
 
     return (
         <>
@@ -79,42 +85,21 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
                     tablero: Inventario → Editar insumo → Cambiar a ml o g.
                 </p>
             ) : null}
-            <label className="ges-field ges-field--sm">
-                <span className="ges-sr-only">Agregar ingrediente</span>
-                <select
-                    value=""
-                    onChange={(event) => {
-                        const supply = supplyOf(Number(event.target.value));
-                        if (supply)
-                            onChange([
-                                ...ingredients,
-                                { inventoryItemId: supply.id, name: supply.name, quantity: "1", unit: supply.unit, baseUnit: supply.unit } as T,
-                            ]);
-                    }}
-                >
-                    <option value="">+ Agregar ingrediente</option>
-                    {categories.map((category) => (
-                        <optgroup key={category} label={SUPPLY_CATEGORY_LABEL[category]}>
-                            {bought
-                                .filter((supply) => supply.category === category)
-                                .map((supply) => (
-                                    <option key={supply.id} value={supply.id}>
-                                        {supply.name} · {supply.unit}
-                                    </option>
-                                ))}
-                        </optgroup>
-                    ))}
-                    {elaborados.length ? (
-                        <optgroup label="Elaborados">
-                            {elaborados.map((supply) => (
-                                <option key={supply.id} value={supply.id}>
-                                    {supply.name} · {supply.unit}
-                                </option>
-                            ))}
-                        </optgroup>
-                    ) : null}
-                </select>
-            </label>
+            <SearchPicker
+                label="Agregar ingrediente"
+                placeholder="Busca el insumo (leche, harina…)"
+                options={addableOptions}
+                value={null}
+                emptyText="Ningún insumo coincide."
+                onChange={(id) => {
+                    const supply = id === null ? undefined : supplyOf(id);
+                    if (supply)
+                        onChange([
+                            ...ingredients,
+                            { inventoryItemId: supply.id, name: supply.name, quantity: "1", unit: supply.unit, baseUnit: supply.unit } as T,
+                        ]);
+                }}
+            />
         </>
     );
 };
