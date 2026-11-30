@@ -469,6 +469,8 @@ export const Cotizador = () => {
                         : "No pudimos enviar tu cotización. Revisa tu conexión e inténtalo otra vez."
                 );
             }
+            // En el teléfono el error queda en el resumen, lejos de la barra: se baja a verlo
+            document.getElementById("resumen")?.scrollIntoView({ block: "start" });
         } finally {
             setIsSending(false);
         }

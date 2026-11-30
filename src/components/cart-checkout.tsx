@@ -286,8 +286,9 @@ export const CartCheckout = ({ step, onStepChange, footSlot }: ICartCheckoutProp
         setErrors(formErrors);
         if (reachError) setPaymentError(reachError);
         // Si algo del paso 1 dejó de valer (ej. pasó a ser solo delivery), se vuelve ahí a corregirlo
-        if (step === 2 && (Object.keys(formErrors).length > 0 || reachError)) onStepChange(1);
-        focusFirstError(formErrors);
+        const isBackToStepOne = step === 2 && (Object.keys(formErrors).length > 0 || Boolean(reachError));
+        if (isBackToStepOne) onStepChange(1);
+        focusFirstError(formErrors, !isBackToStepOne);
         return Object.keys(formErrors).length === 0 && !reachError && !cashError;
     };
 
