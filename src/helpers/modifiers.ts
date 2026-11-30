@@ -180,3 +180,37 @@ export const toCartModifier = (modifier: IModifier, option: IModifierOption): IC
     option: option.name,
     price: option.price,
 });
+
+
+/** Hasta esta cantidad de opciones el grupo va siempre abierto; con más se pliega (acordeón). */
+export const MAX_ALWAYS_OPEN_OPTIONS = 3;
+
+/** Grupos de varias opciones y más de tres: la cabecera los abre y los cierra. */
+export const isCollapsibleModifier = (modifier: IModifier) =>
+    !isSingleOptionModifier(modifier) && modifier.options.length > MAX_ALWAYS_OPEN_OPTIONS;
+
+export const hasModifierChoice = (modifier: IModifier, chosen: ICartModifier[]) =>
+    chosen.some((entry) => entry.modifierId === modifier.id);
+
+/** Lo elegido en el grupo, para la cabecera: "Avena" o "Vainilla ×2", y lo que suma. null si no hay nada. */
+export const getModifierSummary = (modifier: IModifier, chosen: ICartModifier[]) => {
+    const entries = chosen.filter((entry) => entry.modifierId === modifier.id);
+    if (entries.length === 0) return null;
+    const count = isRepeatableModifier(modifier) ? entries.length : 1;
+    return { text: count > 1 ? `${entries[0].option} ×${count}` : entries[0].option, price: getModifiersPrice(entries) };
+};
+
+/** Los grupos plegables que arrancan abiertos: ninguno, salvo que todos sean obligatorios; entonces el primero sin elegir. */
+export const getInitialOpenModifierIds = (modifiers: IModifier[], chosen: ICartModifier[], isEveryGroupRequired: boolean) => {
+    if (!isEveryGroupRequired) return [];
+    const first = modifiers.find((modifier) => isCollapsibleModifier(modifier) && !hasModifierChoice(modifier, chosen));
+    return first ? [first.id] : [];
+};
+
+/** Al elegir en un grupo de selección única: ese grupo se cierra y, si todos son obligatorios, se abre el siguiente sin elegir. */
+export const getOpenIdsAfterPick = (modifiers: IModifier[], chosen: ICartModifier[], openIds: string[], pickedId: string, isEveryGroupRequired: boolean) => {
+    const rest = openIds.filter((id) => id !== pickedId);
+    if (!isEveryGroupRequired) return rest;
+    const next = modifiers.find((modifier) => modifier.id !== pickedId && isCollapsibleModifier(modifier) && !hasModifierChoice(modifier, chosen));
+    return next && !rest.includes(next.id) ? [...rest, next.id] : rest;
+};

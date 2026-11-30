@@ -1,9 +1,11 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
+import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router";
 import { useReducedMotion } from "motion/react";
 import { PiCheckBold, PiCheckCircleBold, PiCreditCardBold, PiDeviceMobileBold, PiHandCoinsBold, PiMapPinBold, PiWhatsappLogoBold } from "react-icons/pi";
 
+import { AnimatedPrice } from "./animated-price";
 import { useCart } from "./use-cart";
 import { YappyButton } from "./yappy-button";
 
@@ -90,9 +92,19 @@ const PAYMENT_OPTIONS: { value: OrderPaymentMethod; label: string; detail: strin
     { value: "whatsapp", label: "Al recibir", detail: "Efectivo, Yappy o tarjeta al entregar", when: "Después" },
 ];
 
-/** Pie del carrito: datos del cliente y el pago, con Yappy, con tarjeta o al recibir (coordinado por WhatsApp). */
-export const CartCheckout = () => {
-    const { lines, total, subtotal, discount, setIsOpen, removeCombos } = useCart();
+/** Los dos pasos del carrito: 1 entrega y datos, 2 pago. */
+export type CartStep = 1 | 2;
+
+interface ICartCheckoutProps {
+    step: CartStep;
+    onStepChange: (step: CartStep) => void;
+    /** Donde el carrito deja el pie fijo (total + botón del paso); hasta que existe no se pinta. */
+    footSlot: HTMLElement | null;
+}
+
+/** Datos del cliente (paso 1) y pago (paso 2), con Yappy, con tarjeta o al recibir (coordinado por WhatsApp). */
+export const CartCheckout = ({ step, onStepChange, footSlot }: ICartCheckoutProps) => {
+    const { lines, total, subtotal, discount, comboSavings, setIsOpen, removeCombos } = useCart();
     const navigate = useNavigate();
     const reduceMotion = useReducedMotion();
     const { settings } = useSettings();
@@ -255,8 +267,9 @@ export const CartCheckout = () => {
           : cashTendered + 0.005 < total ? `Con ${formatPrice(cashTendered)} no alcanza: el total es ${formatPrice(total)}.` : null;
 
     /** Lleva al primer dato que falta: el error queda arriba del botón y en el teléfono no se ve. */
-    const focusFirstError = (formErrors: CheckoutErrors) => {
-        const targetId = getFirstCheckoutErrorId(formErrors) ?? (cashError ? "checkout-cash" : null);
+    const focusFirstError = (formErrors: CheckoutErrors, isPaymentStep = true) => {
+        const targetId = getFirstCheckoutErrorId(formErrors)
+            ?? (isPaymentStep ? (cashError ? "checkout-cash" : null) : (reachError ? "checkout-location" : null));
         if (!targetId) return;
         // Espera a que se pinten los mensajes de error para que el scroll caiga en su lugar
         window.requestAnimationFrame(() => {
@@ -272,8 +285,23 @@ export const CartCheckout = () => {
         const formErrors = getCheckoutErrors(form, requiresDelivery);
         setErrors(formErrors);
         if (reachError) setPaymentError(reachError);
+        // Si algo del paso 1 dejó de valer (ej. pasó a ser solo delivery), se vuelve ahí a corregirlo
+        if (step === 2 && (Object.keys(formErrors).length > 0 || reachError)) onStepChange(1);
         focusFirstError(formErrors);
         return Object.keys(formErrors).length === 0 && !reachError && !cashError;
+    };
+
+    /** Continuar: mismas reglas de los datos que al pagar; si falta algo, lleva al primer campo con error. */
+    const goToPayment = () => {
+        markCheckoutStart();
+        setPaymentError(null);
+        const formErrors = getCheckoutErrors(form, requiresDelivery);
+        setErrors(formErrors);
+        if (Object.keys(formErrors).length > 0 || reachError) {
+            focusFirstError(formErrors, false);
+            return;
+        }
+        onStepChange(2);
     };
 
     /** 409 COMBO_UNAVAILABLE: se terminó la hora de un combo. Se quita del carrito y se avisa el nuevo total. */
@@ -458,9 +486,66 @@ export const CartCheckout = () => {
     const paymentLabel = PAYMENT_OPTIONS.find((option) => option.value === paymentMethod)?.label ?? "";
     const itemCount = getCartCount(lines);
 
+    const footer = (
+        <div className="carrito__foot carrito__foot--sticky">
+            {step === 1 && missingSummary && <div className="checkout__notice" role="alert">{missingSummary}</div>}
+            {step === 2 && paymentError && (
+                <div className="checkout__notice checkout__notice--error" role="alert">
+                    <strong>{paymentError}</strong>
+                    {paymentMethod !== "whatsapp" && <span>Si el problema sigue, elige pagar al recibir.</span>}
+                </div>
+            )}
+            {step === 1 && discount + comboSavings > 0 && <div className="comanda__row promo-note"><span>{comboSavings > 0 ? "Ahorras con combos y promos" : "Ahorras con promos"}</span><span>−{formatPrice(discount + comboSavings)}</span></div>}
+            <div className="carrito__total">
+                <span>{step === 2 && paymentMethod !== "whatsapp" ? "Vas a pagar" : "Total"}</span>
+                <AnimatedPrice value={step === 2 ? amountDue : total} className="carrito__total-value" />
+            </div>
+
+            {step === 1 && (
+                <button type="button" className="button button--primary button--block" onClick={goToPayment}>
+                    Continuar →
+                </button>
+            )}
+
+            {/* El botón de Yappy sigue montado con otro método o paso: así se sabe si vuelve a estar en línea */}
+            <div
+                className={`checkout__yappy${isYappyOnline ? "" : " checkout__yappy--off"}${step === 2 && paymentMethod === "yappy" ? "" : " checkout__yappy--hidden"}`}
+                aria-hidden={step !== 2 || paymentMethod !== "yappy"}
+            >
+                <YappyButton
+                    onCreatePayment={createPayment}
+                    onSuccess={goToOrder}
+                    onError={() => setPaymentError("El pago con Yappy no se completó. No se hizo ningún cobro.")}
+                    onOnlineChange={changeYappyOnline}
+                />
+            </div>
+
+            {step === 2 && paymentMethod === "card" && (
+                <button
+                    type="button"
+                    className="button button--primary button--block"
+                    onClick={() => void payWithCard()}
+                    disabled={isOpeningCard || !isCardAvailable}
+                >
+                    <PiCreditCardBold aria-hidden /> {isOpeningCard ? "Abriendo el pago…" : `Pagar con tarjeta · ${formatPrice(cardTotal)}`}
+                </button>
+            )}
+            {step === 2 && paymentMethod === "whatsapp" && (
+                <button
+                    type="button"
+                    className="button button--whatsapp button--block"
+                    onClick={() => void sendWhatsappOrder()}
+                    disabled={isSendingWhatsapp}
+                >
+                    <PiWhatsappLogoBold aria-hidden /> {isSendingWhatsapp ? "Guardando tu pedido…" : "Enviar pedido por WhatsApp"}
+                </button>
+            )}
+        </div>
+    );
+
     return (
         <div className="checkout">
-            <div className="checkout__fields">
+            <div className="checkout__fields" hidden={step !== 1}>
                 {canChooseDelivery ? (
                     <>
                         <p className="checkout__section">¿Cómo lo recibes?</p>
@@ -596,59 +681,6 @@ export const CartCheckout = () => {
                     </>
                 )}
 
-                <p className="checkout__section">¿Cuándo pagas?</p>
-                <div className="checkout__seals" role="radiogroup" aria-label="Cuándo pagas">
-                    {paymentOptions.map((option) => (
-                        <label key={option.value} className="checkout__seal checkout__seal--row">
-                            <input
-                                type="radio"
-                                name="checkout-payment"
-                                value={option.value}
-                                checked={paymentMethod === option.value}
-                                disabled={option.value === "card" && !isCardAvailable}
-                                onChange={() => choosePaymentMethod(option.value)}
-                            />
-                            <span className="checkout__seal-check" aria-hidden><PiCheckBold /></span>
-                            <span className="checkout__seal-text">
-                                <span className="checkout__seal-label">{option.label}</span>
-                                <span className="checkout__seal-detail">
-                                    {option.value === "card"
-                                        ? isCardAvailable ? `+${formatPrice(cardServiceFee)} servicio web` : `Mínimo ${formatPrice(CARD_MIN_TOTAL)}`
-                                        : option.detail}
-                                </span>
-                            </span>
-                            <span className={`checkout__seal-when${option.value === "whatsapp" ? " checkout__seal-when--later" : ""}`}>{option.when}</span>
-                        </label>
-                    ))}
-                </div>
-
-                {paymentMethod === "whatsapp" && (
-                    <div className="field">
-                        <label htmlFor="checkout-cash" className="field__label">
-                            Si pagas en efectivo, ¿con cuánto? <span className="field__optional">(opcional)</span>
-                        </label>
-                        <div className="field__phone">
-                            <span className="field__prefix" aria-hidden>$</span>
-                            <input
-                                id="checkout-cash"
-                                className="field__input"
-                                type="text"
-                                inputMode="decimal"
-                                placeholder="Ej. 20"
-                                value={cashText}
-                                onChange={(event) => setCashText(event.target.value)}
-                                aria-invalid={Boolean(cashError)}
-                                aria-describedby="checkout-cash-help"
-                            />
-                        </div>
-                        <span id="checkout-cash-help" className={cashError ? "field__error" : "field__help"}>
-                            {cashError ?? (cashTendered !== null && cashTendered > total + 0.005
-                                ? `Vuelto ${formatPrice(cashTendered - total)}: el repartidor lleva el cambio justo.`
-                                : "Así el repartidor lleva el cambio justo.")}
-                        </span>
-                    </div>
-                )}
-
                 <p className="checkout__section">Contacto</p>
 
                 <div className="field">
@@ -668,7 +700,7 @@ export const CartCheckout = () => {
 
                 <div className="field">
                     <label htmlFor="checkout-phone" className="field__label">
-                        {paymentMethod === "yappy" ? "Celular con Yappy" : "Tu celular"}
+                        Tu celular
                     </label>
                     <div className="field__phone">
                         <span className="field__prefix" aria-hidden>+507</span>
@@ -686,9 +718,7 @@ export const CartCheckout = () => {
                         />
                     </div>
                     <span id="checkout-phone-help" className={errors.customerPhone ? "field__error" : "field__help"}>
-                        {errors.customerPhone ?? (paymentMethod === "yappy"
-                            ? "A este número te llega la solicitud de pago."
-                            : "Te escribimos a este número para confirmar el pedido.")}
+                        {errors.customerPhone ?? "Te escribimos a este número para confirmar el pedido. Con Yappy, aquí te llega la solicitud de pago."}
                     </span>
                 </div>
 
@@ -758,7 +788,72 @@ export const CartCheckout = () => {
                 </div>
             </div>
 
-            {/* La comanda antes de pagar: el monto queda junto al botón, también el de Yappy */}
+            {/* Paso 2: el pago. Sigue montado en el paso 1 (oculto) para no perder lo que se eligió */}
+            <div className="checkout__step" hidden={step !== 2}>
+            <div className="checkout__recap">
+                <span>
+                    <strong>{requiresDelivery ? "Delivery" : "Retiro en el local"}{form.customerName.trim() ? ` · ${form.customerName.trim()}` : ""}</strong>
+                    <small>{itemCount === 1 ? "1 producto" : `${itemCount} productos`}</small>
+                </span>
+                <b>{formatPrice(total)}</b>
+            </div>
+
+            <div className="checkout__fields">
+                <p className="checkout__section">¿Cuándo pagas?</p>
+                <div className="checkout__seals" role="radiogroup" aria-label="Cuándo pagas">
+                    {paymentOptions.map((option) => (
+                        <label key={option.value} className="checkout__seal checkout__seal--row">
+                            <input
+                                type="radio"
+                                name="checkout-payment"
+                                value={option.value}
+                                checked={paymentMethod === option.value}
+                                disabled={option.value === "card" && !isCardAvailable}
+                                onChange={() => choosePaymentMethod(option.value)}
+                            />
+                            <span className="checkout__seal-check" aria-hidden><PiCheckBold /></span>
+                            <span className="checkout__seal-text">
+                                <span className="checkout__seal-label">{option.label}</span>
+                                <span className="checkout__seal-detail">
+                                    {option.value === "card"
+                                        ? isCardAvailable ? `+${formatPrice(cardServiceFee)} servicio web` : `Mínimo ${formatPrice(CARD_MIN_TOTAL)}`
+                                        : option.detail}
+                                </span>
+                            </span>
+                            <span className={`checkout__seal-when${option.value === "whatsapp" ? " checkout__seal-when--later" : ""}`}>{option.when}</span>
+                        </label>
+                    ))}
+                </div>
+
+                {paymentMethod === "whatsapp" && (
+                    <div className="field">
+                        <label htmlFor="checkout-cash" className="field__label">
+                            Si pagas en efectivo, ¿con cuánto? <span className="field__optional">(opcional)</span>
+                        </label>
+                        <div className="field__phone">
+                            <span className="field__prefix" aria-hidden>$</span>
+                            <input
+                                id="checkout-cash"
+                                className="field__input"
+                                type="text"
+                                inputMode="decimal"
+                                placeholder="Ej. 20"
+                                value={cashText}
+                                onChange={(event) => setCashText(event.target.value)}
+                                aria-invalid={Boolean(cashError)}
+                                aria-describedby="checkout-cash-help"
+                            />
+                        </div>
+                        <span id="checkout-cash-help" className={cashError ? "field__error" : "field__help"}>
+                            {cashError ?? (cashTendered !== null && cashTendered > total + 0.005
+                                ? `Vuelto ${formatPrice(cashTendered - total)}: el repartidor lleva el cambio justo.`
+                                : "Así el repartidor lleva el cambio justo.")}
+                        </span>
+                    </div>
+                )}
+            </div>
+
+            {/* La comanda antes de pagar: el monto queda junto al botón de abajo */}
             <section className="comanda" aria-label="Tu comanda">
                 <div className="comanda__top">
                     <span>Tu comanda</span>
@@ -802,40 +897,8 @@ export const CartCheckout = () => {
                         </div>
                     )}
 
-                    {missingSummary && (
-                        <div className="checkout__notice" role="alert">{missingSummary}</div>
-                    )}
-
-                    {paymentError && (
-                        <div className="checkout__notice checkout__notice--error" role="alert">
-                            <strong>{paymentError}</strong>
-                            {paymentMethod !== "whatsapp" && <span>Si el problema sigue, elige pagar al recibir.</span>}
-                        </div>
-                    )}
-
-                    {/* El botón de Yappy sigue montado con otro método elegido: así se sabe si vuelve a estar en línea */}
-                    <div
-                        className={`checkout__yappy${isYappyOnline ? "" : " checkout__yappy--off"}${paymentMethod === "yappy" ? "" : " checkout__yappy--hidden"}`}
-                        aria-hidden={paymentMethod !== "yappy"}
-                    >
-                        <YappyButton
-                            onCreatePayment={createPayment}
-                            onSuccess={goToOrder}
-                            onError={() => setPaymentError("El pago con Yappy no se completó. No se hizo ningún cobro.")}
-                            onOnlineChange={changeYappyOnline}
-                        />
-                    </div>
-
                     {paymentMethod === "card" ? (
                         <>
-                            <button
-                                type="button"
-                                className="button button--primary button--block"
-                                onClick={() => void payWithCard()}
-                                disabled={isOpeningCard || !isCardAvailable}
-                            >
-                                <PiCreditCardBold aria-hidden /> {isOpeningCard ? "Abriendo el pago…" : `Pagar con tarjeta · ${formatPrice(cardTotal)}`}
-                            </button>
                             <p className="carrito__hint">
                                 Te llevamos a la página segura de PagueloFacil para pagar con Visa o Mastercard, y vuelves aquí a ver tu pedido.
                             </p>
@@ -848,14 +911,6 @@ export const CartCheckout = () => {
                         ) : null
                     ) : (
                         <>
-                            <button
-                                type="button"
-                                className="button button--whatsapp button--block"
-                                onClick={() => void sendWhatsappOrder()}
-                                disabled={isSendingWhatsapp}
-                            >
-                                <PiWhatsappLogoBold aria-hidden /> {isSendingWhatsapp ? "Guardando tu pedido…" : "Enviar pedido por WhatsApp"}
-                            </button>
                             <p className="carrito__hint">
                                 Guardamos tu pedido y se abre WhatsApp con el resumen. Te confirmamos por ahí y pagas al recibir.
                             </p>
@@ -869,6 +924,9 @@ export const CartCheckout = () => {
                     <PiHandCoinsBold aria-hidden /> ¿Problemas para pagar? Págalo al recibir
                 </button>
             )}
+            </div>
+
+            {footSlot && createPortal(footer, footSlot)}
         </div>
     );
 };

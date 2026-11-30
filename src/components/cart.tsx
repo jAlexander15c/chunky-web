@@ -1,12 +1,12 @@
 import "./promos.css";
 import "./combo-sheet.css";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Drawer, Portal, useBreakpointValue } from "@chakra-ui/react";
 import { Link } from "react-router";
-import { PiXBold } from "react-icons/pi";
+import { PiArrowLeftBold, PiXBold } from "react-icons/pi";
 
-import { AnimatedPrice } from "./animated-price";
 import { CartCheckout } from "./cart-checkout";
+import type { CartStep } from "./cart-checkout";
 import { ComboPhoto } from "./combo-photo";
 import { useCart } from "./use-cart";
 import { usePastaBuilder } from "./use-pasta-builder";
@@ -14,7 +14,7 @@ import { Mascot } from "./mascot";
 import { QuantityStepper } from "./quantity-stepper";
 import { Stamp } from "./stamp";
 
-import { COMBO_LIMITS, formatCartLineDetails, formatPrice, getAvailableQuantity, getPromoLabel, getItemCartQuantity, getLineMax, getStockNote, isPastaOnlyNow, useCombos, useSettings } from "@/helpers";
+import { COMBO_LIMITS, formatCartLineDetails, formatPrice, getAvailableQuantity, getPromoLabel, getItemCartQuantity, getLineMax, getStockNote, isAcceptingOrders, isPastaOnlyNow, useCombos, useSettings } from "@/helpers";
 import type { ICartLine, IPublicSettings } from "@/helpers";
 
 /**
@@ -31,12 +31,23 @@ const getUnavailableLines = (lines: ICartLine[], settings: IPublicSettings) => {
 };
 
 export const Cart = () => {
-    const { lines, total, discount, comboSavings, prices, isOpen, setIsOpen, setQuantity, removeUnavailable, removedNames, cartNotice, dismissRemoved } = useCart();
+    const { lines, prices, isOpen, setIsOpen, setQuantity, removeUnavailable, removedNames, cartNotice, dismissRemoved } = useCart();
     const { combos, isReady: areCombosReady } = useCombos();
     const { open: openPastaBuilder } = usePastaBuilder();
     const { settings, isReady } = useSettings();
     // Hoja inferior en movil, panel lateral desde tablet
     const isSheet = useBreakpointValue({ base: true, md: false }) ?? true;
+    // Paso 1: lo que pides, la entrega y tus datos. Paso 2: el pago. Siempre arranca en el 1
+    const [step, setStep] = useState<CartStep>(1);
+    const bodyRef = useRef<HTMLDivElement>(null);
+    // Aquí el checkout pinta el pie fijo (total + botón del paso): tiene que ser hijo directo del cuerpo con scroll
+    const [footSlot, setFootSlot] = useState<HTMLElement | null>(null);
+    const isStepFlow = lines.length > 0 && isAcceptingOrders(settings);
+    if (step !== 1 && (!isOpen || !isStepFlow)) setStep(1);
+    const changeStep = (next: CartStep) => {
+        setStep(next);
+        bodyRef.current?.scrollTo({ top: 0 });
+    };
 
     // El carrito puede haberse armado antes de que cambiara el modo del dia: se quita lo que ya no se vende
     useEffect(() => {
@@ -79,8 +90,13 @@ export const Cart = () => {
                     >
                         <header className="carrito__head">
                             <span className="carrito__grip" aria-hidden />
+                            {step === 2 && (
+                                <button type="button" className="icon-button carrito__back" aria-label="Volver a tu pedido" onClick={() => changeStep(1)}>
+                                    <PiArrowLeftBold aria-hidden />
+                                </button>
+                            )}
                             <Drawer.Title asChild>
-                                <h2 className="carrito__title">Tu carrito</h2>
+                                <h2 className="carrito__title">{step === 2 ? "Pago" : isStepFlow ? "Tu pedido" : "Tu carrito"}</h2>
                             </Drawer.Title>
                             <Drawer.CloseTrigger asChild>
                                 <button type="button" className="icon-button carrito__close" aria-label="Cerrar carrito">
@@ -89,7 +105,7 @@ export const Cart = () => {
                             </Drawer.CloseTrigger>
                         </header>
 
-                        <Drawer.Body className="carrito__body">
+                        <Drawer.Body ref={bodyRef} className="carrito__body">
                             {removedNames.length > 0 && (
                                 <div className="checkout__notice" role="status">
                                     <strong>Quitamos de tu carrito: {removedNames.join(", ")}.</strong>
@@ -99,6 +115,16 @@ export const Cart = () => {
 
                             {cartNotice && <div className="checkout__notice" role="status"><strong>{cartNotice}</strong></div>}
 
+                            {isStepFlow && (
+                                <div className="carrito__steps">
+                                    <div className="carrito__bars" aria-hidden>
+                                        <span className="carrito__bar carrito__bar--on" />
+                                        <span className={`carrito__bar ${step === 2 ? "carrito__bar--on" : ""}`} />
+                                    </div>
+                                    <p className="carrito__step-label">Paso {step} de 2 · {step === 1 ? "Entrega y datos" : "Pago"}</p>
+                                </div>
+                            )}
+
                             {lines.length === 0 ? (
                                 <div className="carrito__empty">
                                     <Mascot className="carrito__empty-mascot" />
@@ -106,7 +132,7 @@ export const Cart = () => {
                                     <Link to="/menu" className="text-link" onClick={() => setIsOpen(false)}>Ver el menú</Link>
                                 </div>
                             ) : (
-                                <ul className="carrito__lines">
+                                <ul className="carrito__lines" hidden={step !== 1}>
                                     {[...lines].reverse().map((line, index) => {
                                         const liveCombo = line.combo ? combos.find((combo) => combo.id === line.combo!.comboId) : undefined;
                                         // Sin la primera consulta no se sabe: no se marca como "ya no está" lo que aún no cargó
@@ -162,23 +188,15 @@ export const Cart = () => {
                                 </ul>
                             )}
 
-                            {settings.pastaMode && settings.pasta && lines.length > 0 && (
+                            {settings.pastaMode && settings.pasta && lines.length > 0 && step === 1 && (
                                 <button type="button" className="text-link carrito__more" onClick={addAnotherPasta}>
                                     Armar otra pasta
                                 </button>
                             )}
 
-                            {/* Total, datos y pago dentro del area con scroll: en movil no tapan los productos */}
-                            {lines.length > 0 && (
-                                <footer className="carrito__foot carrito__foot--inline">
-                                    {discount + comboSavings > 0 && <div className="comanda__row promo-note"><span>{comboSavings > 0 ? "Ahorras con combos y promos" : "Ahorras con promos"}</span><span>−{formatPrice(discount + comboSavings)}</span></div>}
-                                    <div className="carrito__total">
-                                        <span>Total</span>
-                                        <AnimatedPrice value={total} className="carrito__total-value" />
-                                    </div>
-                                    <CartCheckout />
-                                </footer>
-                            )}
+                            {/* Datos y pago dentro del area con scroll; el total y el botón del paso van en el pie fijo de abajo */}
+                            {lines.length > 0 && <CartCheckout step={step} onStepChange={changeStep} footSlot={footSlot} />}
+                            {lines.length > 0 && <div ref={setFootSlot} className="carrito__dock" />}
                         </Drawer.Body>
                     </Drawer.Content>
                 </Drawer.Positioner>

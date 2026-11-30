@@ -19,7 +19,9 @@ import {
     getCatalogSizeFor,
     getCatalogSizeText,
     getCatalogVariants,
+    getPhoneDigits,
     isDoubleVariant,
+    isValidEmail,
     getTodayQuoteDate,
     isShortNoticeQuoteDate,
     getQuoteMissing,
@@ -419,6 +421,33 @@ export const Cotizador = () => {
         setPick({ productId: product.id, sizeId, optionIds: toggleCatalogOption(group, optionIds, sizeId, optionId) });
     };
 
+    /**
+     * El campo de datos que falta, para llevar ahí desde la barra del celular. Si aún falta algo del
+     * postre (tamaño, opciones, fotos) devuelve null: el resumen lo lista. Cada dato pendiente suma un aviso.
+     */
+    const getFirstPendingFieldId = () => {
+        const dataIssues = [
+            draft.customerName.trim().length < 2 && "quote-name",
+            !/^6\d{7}$/.test(getPhoneDigits(draft.customerPhone)) && "quote-phone",
+            !isValidEmail(draft.customerEmail) && "quote-email",
+            (!draft.desiredDate || draft.desiredDate < getTodayQuoteDate()) && "quote-date",
+            !draft.privacyConsent && "quote-privacy",
+        ].filter((id): id is string => Boolean(id));
+        return missing.length === dataIssues.length ? dataIssues[0] ?? null : null;
+    };
+
+    /** Barra del celular: con todo listo envía; si falta algo, lleva al primer dato pendiente (o al resumen). */
+    const reviewOrSend = () => {
+        if (missing.length === 0) {
+            void send();
+            return;
+        }
+        const target = document.getElementById(getFirstPendingFieldId() ?? "resumen");
+        if (!target) return;
+        target.scrollIntoView({ block: getFirstPendingFieldId() ? "center" : "start" });
+        if (getFirstPendingFieldId()) target.focus({ preventScroll: true });
+    };
+
     const send = async () => {
         if (!product || !size || missing.length || isSending) return;
         setIsSending(true);
@@ -797,9 +826,9 @@ export const Cotizador = () => {
                                 <span className="quote-bar__label">Total estimado</span>
                                 <AnimatedPrice value={total} className="quote-bar__value" />
                             </div>
-                            <a href="#resumen" className="quote-bar__link">
-                                Revisar y enviar <PiArrowRightBold aria-hidden />
-                            </a>
+                            <button type="button" className="quote-bar__link" onClick={reviewOrSend} disabled={isSending}>
+                                {missing.length === 0 ? (isSending ? "Enviando…" : "Enviar cotización") : "Revisar y enviar"} <PiArrowRightBold aria-hidden />
+                            </button>
                         </div>
                     ) : null}
                 </>

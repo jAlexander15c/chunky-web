@@ -13,7 +13,11 @@ import {
     formatCartModifiers,
     formatModifierOptions,
     formatModifierPhrases,
+    getInitialOpenModifierIds,
+    getModifierSummary,
     getModifiersPrice,
+    getOpenIdsAfterPick,
+    isCollapsibleModifier,
     isRepeatableModifier,
     setRepeatedOption,
     toCartModifier,
@@ -145,5 +149,39 @@ describe("hoja del Matcha Latte", () => {
         const matchaExtra: IModifier = { id: "m-mx", name: "Matcha Extra", options: [{ id: "o-mx", name: "Matcha Extra", price: 1 }] };
         expect(sortMatchaModifiers([foam, extra, matchaExtra, sweetener, jam, milk]).map((modifier) => modifier.name))
             .toEqual(["leche", "Compota", "Endulzante", "Matcha Extra", "Cold foam", "Otro"]);
+    });
+});
+
+
+describe("Acordeón de modificadores", () => {
+    const opts = (names: string[]) => names.map((name) => ({ id: `o-${name}`, name, price: 0 }));
+    const big: IModifier = { id: "m-milk", name: "Leche", options: opts(["Entera", "Avena", "Almendra", "Coco"]) };
+    const bigTwo: IModifier = { id: "m-size", name: "Tamaño", options: opts(["12", "16", "20", "24"]) };
+    const small: IModifier = { id: "m-ice", name: "Hielo", options: opts(["Con", "Sin"]) };
+    const pick = (modifier: IModifier, index: number): ICartModifier => toCartModifier(modifier, modifier.options[index]);
+
+    test("solo se pliegan los grupos de más de 3 opciones", () => {
+        expect(isCollapsibleModifier(big)).toBe(true);
+        expect(isCollapsibleModifier(small)).toBe(false);
+        expect(isCollapsibleModifier({ id: "x", name: "Extra", options: opts(["Uno"]) })).toBe(false);
+        expect(isCollapsibleModifier({ id: "y", name: "Y", options: opts(["a", "b", "c"]) })).toBe(false);
+    });
+    test("el resumen dice lo elegido y lo que suma", () => {
+        expect(getModifierSummary(big, [])).toBeNull();
+        expect(getModifierSummary(big, [{ ...pick(big, 1), price: 0.5 }])).toEqual({ text: "Avena", price: 0.5 });
+        const sweet = pick(sweetener, 0);
+        expect(getModifierSummary(sweetener, [sweet, sweet])).toEqual({ text: "Vainilla ×2", price: 0.4 });
+    });
+    test("al abrir, solo se abre el primer plegable sin elegir cuando todo es obligatorio", () => {
+        expect(getInitialOpenModifierIds([small, big, bigTwo], [], false)).toEqual([]);
+        expect(getInitialOpenModifierIds([small, big, bigTwo], [], true)).toEqual(["m-milk"]);
+        expect(getInitialOpenModifierIds([small, big, bigTwo], [pick(big, 0)], true)).toEqual(["m-size"]);
+        expect(getInitialOpenModifierIds([big], [pick(big, 0)], true)).toEqual([]);
+    });
+    test("al elegir se cierra el grupo y se abre el siguiente sin elegir", () => {
+        const chosen = [pick(big, 0)];
+        expect(getOpenIdsAfterPick([big, bigTwo], chosen, ["m-milk"], "m-milk", true)).toEqual(["m-size"]);
+        expect(getOpenIdsAfterPick([big, bigTwo], chosen, ["m-milk"], "m-milk", false)).toEqual([]);
+        expect(getOpenIdsAfterPick([big, bigTwo], [pick(big, 0), pick(bigTwo, 0)], ["m-milk"], "m-milk", true)).toEqual([]);
     });
 });
