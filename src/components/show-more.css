@@ -1,0 +1,17 @@
+/* "Ver más" al final de una lista que se carga por partes */
+.show-more {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 0.6rem;
+    border: 1.5px dashed rgb(58 75 142 / 0.3);
+    border-radius: 14px;
+    background: transparent;
+    color: var(--mora);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.show-more:focus-visible { outline: 3px solid var(--orquidea); outline-offset: 2px; }

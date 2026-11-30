@@ -38,13 +38,15 @@ interface IFullSheetProps {
     onClose: () => void;
     /** Recibe `close`: cierra la hoja y después corre `after` (ej. ir a la sección elegida). */
     children: (close: (after?: () => void) => void) => ReactNode;
+    /** Botones fijos abajo (Guardar, Agregar…): siempre a la vista aunque la lista sea larga. */
+    footer?: (close: (after?: () => void) => void) => ReactNode;
 }
 
 /**
  * Hoja a pantalla completa para elegir una opción en el teléfono, en lugar de deslizar de lado.
  * La usan el tablero y gestión. Se cierra con ✕, con Escape o con el botón atrás del teléfono.
  */
-export const FullSheet = ({ title, onClose, children }: IFullSheetProps) => {
+export const FullSheet = ({ title, onClose, children, footer }: IFullSheetProps) => {
     const closeButton = useRef<HTMLButtonElement>(null);
     // onClose puede llegar nuevo en cada render (flecha en línea): el efecto de abrir no debe repetirse
     // por eso, o le roba el foco al campo que se está escribiendo y sube la hoja al inicio
@@ -115,6 +117,7 @@ export const FullSheet = ({ title, onClose, children }: IFullSheetProps) => {
                 </button>
             </div>
             <div className="fsheet__body">{children(close)}</div>
+            {footer ? <div className="fsheet__foot">{footer(close)}</div> : null}
         </div>
     );
 };

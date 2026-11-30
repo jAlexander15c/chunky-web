@@ -846,6 +846,18 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-modal__panel h3 { margin: 0; font-size: 1.4rem; color: var(--mora); }
 .ges-modal__acts { display: grid; grid-template-columns: 1fr 1.5fr; gap: 0.5rem; }
 
+/* Las acciones quedan pegadas abajo del panel mientras el contenido se desplaza (van al final del panel o del form) */
+.ges-modal__panel > .ges-modal__acts,
+.ges-modal__panel > form > .ges-modal__acts:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 0 -1.2rem -1.2rem;
+    padding: 0.7rem 1.2rem 1.2rem;
+    background: var(--ges-panel);
+    border-top: 1px solid var(--ges-line);
+}
+
 @media (max-width: 520px) {
     .ges-modal { align-items: end; padding: 0; }
     .ges-modal__panel { width: 100%; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); }

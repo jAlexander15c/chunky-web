@@ -68,6 +68,23 @@
     padding: 0.2rem calc(var(--gutter) - 0.4rem) 1.4rem;
 }
 
+/* Pie fijo: el botón principal de la hoja queda a la vista aunque el cuerpo sea largo */
+.fsheet__foot {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem var(--gutter);
+    border-top: 1px solid var(--fsheet-line);
+    background: #fffdf4;
+    box-shadow: 0 -10px 24px -20px rgb(var(--shadow-tint) / 0.5);
+}
+
+.fsheet__foot > * { flex: 1; }
+.fsheet__foot > .fsheet__foot-sum { flex: 0 1 auto; display: grid; line-height: 1.15; }
+.fsheet__foot-sum small { font-size: 0.75rem; font-weight: 600; color: var(--fsheet-soft); }
+.fsheet__foot-sum b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+
 /* Lista agrupada con icono y descripción (secciones del tablero y de gestión) */
 .fsheet__group { display: grid; gap: 0.15rem; }
 

@@ -1,0 +1,108 @@
+/* Selector con búsqueda y tope de opciones: lo usan gestión y el tablero. Mismo aspecto que el de lotes. */
+
+.spick { display: grid; gap: 0.35rem; min-width: 0; }
+
+.spick__label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-soft);
+}
+
+.spick__input {
+    width: 100%;
+    min-height: 46px;
+    padding: 0.55rem 0.85rem;
+    border: 1.5px solid #e4dec6;
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.spick__input:focus-visible { outline: 3px solid var(--orquidea); outline-offset: 1px; border-color: var(--mora); }
+
+.spick__options {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #e4dec6;
+    border-radius: 12px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.spick__options li + li { border-top: 1px solid #e4dec6; }
+
+.spick__option {
+    width: 100%;
+    min-height: 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.85rem;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.spick__option:focus-visible { outline: 3px solid var(--orquidea); outline-offset: -3px; }
+.spick__option span { display: grid; min-width: 0; }
+
+.spick__option small,
+.spick__chosen small {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--text-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .spick__option:hover { background: var(--sky); }
+}
+
+.spick__empty,
+.spick__more {
+    padding: 0.65rem 0.85rem;
+    font-size: 0.82rem;
+    color: var(--text-soft);
+}
+
+.spick__more { text-align: center; font-weight: 600; }
+
+.spick__chosen {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 48px;
+    padding: 0.55rem 0.85rem;
+    border-radius: 12px;
+    background: var(--sky);
+}
+
+.spick__chosen span { display: grid; min-width: 0; }
+
+.spick__change {
+    flex: none;
+    min-height: 40px;
+    padding: 0 0.4rem;
+    border: 0;
+    background: transparent;
+    color: var(--mora);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-decoration: underline;
+    cursor: pointer;
+}

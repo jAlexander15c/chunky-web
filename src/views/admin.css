@@ -976,6 +976,18 @@ a.adm-menu__item, a.fsheet__opt { text-decoration: none; }
 
 .adm-modal__panel--wide { width: min(520px, 100%); max-height: 90dvh; overflow-y: auto; }
 
+/* En los diálogos largos Guardar queda pegado abajo mientras el formulario se desplaza */
+.adm-modal__panel--wide > .adm-modal__actions:last-child,
+.adm-modal__panel--wide > form > .adm-modal__actions:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: 1rem -1.4rem -1.4rem;
+    padding: 0.8rem 1.4rem 1.4rem;
+    background: var(--ops-card);
+    border-top: 1px solid var(--ops-line);
+}
+
 /* Encabezado de tarjeta con acción a la derecha */
 .adm-card-head {
     display: flex;
