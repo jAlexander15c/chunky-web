@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { HttpError, PAYMENT_LABEL, formatCash } from "@/helpers";
 import type { ITicketPayment, PaymentMethod } from "@/helpers";
@@ -43,6 +44,8 @@ interface IMixedPaymentBuilderProps {
     total: number;
     onPay: (payments: ITicketPayment[]) => Promise<void>;
     onClose: () => void;
+    /** Va justo antes de los botones de abajo (ej. "Dejar a crédito"), que quedan al final del diálogo. */
+    beforeActions?: ReactNode;
 }
 
 /**
@@ -51,7 +54,7 @@ interface IMixedPaymentBuilderProps {
  * Nada se registra antes: cerrar el diálogo descarta lo armado. El vuelto del efectivo se
  * calcula por parte y se da aparte.
  */
-export const MixedPaymentBuilder = ({ total, onPay, onClose }: IMixedPaymentBuilderProps) => {
+export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IMixedPaymentBuilderProps) => {
     const [parts, setParts] = useState<IMixedPart[]>(() => [getNewPart()]);
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
@@ -238,22 +241,23 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose }: IMixedPaymentBuil
 
             {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
-            <button type="button" className="ges-btn ges-btn--solid ges-btn--block" disabled={!canPay} onClick={() => void submit()}>
-                {isSending
-                    ? "Cobrando…"
-                    : canPay
-                      ? `Cobrar ${formatCash(total)} en ${parts.length} ${parts.length === 1 ? "parte" : "partes"}`
-                      : hasEmptyPart
-                        ? "Falta el monto de una parte"
-                        : "Cuadra las partes para cobrar"}
-            </button>
-
             <p className="ges-note">
                 Nada se registra hasta cobrar. En Loyverse sale un recibo por parte, con su tipo de pago y su monto.
             </p>
 
-            <div className="ges-modal__acts ges-modal__acts--one">
+            {beforeActions}
+
+            <div className="ges-modal__acts">
                 <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                <button type="button" className="ges-btn ges-btn--solid" disabled={!canPay} onClick={() => void submit()}>
+                    {isSending
+                        ? "Cobrando…"
+                        : canPay
+                          ? `Cobrar ${formatCash(total)} en ${parts.length} ${parts.length === 1 ? "parte" : "partes"}`
+                          : hasEmptyPart
+                            ? "Falta el monto de una parte"
+                            : "Cuadra las partes para cobrar"}
+                </button>
             </div>
         </>
     );

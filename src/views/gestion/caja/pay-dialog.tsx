@@ -163,15 +163,14 @@ export const PayDialog = ({
                             cobrarlo de una vez.
                         </p>
 
+                        {creditOption}
                         <div className="ges-modal__acts ges-modal__acts--one">
                             <button type="button" className="ges-btn" onClick={onClose}>Cerrar (la cuenta sigue abierta)</button>
                         </div>
-                        {creditOption}
                     </>
                 ) : isMixed ? (
                     <>
-                        <MixedPaymentBuilder total={total} onPay={onPay} onClose={onClose} />
-                        {creditOption}
+                        <MixedPaymentBuilder total={total} onPay={onPay} onClose={onClose} beforeActions={creditOption} />
                     </>
                 ) : (
                     <>
@@ -216,6 +215,7 @@ export const PayDialog = ({
 
                         {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
+                        {creditOption}
                         <div className="ges-modal__acts">
                             <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
                             <button
@@ -231,7 +231,6 @@ export const PayDialog = ({
                                       : `Cobrar ${formatCash(total)}`}
                             </button>
                         </div>
-                        {creditOption}
                     </>
                 )}
             </div>

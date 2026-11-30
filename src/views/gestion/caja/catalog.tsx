@@ -9,7 +9,9 @@ interface ICatalogProps {
     currentCategory: string | undefined;
     error: string;
     hasShift: boolean;
-    isCombosTab: boolean;
+    search: string;
+    onSearchChange: (text: string) => void;
+    /** Los combos y productos que se ven ahora: los de la pestaña o, si se busca, los que coinciden. */
     combos: IPublicCombo[];
     visibleItems: IItem[];
     modifiers: ReturnType<typeof useModifiers>;
@@ -24,7 +26,8 @@ export const Catalog = ({
     currentCategory,
     error,
     hasShift,
-    isCombosTab,
+    search,
+    onSearchChange,
     combos,
     visibleItems,
     modifiers,
@@ -33,6 +36,18 @@ export const Catalog = ({
     onAddItem,
 }: ICatalogProps) => (
         <div className="ges-account__menu">
+            <div className="ges-account__search">
+                <input
+                    type="search"
+                    className="ges-search"
+                    value={search}
+                    placeholder="Buscar en todo el menú"
+                    aria-label="Buscar un producto en todo el menú"
+                    autoComplete="off"
+                    onChange={(event) => onSearchChange(event.target.value)}
+                />
+            </div>
+
             {currentCategory ? (
                 <SheetSelect<string>
                     label="Categoría"
@@ -65,7 +80,7 @@ export const Catalog = ({
             ) : null}
 
             <div className="ges-grid">
-                {isCombosTab ? combos.map((combo) => (
+                {combos.map((combo) => (
                     <button
                         key={combo.id}
                         type="button"
@@ -82,7 +97,8 @@ export const Catalog = ({
                             <span>{formatComboFrom(combo)} · {formatComboUntil(combo.timeTo).toLowerCase()}</span>
                         </span>
                     </button>
-                )) : visibleItems.map((item) => (
+                ))}
+                {visibleItems.map((item) => (
                     <button
                         key={item.id}
                         type="button"
@@ -104,6 +120,9 @@ export const Catalog = ({
                         </span>
                     </button>
                 ))}
+                {search.trim() && combos.length === 0 && visibleItems.length === 0 ? (
+                    <p className="ges-empty">No encontramos nada con "{search.trim()}".</p>
+                ) : null}
             </div>
         </div>
 );

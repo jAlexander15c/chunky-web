@@ -330,3 +330,65 @@
 .ges-cajafilters .ges-seg { flex: 1 1 280px; margin: 0; max-width: 460px; grid-auto-columns: minmax(0, 1fr); }
 .ges-cajafilters .ges-seg button { font-size: 0.78rem; padding: 0 0.3rem; line-height: 1.15; }
 .ges-cajafilters > .ges-btn { flex: none; }
+
+/* ============ Caja en una columna (< 900 px): buscador, barra de cuenta y ticket en hoja ============ */
+
+.ges-account__search { padding: 0.8rem var(--gutter) 0; }
+.ges-grid .ges-empty { grid-column: 1 / -1; }
+
+/* Cobrar siempre a la vista: la barra flota sobre la navegación de abajo, que ocupa 5.6rem */
+.ges-accountbar {
+    position: fixed;
+    left: 0.6rem;
+    right: 0.6rem;
+    bottom: calc(5.6rem + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem;
+    border-radius: var(--ops-radius-lg);
+    background: var(--ops-glass-strong);
+    -webkit-backdrop-filter: var(--ops-glass-blur);
+    backdrop-filter: var(--ops-glass-blur);
+    border: 1px solid var(--ops-glass-border);
+    box-shadow: var(--ops-shadow-3);
+}
+
+.ges-accountbar .ges-btn { min-height: var(--ops-tap-lg); padding-inline: 1.4rem; font-size: 1.02rem; flex: 0 0 auto; }
+
+.ges-accountbar__sum {
+    flex: 1;
+    min-width: 0;
+    min-height: var(--ops-tap-lg);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font: inherit;
+    color: var(--mora);
+    background: transparent;
+    border: 0;
+    border-radius: var(--ops-radius);
+    padding: 0 0.5rem;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ges-accountbar__sum svg { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
+.ges-accountbar__sum span { display: grid; min-width: 0; line-height: 1.15; }
+.ges-accountbar__sum small { font-size: 0.74rem; font-weight: 700; color: var(--ops-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ges-accountbar__sum b { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-transparency: reduce) {
+    .ges-accountbar { background: var(--ops-card); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+/* El último producto no queda tapado por la barra */
+.ges-account.has-bar .ges-account__menu { padding-bottom: 5rem; }
+
+/* El ticket dentro de la hoja: la lista corre con la hoja, no con su propio scroll */
+.ges-ticketsheet { display: grid; gap: 0.7rem; }
+.ges-ticketsheet .ges-ticket__list { overflow: visible; padding: 0; min-height: 0; }
+.ges-ticketsheet .fsheet-select.ges-select { width: 100%; margin: 0; }
+.ges-ticketsheet__totals { display: grid; gap: 0.55rem; }
+.ges-ticketsheet .ges-btn:not(.ges-btn--sm) { min-height: var(--ops-tap-lg); }
