@@ -1914,6 +1914,75 @@ a.adm-btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* El input de archivo esta oculto: el foco se ve en el recuadro de la foto */
 .adm-photo:has(+ #menu-item-photo:focus-visible) { outline: 3px solid var(--orquidea); outline-offset: 2px; }
 
+/* Encuadre de una foto nueva: lo que queda en el cuadro es lo que se sube */
+.adm-framer { display: grid; gap: 0.6rem; margin-bottom: 0.7rem; }
+
+.adm-framer__box {
+    position: relative;
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--sky);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.adm-framer__box:active { cursor: grabbing; }
+.adm-framer__box:focus-visible { outline: 3px solid var(--orquidea); outline-offset: 2px; }
+
+.adm-framer__img {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+}
+
+/* Lo de fuera de la franja queda oscurecido: en la tarjeta del menú no se ve */
+.adm-framer__band {
+    position: absolute;
+    inset: 50% 0 auto;
+    transform: translateY(-50%);
+    border-block: 2px dashed rgb(255 255 255 / 0.85);
+    box-shadow: 0 0 0 100vmax rgb(20 16 30 / 0.4);
+    pointer-events: none;
+}
+
+.adm-framer__tools {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    max-width: 320px;
+}
+
+.adm-framer__zoom {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.adm-framer__zoom input { flex: 1; min-width: 0; accent-color: var(--mora); }
+
+.adm-framer__reset {
+    flex: none;
+    min-height: 40px;
+    padding: 0 0.9rem;
+    border: 2px solid var(--sky);
+    border-radius: 999px;
+    background: var(--crema);
+    font: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.adm-framer__reset:disabled { opacity: 0.5; cursor: default; }
+.adm-framer__reset:focus-visible { outline: 3px solid var(--orquidea); outline-offset: 2px; }
+
 .adm-money { position: relative; display: block; }
 
 .adm-money b {

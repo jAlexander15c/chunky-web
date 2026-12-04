@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
-import { HttpError, formatMoney, getCategoryImageUrl } from "@/helpers";
-import type { IMenuCategory, IMenuItem, IModifier } from "@/helpers";
+import { CENTERED_PHOTO_FRAME, HttpError, formatMoney, getCategoryImageUrl } from "@/helpers";
+import type { IMenuCategory, IMenuItem, IModifier, IPhotoFrame } from "@/helpers";
 
 /** Grupo de los productos que en Loyverse no tienen categoria (la web no los muestra). */
 export const NO_CATEGORY_ID = "__sin-categoria__";
@@ -29,11 +29,12 @@ export const getOptionsSummary = (modifier: IModifier) =>
 /* ============ Foto (producto y categoría) ============ */
 
 /**
- * La foto elegida en el formulario y su vista previa. La vista previa vive lo que viva la foto;
- * sin foto nueva se muestra la que ya tenía.
+ * La foto elegida en el formulario, su vista previa y cómo se encuadra. La vista previa vive lo que viva la foto;
+ * sin foto nueva se muestra la que ya tenía. Cada foto nueva empieza centrada.
  */
 export const usePhotoDraft = (currentUrl: string, onError: (message: string) => void) => {
     const [photo, setPhoto] = useState<File | null>(null);
+    const [frame, setFrame] = useState<IPhotoFrame>(CENTERED_PHOTO_FRAME);
 
     const newPhotoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : ""), [photo]);
     useEffect(() => () => {
@@ -50,9 +51,11 @@ export const usePhotoDraft = (currentUrl: string, onError: (message: string) => 
         }
         onError("");
         setPhoto(file);
+        setFrame(CENTERED_PHOTO_FRAME);
     };
 
-    return { photo, previewUrl: newPhotoUrl || currentUrl, pickPhoto };
+    // Solo una foto recién elegida se puede encuadrar: la que ya estaba subida ya viene recortada
+    return { photo, previewUrl: newPhotoUrl || currentUrl, newPhotoUrl, pickPhoto, frame, setFrame };
 };
 
 /** La foto que ya tiene la categoría en nuestra API, o "" si no tiene. */

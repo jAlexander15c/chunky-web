@@ -1,17 +1,22 @@
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, ComponentProps } from "react";
 import { MENU_IMAGE_SIDE } from "@/helpers";
+import { PhotoFramer } from "./photo-framer";
 
 interface IPhotoFieldProps {
     inputId: string;
     previewUrl: string;
     onPick: (event: ChangeEvent<HTMLInputElement>) => void;
+    /** Solo con una foto recién elegida: se encuadra antes de subirla. */
+    framing?: ComponentProps<typeof PhotoFramer>;
 }
 
-export const PhotoField = ({ inputId, previewUrl, onPick }: IPhotoFieldProps) => (
+export const PhotoField = ({ inputId, previewUrl, onPick, framing }: IPhotoFieldProps) => (
     <div className="adm-form__row adm-form__row--full">
         <span>Foto <em>(opcional)</em></span>
+        {framing ? <PhotoFramer {...framing} /> : null}
         <label className="adm-photo" htmlFor={inputId}>
-            {previewUrl ? (
+            {/* Con una foto nueva la vista previa es el cuadro de encuadre de arriba */}
+            {framing ? null : previewUrl ? (
                 <img className="adm-photo__img" src={previewUrl} alt="" />
             ) : (
                 <span className="adm-photo__img adm-photo__img--empty" aria-hidden>
@@ -21,7 +26,9 @@ export const PhotoField = ({ inputId, previewUrl, onPick }: IPhotoFieldProps) =>
             <span>
                 <b>{previewUrl ? "Cambiar foto" : "Agregar foto"}</b>
                 <em>
-                    Tómala o elígela. Se recorta cuadrada ({MENU_IMAGE_SIDE}×{MENU_IMAGE_SIDE}): queda lo que ves en el cuadro.
+                    {framing
+                        ? "Elige otra si esta no te convence."
+                        : `Tómala o elígela. Se recorta cuadrada (${MENU_IMAGE_SIDE}×${MENU_IMAGE_SIDE}) y luego la encuadras.`}
                 </em>
             </span>
         </label>

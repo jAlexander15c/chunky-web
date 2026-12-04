@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { CATEGORY_COLORS } from "@/helpers";
-import type { CategoryColor, IMenuCategory } from "@/helpers";
+import type { CategoryColor, IMenuCategory, IPhotoFrame } from "@/helpers";
 import { getErrorMessage, getProductCountLabel, usePhotoDraft, getMenuCategoryImageUrl } from "./menu-helpers";
 import { PhotoField, DeleteConfirm, DialogActions } from "./menu-shared";
 
@@ -11,7 +11,7 @@ interface ICategoryDialogProps {
     /** Null es una categoría nueva. */
     editing: IMenuCategory | null;
     itemCount: number;
-    onSave: (name: string, color: CategoryColor, photo: File | null) => Promise<void>;
+    onSave: (name: string, color: CategoryColor, photo: File | null, photoFrame: IPhotoFrame) => Promise<void>;
     onDelete: () => Promise<void>;
     onClose: () => void;
 }
@@ -22,7 +22,10 @@ export const CategoryDialog = ({ editing, itemCount, onSave, onDelete, onClose }
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-    const { photo, previewUrl, pickPhoto } = usePhotoDraft(editing ? getMenuCategoryImageUrl(editing) : "", setError);
+    const { photo, previewUrl, newPhotoUrl, pickPhoto, frame, setFrame } = usePhotoDraft(
+        editing ? getMenuCategoryImageUrl(editing) : "",
+        setError
+    );
 
     const deleteBlockedReason = itemCount > 0
         ? itemCount === 1
@@ -41,7 +44,7 @@ export const CategoryDialog = ({ editing, itemCount, onSave, onDelete, onClose }
         setError("");
 
         try {
-            await onSave(name.trim(), color, photo);
+            await onSave(name.trim(), color, photo, frame);
         } catch (requestError) {
             setError(getErrorMessage(requestError, "No se pudo guardar la categoría."));
             setIsSending(false);
@@ -72,7 +75,12 @@ export const CategoryDialog = ({ editing, itemCount, onSave, onDelete, onClose }
                 </p>
 
                 <div className="adm-form adm-form--single">
-                    <PhotoField inputId="menu-category-photo" previewUrl={previewUrl} onPick={pickPhoto} />
+                    <PhotoField
+                        inputId="menu-category-photo"
+                        previewUrl={previewUrl}
+                        onPick={pickPhoto}
+                        framing={newPhotoUrl ? { src: newPhotoUrl, frame, onChange: setFrame } : undefined}
+                    />
 
                     <label className="adm-form__row">
                         <span>Nombre</span>

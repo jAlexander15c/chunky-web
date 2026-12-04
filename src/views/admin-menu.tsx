@@ -20,7 +20,7 @@ import {
     uploadMenuCategoryImage,
     uploadMenuItemImage,
 } from "@/helpers";
-import type { CategoryColor, IMenuCategory, IMenuItem, IMenuModifierOptionInput, IModifier } from "@/helpers";
+import type { CategoryColor, IMenuCategory, IMenuItem, IMenuModifierOptionInput, IModifier, IPhotoFrame } from "@/helpers";
 import { NO_CATEGORY_ID, getErrorMessage, getProductCountLabel, getMenuCategoryImageUrl } from "./admin/menu-helpers";
 import type { INotice, MenuDialog } from "./admin/menu-helpers";
 import { CategoryDialog } from "./admin/menu-category-dialog";
@@ -118,7 +118,13 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
         await load();
     };
 
-    const saveCategory = async (editing: IMenuCategory | null, name: string, color: CategoryColor, photo: File | null) => {
+    const saveCategory = async (
+        editing: IMenuCategory | null,
+        name: string,
+        color: CategoryColor,
+        photo: File | null,
+        photoFrame: IPhotoFrame
+    ) => {
         const { category } = editing
             ? await updateMenuCategory(token, editing.id, name, color).catch(guardSession)
             : await createMenuCategory(token, name, color).catch(guardSession);
@@ -127,7 +133,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
         // La categoría ya se guardó en Loyverse: si la foto falla no se deshace, solo se avisa
         if (photo) {
             try {
-                await uploadMenuCategoryImage(token, category.id, await cropMenuImage(photo));
+                await uploadMenuCategoryImage(token, category.id, await cropMenuImage(photo, photoFrame));
             } catch (photoError) {
                 console.error("[menu] no se pudo subir la foto de la categoría:", photoError);
                 return finish(`${category.name} se guardó, pero la foto no subió. Vuelve a intentarlo desde Editar categoría.`, "warn");
@@ -160,7 +166,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
         let isPhotoMissing = false;
         if (draft.photo) {
             try {
-                await uploadMenuItemImage(token, item.id, await cropMenuImage(draft.photo));
+                await uploadMenuItemImage(token, item.id, await cropMenuImage(draft.photo, draft.photoFrame));
             } catch (photoError) {
                 console.error("[menu] no se pudo subir la foto:", photoError);
                 isPhotoMissing = true;
@@ -433,7 +439,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                 <CategoryDialog
                     editing={dialog.editing}
                     itemCount={dialog.editing ? (itemsByCategory.get(dialog.editing.id)?.length ?? 0) : 0}
-                    onSave={(name, color, photo) => saveCategory(dialog.editing, name, color, photo)}
+                    onSave={(name, color, photo, photoFrame) => saveCategory(dialog.editing, name, color, photo, photoFrame)}
                     onDelete={() => (dialog.editing ? removeCategory(dialog.editing) : Promise.resolve())}
                     onClose={() => setDialog(null)}
                 />

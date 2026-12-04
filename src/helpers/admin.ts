@@ -696,23 +696,47 @@ export const uploadMenuCategoryImage = (token: string, categoryId: string, image
 export const MENU_IMAGE_SIDE = 1320;
 
 /**
- * Recorta la foto cuadrada al centro, la deja en 1320x1320 y la pasa a JPEG antes de subirla.
- * Una foto del celular pesa varios MB; asi queda en unos cientos de KB.
+ * Como se encuadra la foto al recortarla. x e y van de 0 a 1, como object-position en %:
+ * 0 pega el recorte a la izquierda (o arriba), 0.5 lo centra y 1 lo pega a la derecha (o abajo).
+ * zoom 1 es el recorte mas grande que cabe; 2 toma la mitad de ancho y alto.
  */
-export const cropMenuImage = (file: File): Promise<Blob> => cropImageCentered(file, MENU_IMAGE_SIDE, MENU_IMAGE_SIDE);
+export interface IPhotoFrame {
+    x: number;
+    y: number;
+    zoom: number;
+}
 
-/**
- * Recorta la foto al centro con la proporcion width:height, la deja de ese tamaño exacto y la pasa a JPEG.
- * De la foto se pierde lo que sobra de los lados o de arriba y abajo.
- */
-const cropImageCentered = async (file: File, width: number, height: number): Promise<Blob> => {
-    const bitmap = await createImageBitmap(file);
-    // El rectangulo mas grande de esa proporcion que cabe en la foto, centrado
-    const scale = Math.min(bitmap.width / width, bitmap.height / height);
+export const CENTERED_PHOTO_FRAME: IPhotoFrame = { x: 0.5, y: 0.5, zoom: 1 };
+export const MAX_PHOTO_ZOOM = 3;
+
+/** El rectangulo de la foto original (en sus pixeles) que queda dentro de un recorte width:height con ese encuadre. */
+export const getPhotoFrameSource = (imageWidth: number, imageHeight: number, width: number, height: number, frame: IPhotoFrame) => {
+    // El rectangulo mas grande de esa proporcion que cabe en la foto, achicado por el zoom
+    const scale = Math.min(imageWidth / width, imageHeight / height) / Math.max(1, frame.zoom);
     const sourceWidth = width * scale;
     const sourceHeight = height * scale;
-    const sourceX = (bitmap.width - sourceWidth) / 2;
-    const sourceY = (bitmap.height - sourceHeight) / 2;
+    return {
+        sourceX: (imageWidth - sourceWidth) * frame.x,
+        sourceY: (imageHeight - sourceHeight) * frame.y,
+        sourceWidth,
+        sourceHeight,
+    };
+};
+
+/**
+ * Recorta la foto cuadrada con el encuadre elegido (centrada si no se eligió), la deja en 1320x1320
+ * y la pasa a JPEG antes de subirla. Una foto del celular pesa varios MB; asi queda en unos cientos de KB.
+ */
+export const cropMenuImage = (file: File, frame: IPhotoFrame = CENTERED_PHOTO_FRAME): Promise<Blob> =>
+    cropImageFramed(file, MENU_IMAGE_SIDE, MENU_IMAGE_SIDE, frame);
+
+/**
+ * Recorta la foto con la proporcion width:height y el encuadre dado, la deja de ese tamaño exacto y la pasa a JPEG.
+ * De la foto se pierde lo que queda fuera del recorte.
+ */
+const cropImageFramed = async (file: File, width: number, height: number, frame: IPhotoFrame): Promise<Blob> => {
+    const bitmap = await createImageBitmap(file);
+    const { sourceX, sourceY, sourceWidth, sourceHeight } = getPhotoFrameSource(bitmap.width, bitmap.height, width, height, frame);
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -737,7 +761,8 @@ const cropImageCentered = async (file: File, width: number, height: number): Pro
 /** La foto de una lamina sale 4:3 y de este tamaño exacto. */
 export const HOME_SLIDE_IMAGE_SIZE = { width: 1200, height: 900 } as const;
 
-export const cropHomeSlideImage = (file: File) => cropImageCentered(file, HOME_SLIDE_IMAGE_SIZE.width, HOME_SLIDE_IMAGE_SIZE.height);
+export const cropHomeSlideImage = (file: File) =>
+    cropImageFramed(file, HOME_SLIDE_IMAGE_SIZE.width, HOME_SLIDE_IMAGE_SIZE.height, CENTERED_PHOTO_FRAME);
 
 export const fetchAdminHomeSlides = (token: string, signal?: AbortSignal) =>
     httpGet<{ slides: IHomeSlide[] }>("/admin/home-slides", { signal, headers: getAdminHeaders(token) });

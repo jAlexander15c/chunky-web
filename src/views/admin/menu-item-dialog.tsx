@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import type { IMenuCategory, IMenuItem, IModifier } from "@/helpers";
+import type { IMenuCategory, IMenuItem, IModifier, IPhotoFrame } from "@/helpers";
 import { getErrorMessage, getOptionsSummary, usePhotoDraft, parsePrice } from "./menu-helpers";
 import { PhotoField, DeleteConfirm, DialogActions } from "./menu-shared";
 
@@ -15,6 +15,8 @@ export interface IItemDraft {
     isAvailable: boolean;
     modifierIds: string[];
     photo: File | null;
+    /** Cómo se recorta la foto nueva. */
+    photoFrame: IPhotoFrame;
 }
 
 interface IItemDialogProps {
@@ -41,7 +43,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
-    const { photo, previewUrl, pickPhoto } = usePhotoDraft(editing?.imageUrl ?? "", setError);
+    const { photo, previewUrl, newPhotoUrl, pickPhoto, frame, setFrame } = usePhotoDraft(editing?.imageUrl ?? "", setError);
 
     const toggleModifier = (modifierId: string) =>
         setModifierIds((current) =>
@@ -71,6 +73,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                 // Los que ya no existen en Loyverse no se reenvian
                 modifierIds: modifierIds.filter((id) => modifiers.some((modifier) => modifier.id === id)),
                 photo,
+                photoFrame: frame,
             });
         } catch (requestError) {
             setError(getErrorMessage(requestError, "No se pudo guardar el producto."));
@@ -104,7 +107,12 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                 </p>
 
                 <div className="adm-form">
-                    <PhotoField inputId="menu-item-photo" previewUrl={previewUrl} onPick={pickPhoto} />
+                    <PhotoField
+                        inputId="menu-item-photo"
+                        previewUrl={previewUrl}
+                        onPick={pickPhoto}
+                        framing={newPhotoUrl ? { src: newPhotoUrl, frame, onChange: setFrame, showCardBand: true } : undefined}
+                    />
 
                     <label className="adm-form__row adm-form__row--full">
                         <span>Nombre</span>
