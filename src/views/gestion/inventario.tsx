@@ -32,15 +32,19 @@ import { ProduceSupplyDialog } from "./produce-supply-dialog";
 import { ProductWasteDialog } from "./product-waste-dialog";
 import { GestionPager } from "./pager";
 import { GestionRecetas } from "./recetas";
+import { CoverageRing } from "../admin/inventory-ring";
+import { getShoppingList } from "../admin/shopping-list";
+import { ShoppingListSheet } from "../admin/shopping-list-sheet";
 
-/** Productos (lotes y producción), insumos, prender o apagar del menú, y las recetas de lo que se prepara en el local. */
-type View = "productos" | "insumos" | "disponibilidad" | "recetas";
+/** Productos de menú (lotes y producción), insumos comprados y elaborados, prender o apagar del menú, y las recetas. */
+type View = "productos" | "comprados" | "elaborados" | "disponibilidad" | "recetas";
 
-const VIEWS: View[] = ["productos", "insumos", "disponibilidad", "recetas"];
+const VIEWS: View[] = ["productos", "comprados", "elaborados", "disponibilidad", "recetas"];
 
 const VIEW_LABEL: Record<View, string> = {
-    productos: "Productos",
-    insumos: "Insumos",
+    productos: "Productos de menú",
+    comprados: "Comprados",
+    elaborados: "Elaborados",
     disponibilidad: "Disponibilidad",
     recetas: "Recetas",
 };
@@ -49,37 +53,6 @@ const VIEW_LABEL: Record<View, string> = {
 type AvailabilityView = "productos" | "opciones";
 
 const CATEGORIES: SupplyCategory[] = ["alimento", "limpieza", "mantenimiento"];
-
-/** Los elaborados (salsas, masas) van aparte de su categoría: se preparan, no se compran. */
-type SupplyFilter = SupplyCategory | "elaborados";
-
-const SUPPLY_FILTERS: SupplyFilter[] = [...CATEGORIES, "elaborados"];
-
-const getFilterLabel = (filter: SupplyFilter) => (filter === "elaborados" ? "Elaborados" : SUPPLY_CATEGORY_LABEL[filter]);
-
-const getSupplyFilter = (supply: ISupplyStatus): SupplyFilter => (isIntermediate(supply) ? "elaborados" : supply.category);
-
-const STATE_LABEL: Record<ISupplyStatus["state"], string> = {
-    comprar: "Comprar ya",
-    pedir: "Pedir",
-    contar: "Contar",
-    bien: "Bien",
-};
-
-/** Un elaborado bajo se prepara, no se compra. */
-const INTERMEDIATE_STATE_LABEL: Record<ISupplyStatus["state"], string> = {
-    comprar: "Preparar ya",
-    pedir: "Preparar pronto",
-    contar: "Contar",
-    bien: "Bien",
-};
-
-const STATE_TONE: Record<ISupplyStatus["state"], string> = {
-    comprar: "crit",
-    pedir: "warn",
-    contar: "idle",
-    bien: "ok",
-};
 
 const MOVEMENT_LABEL: Record<string, string> = {
     compra: "Compra",
@@ -194,7 +167,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     const [availabilityView, setAvailabilityView] = useState<AvailabilityView>("productos");
     // Se muestra en la pestaña Opciones; se conoce recien al abrirla
     const [soldOutOptions, setSoldOutOptions] = useState<number | null>(null);
-    const [category, setCategory] = useState<SupplyFilter>("alimento");
+    const [category, setCategory] = useState<SupplyCategory>("alimento");
+    const [isShoppingListOpen, setIsShoppingListOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [pending, setPending] = useState<PendingAction | null>(null);
     const [error, setError] = useState("");
@@ -238,18 +212,27 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         return () => controller.abort();
     }, [loadAll]);
 
+    // Comprados y elaborados son vistas aparte: lo que se prepara en el local no se compra
+    const boughtSupplies = useMemo(() => supplies.filter((supply) => !isIntermediate(supply)), [supplies]);
+    const elaborados = useMemo(() => supplies.filter(isIntermediate), [supplies]);
+
     // Se cuenta por categoría para que se vea dónde hay trabajo sin entrar a cada una
     const counts = useMemo(() => {
-        const byCategory: Record<SupplyFilter, number> = { alimento: 0, limpieza: 0, mantenimiento: 0, elaborados: 0 };
-        supplies.forEach((supply) => {
-            byCategory[getSupplyFilter(supply)] += 1;
+        const byCategory: Record<SupplyCategory, number> = { alimento: 0, limpieza: 0, mantenimiento: 0 };
+        boughtSupplies.forEach((supply) => {
+            byCategory[supply.category] += 1;
         });
         return byCategory;
-    }, [supplies]);
+    }, [boughtSupplies]);
+
+    const shoppingCount = useMemo(() => getShoppingList(supplies).count, [supplies]);
 
     const visibleSupplies = useMemo(
-        () => supplies.filter((supply) => getSupplyFilter(supply) === category && matchesSearch(supply.name, search)),
-        [supplies, category, search]
+        () =>
+            (view === "elaborados" ? elaborados : boughtSupplies.filter((supply) => supply.category === category)).filter((supply) =>
+                matchesSearch(supply.name, search)
+            ),
+        [view, elaborados, boughtSupplies, category, search]
     );
 
     const visibleProducts = useMemo(() => products.filter((product) => matchesSearch(product.name, search)), [products, search]);
@@ -262,9 +245,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     const minePageCount = getPageCount(movements.length);
     const currentMinePage = Math.min(minePage, minePageCount);
 
-    const elaborados = useMemo(() => supplies.filter(isIntermediate), [supplies]);
-
-    const openCategory = (next: SupplyFilter) => {
+    const openCategory = (next: SupplyCategory) => {
         setCategory(next);
         setPage(1);
     };
@@ -377,20 +358,40 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         </section>
     );
 
+    // Cinco vistas no caben como pestañas en el teléfono: ahí se eligen en una hoja
     const viewSwitch = (
-        <div className="ges-seg ges-seg--four" role="tablist" aria-label="Qué vas a ver">
-            {VIEWS.map((option) => (
-                <button
-                    key={option}
-                    type="button"
-                    role="tab"
-                    aria-selected={view === option}
-                    onClick={() => openView(option)}
-                >
-                    {VIEW_LABEL[option]}
-                </button>
-            ))}
-        </div>
+        <>
+            <SheetSelect<View>
+                label="Ver:"
+                className="ges-select"
+                value={view}
+                options={VIEWS.map((option) => ({
+                    id: option,
+                    label: VIEW_LABEL[option],
+                    count: option === "productos" ? products.length : option === "comprados" ? boughtSupplies.length : option === "elaborados" ? elaborados.length : undefined,
+                }))}
+                onChange={openView}
+            />
+            <div className="ges-seg ges-seg--five fsheet-wide" role="tablist" aria-label="Qué vas a ver">
+                {VIEWS.map((option) => (
+                    <button
+                        key={option}
+                        type="button"
+                        role="tab"
+                        aria-selected={view === option}
+                        onClick={() => openView(option)}
+                    >
+                        {VIEW_LABEL[option]}
+                    </button>
+                ))}
+            </div>
+        </>
+    );
+
+    const shoppingButton = (
+        <button type="button" className="ges-btn ges-btn--solid ges-shop" onClick={() => setIsShoppingListOpen(true)}>
+            Lista de compras · {shoppingCount}
+        </button>
     );
 
     const renderProduct = (product: IBatchProductStatus) => {
@@ -411,19 +412,25 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                   ? "Se prepara al momento · descuenta su receta"
                                   : "Producidos hoy: " + formatQuantity(product.producedToday)}
                         </div>
-                        {!isMadeToOrder && product.stock <= product.lowStock ? (
-                            <span className="ges-pill is-warn">Quedan pocos</span>
-                        ) : null}
                         {isBatch && expiredUnits > 0 ? (
                             <span className="ges-pill is-crit">
                                 {formatQuantity(expiredUnits)} {expiredUnits === 1 ? "vencida" : "vencidas"} sin botar
                             </span>
                         ) : null}
                     </div>
-                    <div className="ges-qty">
-                        <b>{formatQuantity(product.stock)}</b>
-                        <span>{isMadeToOrder ? "alcanzan" : "quedan"}</span>
-                    </div>
+                    {isMadeToOrder ? (
+                        <span className="ges-made__note">Se prepara al pedir</span>
+                    ) : (
+                        <span className="adm-made">
+                            <span>
+                                Queda <b>{formatQuantity(product.stock)}</b>
+                                {product.producedToday > 0 ? <> de {formatQuantity(product.producedToday)} hechos hoy</> : null}
+                            </span>
+                            <span className="adm-meter" role="presentation">
+                                <i style={{ width: `${product.producedToday > 0 ? Math.max(0, Math.min(100, (product.stock / product.producedToday) * 100)) : 0}%` }} />
+                            </span>
+                        </span>
+                    )}
                 </div>
                 {!isMadeToOrder ? (
                     <div className="ges-acts ges-acts--two">
@@ -458,22 +465,13 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                 : `Contado ${formatCountAge(supply.countAge)}${isStale ? " · toca contar" : ""}`}
                         </div>
                         <div className="ges-row__facts">
-                            Se mide en <b>{supply.unit}</b> · Mínimo{" "}
-                            <b>{formatQuantity(supply.minStock)} {supply.unit}</b>
+                            <b>{formatQuantity(supply.stock)} {supply.unit}</b>
+                            {getPresentation(supply) ? <> · {formatInPresentation(supply.stock, getPresentation(supply)!, supply.unit)}</> : null}
+                            {" · "}
+                            {isElaborado ? "Elaborado en el local" : supply.supplier?.trim() || "Sin proveedor"}
                         </div>
-                        <span className={`ges-pill is-${STATE_TONE[supply.state]}`}>
-                            {(isElaborado ? INTERMEDIATE_STATE_LABEL : STATE_LABEL)[supply.state]}
-                        </span>
                     </div>
-                    <div className="ges-qty">
-                        <b>{formatQuantity(supply.stock)}</b>
-                        <span>{supply.unit}</span>
-                        {getPresentation(supply) ? (
-                            <small className="ges-qty__pres">
-                                {formatInPresentation(supply.stock, getPresentation(supply)!, supply.unit)}
-                            </small>
-                        ) : null}
-                    </div>
+                    <CoverageRing supply={supply} />
                 </div>
                 <div className="ges-acts">
                     {isElaborado ? (
@@ -536,18 +534,18 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
 
         content = (
             <>
-                {!isProducts ? (
+                {view === "comprados" ? (
                     <>
-                        <SheetSelect<SupplyFilter>
+                        <SheetSelect<SupplyCategory>
                             label="Qué insumos"
                             className="ges-select"
                             value={category}
-                            options={SUPPLY_FILTERS.map((option) => ({ id: option, label: getFilterLabel(option), count: counts[option] }))}
+                            options={CATEGORIES.map((option) => ({ id: option, label: SUPPLY_CATEGORY_LABEL[option], count: counts[option] }))}
                             onChange={openCategory}
                         />
 
                         <div className="ges-tabs ges-tabs--inv fsheet-wide" role="tablist" aria-label="Qué insumos">
-                            {SUPPLY_FILTERS.map((option) => (
+                            {CATEGORIES.map((option) => (
                                 <button
                                     key={option}
                                     type="button"
@@ -556,7 +554,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                     aria-selected={category === option}
                                     onClick={() => openCategory(option)}
                                 >
-                                    {getFilterLabel(option)}
+                                    {SUPPLY_CATEGORY_LABEL[option]}
                                     <small>{counts[option]}</small>
                                 </button>
                             ))}
@@ -587,7 +585,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                 ? "Nada coincide con la búsqueda."
                                 : isProducts
                                   ? "Ningún producto lleva stock todavía. Toca «Llegó un lote» para registrar el primero."
-                                  : category === "elaborados"
+                                  : view === "elaborados"
                                     ? "Todavía no hay elaborados. Créalos en Recetas → Elaborados."
                                     : `Todavía no hay insumos de ${SUPPLY_CATEGORY_LABEL[category].toLowerCase()}. El administrador los da de alta desde el tablero.`}
                         />
@@ -610,6 +608,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         <>
             {expiredAlert}
             {quickActions}
+            {shoppingButton}
             {viewSwitch}
             {content}
 
@@ -652,6 +651,14 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 )}
                 <GestionPager page={currentMinePage} pageCount={minePageCount} onChange={setMinePage} />
             </section>
+
+            {isShoppingListOpen ? (
+                <ShoppingListSheet
+                    supplies={supplies}
+                    onClose={() => setIsShoppingListOpen(false)}
+                    onRegisterPurchase={(supply) => setPending({ kind: "purchase", supply })}
+                />
+            ) : null}
 
             {pending?.kind === "pick" ? (
                 <SupplyPicker

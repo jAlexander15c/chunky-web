@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { formatQuantity } from "@/helpers";
 import type { IMovement, ISupplyStatus, MovementType, ProductState, SupplyCategory, SupplyState } from "@/helpers";
 
 /** La cocina carga producción mientras alguien mira: se refresca solo. */
 export const REFRESH_MS = 60000;
-export const TABLE_PAGE_SIZE = 8;
+export const TABLE_PAGE_SIZE = 10;
 export const MOVEMENTS_PAGE_SIZE = 10;
 export const SEARCH_DEBOUNCE_MS = 300;
 
@@ -26,19 +27,22 @@ export const SUPPLY_STATE_TONE: Record<SupplyState, string> = {
 /** Lo urgente primero: así se leen en "Primero lo urgente". */
 export const SUPPLY_STATE_ORDER: SupplyState[] = ["comprar", "pedir", "contar", "bien"];
 
-/** La barra de "Alcanza" se llena del todo con esta cantidad de días: más que eso ya no preocupa. */
+/** El anillo de "Alcanza" se llena del todo con esta cantidad de días: más que eso ya no preocupa. */
 export const COVERAGE_FULL_DAYS = 14;
 
-type CoverageTone = "crit" | "warn" | "ok";
+/** Por debajo de estos días el anillo pasa a ámbar; no hay rojo, la urgencia vive en la lista de compras. */
+export const COVERAGE_LOW_DAYS = 3;
 
-/**
- * De qué color va la barra de "Alcanza" según los días que quedan al ritmo de consumo actual.
- * TODO(usuario): decidir los cortes. Dependen de cuánto tarda cada proveedor en entregar.
- */
-export const getCoverageTone = (daysLeft: number): CoverageTone => {
-    if (daysLeft < 3) return "crit";
-    if (daysLeft < 7) return "warn";
-    return "ok";
+type CoverageTone = "low" | "ok";
+
+/** De qué color va el anillo de "Alcanza" según los días que quedan al ritmo de consumo actual. */
+export const getCoverageTone = (daysLeft: number): CoverageTone => (daysLeft < COVERAGE_LOW_DAYS ? "low" : "ok");
+
+/** "Menos de 1 día", "1 día", "5 días"; los días llegan con decimales y se redondean para leerse rápido. */
+export const formatDays = (daysLeft: number) => {
+    if (daysLeft < 1) return "Menos de 1 día";
+    const days = Math.round(daysLeft);
+    return `${formatQuantity(days)} ${days === 1 ? "día" : "días"}`;
 };
 
 export const PRODUCT_STATE_LABEL: Record<ProductState, string> = {

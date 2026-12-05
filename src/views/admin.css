@@ -479,152 +479,47 @@ a.adm-menu__item, a.fsheet__opt { text-decoration: none; }
 .adm-split .is-local, .adm-legend .is-local { background: var(--adm-local); }
 .adm-split .is-web, .adm-legend .is-web { background: var(--adm-web); }
 
-/* ============ Comprar ya ============ */
-/* Tiene que asustar: franja roja con el total en grande y tarjetas con lo que queda enorme. */
+/* ============ Inventario: cabecera, pestañas y lista de compras ============ */
 
-.adm-urgent .adm-band__head h2 { color: var(--adm-crit); }
+.adm-inv__head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 0.8rem; margin-bottom: 0.9rem; }
+.adm-inv__head h2 { margin: 0; }
+.adm-inv__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.adm-inv__actions .adm-btn { display: inline-flex; align-items: center; gap: 0.5rem; }
+.adm-inv__count { min-width: 1.4rem; padding: 0.05rem 0.45rem; border-radius: var(--radius-pill); background: var(--crema); color: var(--mora); font-size: 0.75rem; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.adm-inv__tabs { margin-bottom: 0.9rem; max-width: 100%; }
+.adm-seg__count { margin-left: 0.35rem; font-size: 0.75rem; font-weight: 600; opacity: 0.75; }
+.adm-inv__select { margin-bottom: 0.9rem; }
 
-.adm-urgent__alarm {
-    display: flex;
-    align-items: center;
-    gap: 1.2rem 2.2rem;
-    padding: 1.3rem 1.7rem;
-    border-radius: var(--radius-panel);
-    background: var(--adm-crit);
-    color: var(--crema);
-}
+/* En escritorio la hoja ocupa toda la pantalla: la lista va a un ancho que se lee de un vistazo */
+.adm-shop { display: grid; gap: 1.2rem; width: 100%; max-width: 40rem; margin-inline: auto; }
+.adm-shop__copy { width: 100%; max-width: 40rem; margin-inline: auto; justify-content: center; }
+.adm-grp h4 { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.4rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--adm-text-3); }
+.adm-grp__tag { padding: 0.1rem 0.55rem; border-radius: var(--radius-pill); background: var(--sky); color: var(--mora); font-size: 0.72rem; letter-spacing: 0; text-transform: none; }
+.adm-grp__tag.is-make { background: var(--lima); color: #4c5414; }
+.adm-grp__sup { margin: 0.6rem 0 0; font-size: 0.8rem; font-weight: 800; color: var(--adm-text-2); }
+.adm-li-list { margin: 0; padding: 0; list-style: none; }
+.adm-li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.55rem 0; border-bottom: 1px dashed var(--adm-line); font-size: 0.88rem; }
+.adm-li:last-child { border-bottom: 0; }
+.adm-li__check { display: flex; align-items: center; gap: 0.7rem; flex: 1; min-width: 0; cursor: pointer; }
+.adm-li__check input { width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--mora); }
+.adm-li__name { display: grid; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.adm-li__name small { font-size: 0.7rem; font-weight: 500; color: var(--adm-text-3); }
+.adm-li__qty { font-size: 0.8rem; font-weight: 800; color: var(--mora); }
+.adm-li.is-done .adm-li__name { text-decoration: line-through; color: var(--adm-text-3); }
 
-.adm-urgent__total { display: flex; align-items: center; gap: 0.9rem; }
-.adm-urgent__total svg { width: 2.7rem; height: 2.7rem; flex: none; }
-.adm-urgent__total b { font-size: 5.4rem; font-weight: 900; line-height: 0.9; font-variant-numeric: tabular-nums; }
+/* Productos de menú: cuánto queda de lo hecho hoy, en barra neutra y sin estados */
+.adm-made { display: grid; gap: 0.3rem; min-width: 9rem; font-size: 0.8rem; }
+.adm-made b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.adm-meter { display: block; width: 100%; max-width: 9rem; height: 8px; border-radius: var(--radius-pill); background: var(--sky); overflow: hidden; }
+.adm-meter i { display: block; height: 100%; border-radius: inherit; background: #8e9bd0; }
+.adm-sync { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--adm-text-3); }
+.adm-sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--adm-good); }
+.adm-sync.is-pending::before { background: var(--adm-text-3); }
 
-.adm-urgent__total span,
-.adm-urgent__split span {
-    font-size: 0.8rem;
-    font-weight: 800;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    line-height: 1.25;
-}
-
-.adm-urgent__split {
-    display: flex;
-    gap: 2.1rem;
-    padding-left: 2.2rem;
-    border-left: 2px solid rgb(252 250 233 / 0.3);
-}
-
-.adm-urgent__split div { display: grid; gap: 0.15rem; }
-.adm-urgent__split b { font-size: 2.5rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.adm-urgent__split span { font-size: 0.7rem; letter-spacing: 0.08em; }
-
-.adm-urgent__grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.9rem;
-    margin-top: 1.1rem;
-}
-
-.adm-urgent__card {
-    display: grid;
-    gap: 0.6rem;
-    padding: 0.9rem 1rem;
-    border: 2.5px solid var(--adm-crit);
-    border-radius: 16px;
-    background: var(--adm-panel);
-}
-
-/* Lo que se acaba hoy va en rojo sólido: es lo primero que se ve */
-.adm-urgent__card.is-hoy { background: var(--adm-crit); color: var(--crema); }
-.adm-urgent__card.is-sin-conteo { border-style: dashed; }
-
-.adm-urgent__top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.adm-urgent__name { font-weight: 800; font-size: 1rem; min-width: 0; overflow-wrap: anywhere; }
-
-.adm-urgent__tag {
-    flex: none;
-    padding: 0.25rem 0.55rem;
-    border-radius: var(--radius-pill);
-    background: var(--adm-crit-bg);
-    color: var(--adm-crit);
-    font-size: 0.62rem;
-    font-weight: 900;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    white-space: nowrap;
-}
-
-.is-hoy .adm-urgent__tag { background: var(--crema); }
-.is-sin-conteo .adm-urgent__tag { background: var(--adm-warn-bg); color: var(--adm-warn); }
-
-.adm-urgent__stock { display: flex; align-items: baseline; gap: 0.5rem; color: var(--adm-crit); }
-.adm-urgent__stock b { font-size: 3.2rem; font-weight: 900; line-height: 0.95; font-variant-numeric: tabular-nums; }
-.adm-urgent__stock span { font-size: 0.85rem; font-weight: 700; }
-.is-hoy .adm-urgent__stock { color: inherit; }
-
-.adm-urgent__bar { height: 6px; border-radius: var(--radius-pill); background: var(--adm-crit-bg); overflow: hidden; }
-.adm-urgent__bar i { display: block; height: 100%; background: var(--adm-crit); }
-.is-hoy .adm-urgent__bar { background: rgb(252 250 233 / 0.25); }
-.is-hoy .adm-urgent__bar i { background: var(--crema); }
-
-.adm-urgent__foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.2rem 0.6rem;
-    padding-top: 0.55rem;
-    border-top: 1.5px dotted var(--adm-line);
-    font-size: 0.75rem;
-    color: var(--adm-text-2);
-}
-
-.adm-urgent__foot b { font-size: 1.25rem; font-weight: 900; color: var(--ink); font-variant-numeric: tabular-nums; }
-.adm-urgent__hint { font-weight: 700; color: var(--adm-warn); }
-.is-hoy .adm-urgent__foot { color: inherit; border-top-color: rgb(252 250 233 / 0.45); }
-.is-hoy .adm-urgent__foot b,
-.is-hoy .adm-urgent__hint { color: inherit; }
-
-.adm-urgent__more {
-    display: block;
-    width: 100%;
-    margin-top: 0.9rem;
-    min-height: 44px;
-    padding: 0.7rem 1.2rem;
-    border: 2px solid var(--adm-crit);
-    border-radius: var(--radius-pill);
-    background: transparent;
-    color: var(--adm-crit);
-    font: inherit;
-    font-size: 0.85rem;
-    font-weight: 800;
-    cursor: pointer;
-}
-
-.adm-urgent__more:hover { background: var(--adm-crit-bg); }
-
-@media (max-width: 980px) {
-    .adm-urgent__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 720px) {
-    .adm-urgent__alarm { flex-direction: column; align-items: stretch; padding: 1.1rem 1.2rem; }
-    .adm-urgent__total b { font-size: 4.4rem; }
-    .adm-urgent__split {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.5rem;
-        padding: 0.8rem 0 0;
-        border-left: 0;
-        border-top: 1.5px solid rgb(252 250 233 / 0.3);
-    }
-    .adm-urgent__split b { font-size: 1.9rem; }
-    .adm-urgent__split span { font-size: 0.6rem; }
-    .adm-urgent__grid { grid-template-columns: 1fr; gap: 0.7rem; }
-    .adm-urgent__card { gap: 0.45rem; }
-    .adm-urgent__stock b { font-size: 2.7rem; }
-    /* En el teléfono la barra sobra: la tarjeta queda más baja */
-    .adm-urgent__bar { display: none; }
+/* La celda de acciones sigue siendo celda en escritorio: con flex se desalinea la línea de la fila */
+@media (min-width: 721px) {
+    .adm-inv-table td.adm-actions { display: table-cell; text-align: right; white-space: nowrap; }
+    .adm-inv-table td.adm-actions .adm-btn + .adm-btn { margin-left: 0.35rem; }
 }
 
 /* ============ Tablas ============ */
@@ -2578,21 +2473,26 @@ span.adm-optchip { display: inline-flex; align-items: center; cursor: default; }
 
 /* ============ Inventario: cuánto alcanza ============ */
 
-.adm-cover { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 8.5rem; }
-
-.adm-cover__track {
-    flex: 1;
-    height: 7px;
-    border-radius: var(--radius-pill);
-    background: var(--adm-panel-2);
-    overflow: hidden;
+/* Anillo: lleno con 14 días o más, mora; ámbar solo si quedan menos de 3; punteado si no hay conteo */
+.adm-cov { display: inline-flex; align-items: center; gap: 0.6rem; }
+.adm-ring {
+    --p: 50;
+    --c: var(--mora);
+    display: block;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 50%;
+    background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--sky) 0);
+    -webkit-mask: radial-gradient(circle, transparent 11px, #000 12px);
+    mask: radial-gradient(circle, transparent 11px, #000 12px);
 }
-
-.adm-cover__track i { display: block; height: 100%; border-radius: inherit; }
-.adm-cover.is-crit i { background: var(--adm-crit); }
-.adm-cover.is-warn i { background: var(--adm-web); }
-.adm-cover.is-ok i { background: var(--adm-good); }
-.adm-cover b { min-width: 2.8rem; text-align: right; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.adm-ring.is-low { --c: #d39a1c; }
+.adm-ring.is-none { background: repeating-conic-gradient(var(--sky) 0 8deg, transparent 8deg 16deg); }
+.adm-cov__text { display: grid; line-height: 1.25; }
+.adm-cov__text b { font-size: 0.82rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-cov__text small { font-size: 0.68rem; color: var(--adm-text-3); }
+.adm-cov.is-low .adm-cov__text b { color: var(--adm-warn); }
 
 .adm-nodata { font-size: 0.75rem; font-style: italic; color: var(--adm-text-3); white-space: nowrap; }
 

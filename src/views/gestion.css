@@ -1456,14 +1456,16 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     .ges-happened__btn.is-exit:hover { background: var(--mantequilla); }
 }
 
-/* Cuatro listas: 2 × 2 en el teléfono, en una fila cuando cabe */
-.ges-seg--four { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; border-radius: 18px; max-width: 520px; }
-.ges-seg--four button { border-radius: 14px; min-height: 44px; }
+/* Cinco vistas: pestañas solo en pantalla ancha; en el teléfono va el selector "Ver:" */
+.ges-seg--five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; max-width: 760px; }
+.ges-seg--five button { min-height: 44px; line-height: 1.15; }
 
-@media (min-width: 560px) {
-    .ges-seg--four { grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: var(--radius-pill); }
-    .ges-seg--four button { border-radius: var(--radius-pill); }
-}
+/* Lista de compras, en la cabecera de Inventario */
+.ges-shop { display: flex; justify-content: center; width: calc(100% - 2 * var(--gutter)); margin: 0.8rem var(--gutter) 0; box-sizing: border-box; }
+
+/* Producto de menú: cuánto queda de lo hecho hoy, barra neutra */
+.ges-row__top .adm-made { flex: none; max-width: 9rem; }
+.ges-made__note { flex: none; font-size: 0.78rem; font-weight: 700; color: var(--ges-text-2); text-align: right; }
 
 .ges-list-search { margin-top: 0.8rem; }
 
@@ -1533,7 +1535,9 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 /* Inventario en pantalla ancha: "¿Qué pasó?", las listas y la búsqueda en una sola columna centrada */
 @media (min-width: 720px) {
-    .ges-seg--four { width: 100%; max-width: 640px; margin-inline: auto; box-sizing: border-box; }
+    /* .ges-body es flex en columna: align-self centra; los márgenes automáticos no le ganan */
+    .ges-seg--five { width: 100%; max-width: 640px; align-self: center; margin-inline: 0; box-sizing: border-box; }
+    .ges-shop { width: 100%; max-width: 640px; align-self: center; margin-inline: 0; }
     .ges-main--inv { width: 100%; box-sizing: border-box; padding-inline: 0; }
     .ges-tabs--inv { width: 100%; max-width: 640px; margin-inline: auto; box-sizing: border-box; padding-inline: 0; }
 }

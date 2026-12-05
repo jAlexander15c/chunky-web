@@ -1,19 +1,3 @@
-import { COVERAGE_FULL_DAYS, getCoverageTone } from "./inventory-helpers";
-
-/** Cuántos días alcanza el insumo, en número y en barra. Sin dos conteos no hay consumo y no se inventa un número. */
-export const CoverageBar = ({ daysLeft }: { daysLeft: number | null }) => {
-    if (daysLeft === null) return <span className="adm-nodata">falta un 2.º conteo</span>;
-
-    return (
-        <span className={`adm-cover is-${getCoverageTone(daysLeft)}`}>
-            <span className="adm-cover__track" aria-hidden="true">
-                <i style={{ width: `${Math.min(100, Math.max(4, (daysLeft / COVERAGE_FULL_DAYS) * 100))}%` }} />
-            </span>
-            <b>{daysLeft} d</b>
-        </span>
-    );
-};
-
 /* ============ Piezas de filtro ============ */
 
 interface IFilterChipsProps<T extends string> {
