@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { formatQuantity } from "@/helpers";
-import type { IMovement, ISupplyStatus, MovementType, ProductState, SupplyCategory, SupplyState } from "@/helpers";
+import type { IMovement, ISupplyStatus, MovementType, SupplyCategory, SupplyState } from "@/helpers";
 
 /** La cocina carga producción mientras alguien mira: se refresca solo. */
 export const REFRESH_MS = 60000;
@@ -9,20 +9,6 @@ export const MOVEMENTS_PAGE_SIZE = 10;
 export const SEARCH_DEBOUNCE_MS = 300;
 
 export const SUPPLY_CATEGORIES: SupplyCategory[] = ["alimento", "limpieza", "mantenimiento"];
-
-export const SUPPLY_STATE_LABEL: Record<SupplyState, string> = {
-    comprar: "Comprar",
-    pedir: "Pedir pronto",
-    contar: "Contar",
-    bien: "Bien",
-};
-
-export const SUPPLY_STATE_TONE: Record<SupplyState, string> = {
-    comprar: "crit",
-    pedir: "warn",
-    contar: "warn",
-    bien: "ok",
-};
 
 /** Lo urgente primero: así se leen en "Primero lo urgente". */
 export const SUPPLY_STATE_ORDER: SupplyState[] = ["comprar", "pedir", "contar", "bien"];
@@ -44,22 +30,6 @@ export const formatDays = (daysLeft: number) => {
     const days = Math.round(daysLeft);
     return `${formatQuantity(days)} ${days === 1 ? "día" : "días"}`;
 };
-
-export const PRODUCT_STATE_LABEL: Record<ProductState, string> = {
-    agotado: "Agotado",
-    poco: "Queda poco",
-    disponible: "A la venta",
-    "sin-control": "Sin control",
-};
-
-export const PRODUCT_STATE_TONE: Record<ProductState, string> = {
-    agotado: "crit",
-    poco: "warn",
-    disponible: "ok",
-    "sin-control": "idle",
-};
-
-export const PRODUCT_STATES: ProductState[] = ["agotado", "poco", "disponible", "sin-control"];
 
 export const MOVEMENT_LABEL: Record<MovementType, string> = {
     compra: "Compra",
