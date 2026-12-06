@@ -28,12 +28,12 @@ Dos repositorios hermanos, ambos registrados en Orca:
 
 | Repo | Comando | Uso |
 |---|---|---|
-| web | `npm run lint` | ESLint |
-| web | `npm test` | Vitest (`src/**/*.test.ts`) |
-| web | `npx tsc -b` | Tipos. **No** usar `tsc --noEmit`: el tsconfig raíz es de referencias y no revisa nada |
-| web | `npm run build` | tsc + build de Vite |
-| api | `npm test` | `node --test` con la lista de `package.json` (agregar ahí cada prueba nueva) |
-| api | `npx tsc --noEmit` | Tipos |
+| web | `pnpm lint` | ESLint |
+| web | `pnpm test` | Vitest (`src/**/*.test.ts`) |
+| web | `pnpm exec tsc -b` | Tipos. **No** usar `tsc --noEmit`: el tsconfig raíz es de referencias y no revisa nada |
+| web | `pnpm build` | tsc + build de Vite |
+| api | `pnpm test` | `node --test` con la lista de `package.json` (agregar ahí cada prueba nueva) |
+| api | `pnpm exec tsc --noEmit` | Tipos |
 
 Probar web + API en local sin servicios reales: API con `DATABASE_URL=memory`, `LOYVERSE_RECEIPTS_ENABLED=false`, `INVENTORY_SYNC_ENABLED=false` y Loyverse/Yappy simulados; web con `VITE_API_BASE_URL=http://localhost:<puerto>`. Los puertos 3100 (API) y 5173 (web) suelen estar ocupados por el usuario: usar otros y `CORS_EXTRA_ORIGINS`.
 
@@ -61,7 +61,7 @@ Tratar como impacto alto (ver la política de complejidad en `docs/orquestacion.
 
 ## Validación antes de entregar
 
-1. Web: `npm run lint`, `npm test`, `npx tsc -b`. API: `npm test`, `npx tsc --noEmit`.
+1. Web: `pnpm lint`, `pnpm test`, `pnpm exec tsc -b`. API: `pnpm test`, `pnpm exec tsc --noEmit`.
 2. Cambios de UI: revisarlos en el navegador, también a 390 px.
 3. Informar qué se corrió y su resultado real; si algo no se pudo comprobar, decirlo.
 

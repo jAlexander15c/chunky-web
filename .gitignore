@@ -40,7 +40,7 @@ next-env.d.ts
 .impeccable/review/
 .impeccable/mocks/
 
-# build (el Dockerfile compila con npm run build)
+# build (el Dockerfile compila con pnpm build)
 /dist
 /.vite
 

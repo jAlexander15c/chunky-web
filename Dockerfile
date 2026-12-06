@@ -4,8 +4,11 @@ FROM node:24-alpine AS builder
 
 WORKDIR /app
 
-COPY package.json package-lock.json ./
-RUN npm ci
+RUN corepack enable
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
 COPY . .
 
@@ -20,7 +23,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL \
     VITE_MAINTENANCE_MODE=$VITE_MAINTENANCE_MODE \
     VITE_YAPPY_CDN_URL=$VITE_YAPPY_CDN_URL
 
-RUN npm run build
+RUN pnpm build
 
 # Stage 2: Serve
 FROM node:24-alpine AS runner
@@ -29,7 +32,11 @@ WORKDIR /app
 
 # server.mjs sirve igual que serve@14.2.6 (mismas librerias, versiones fijas) y ademas
 # manda el dominio sin www a www con un 301. Un despliegue no debe cambiar de servidor sin que lo decidamos
-RUN npm install --no-save --no-package-lock serve-handler@6.1.7 compression@1.8.1
+RUN corepack enable
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile
 
 COPY --chown=node:node server.mjs ./
 COPY --from=builder --chown=node:node /app/dist ./dist

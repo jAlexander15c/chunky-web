@@ -46,7 +46,7 @@ Se amplían el formulario de insumo, compra, tabla de inventario, detalle de lot
 7. Ejecución y conciliación de migración en bases de prueba, verificaciones de regresión y PostgreSQL real.
 
 ## Migración y despliegue
-La migración se ejecuta al iniciar el backend y también con `npm run migrate:inventory` desde chunky-api. Con DATABASE_URL=memory se inicializa una base efímera; no modifica una base productiva.
+La migración se ejecuta al iniciar el backend y también con `pnpm migrate:inventory` desde chunky-api. Con DATABASE_URL=memory se inicializa una base efímera; no modifica una base productiva.
 
 Antes del despliegue, respaldar PostgreSQL y ejecutar el comando con DATABASE_URL del entorno destino. El comando devuelve propietarios migrados y diferencias de proyección. No se incluyeron credenciales ni conexiones productivas en las verificaciones.
 

@@ -6,20 +6,22 @@ con `serve` en Railway. Los datos vienen de [chunky-api](https://github.com/jAle
 
 ## Desarrollo
 
+Se usa pnpm 10.34.9, fijado en `packageManager`. Para ejecutar los comandos con Corepack sin modificar la instalación global de Node, sustituir `pnpm` por `corepack pnpm@10.34.9` y definir `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
+
 ```bash
-npm install
+pnpm install
 cp .env.example .env.local   # completar los valores
-npm run dev
+pnpm dev
 ```
 
 | Comando | Qué hace |
 |---|---|
-| `npm run dev` | Servidor de desarrollo en `localhost:5173` (el CORS del API lo admite). |
-| `npm run lint` | ESLint. |
-| `npm test` | Pruebas con Vitest (`src/**/*.test.ts`). |
-| `npx tsc -b` | Revisión de tipos (no usar `tsc --noEmit`). |
-| `npm run build` | Build con `.env.local`. |
-| `npm run build:prod` | Build con `.env.prod.local` por encima de `.env.local` (modo `prod` de Vite). |
+| `pnpm dev` | Servidor de desarrollo en `localhost:5173` (el CORS del API lo admite). |
+| `pnpm lint` | ESLint. |
+| `pnpm test` | Pruebas con Vitest (`src/**/*.test.ts`). |
+| `pnpm exec tsc -b` | Revisión de tipos (no usar `tsc --noEmit`). |
+| `pnpm build` | Build con `.env.local`. |
+| `pnpm build:prod` | Build con `.env.prod.local` por encima de `.env.local` (modo `prod` de Vite). |
 
 ## Variables
 
@@ -54,7 +56,7 @@ como build args (ver `Dockerfile`) y no se usa ningún archivo `.env`.
   La CSP está en `Content-Security-Policy-Report-Only`: no bloquea nada, solo avisa en la consola
   del navegador. Cuando pase un tiempo sin avisos en el menú, el checkout con Yappy, `/pedido`,
   `/admin` y `/gestion`, se cambia a `Content-Security-Policy`.
-- **CI:** `.github/workflows/ci.yml` corre lint, pruebas, build y `npm audit` en cada push a `dev` o `main`.
+- **CI:** `.github/workflows/ci.yml` corre lint, pruebas, build y `pnpm audit` en cada push a `dev` o `main`.
 
 ## Rotar la llave del API
 

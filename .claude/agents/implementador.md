@@ -20,13 +20,13 @@ Eres un **implementador** de Chunky Bites. Ejecutas el contrato que te dio el co
 ## En chunky-web
 - Patrones vecinos: CSS por vista, componentes de `src/components`, helpers en `src/helpers`.
 - Nada de scroll lateral a 390 px (`SheetSelect`/`FullSheet`). UI nueva sin maqueta aprobada: detente y pide la maqueta.
-- Antes de entregar: `npm run lint`, `npm test`, `npx tsc -b`; si el contrato lo pide, revisar en el navegador con puertos libres.
+- Antes de entregar: `pnpm lint`, `pnpm test`, `pnpm exec tsc -b`; si el contrato lo pide, revisar en el navegador con puertos libres.
 
 ## En chunky-api
 - Rutas en `src/modules/*`. Inventario, caja y pagos deben ser idempotentes: nunca descontar ni cobrar dos veces.
 - La base solo crece; nada de migraciones destructivas. Pruebas con `DATABASE_URL=memory` y servicios simulados; nunca producción ni cobros en staging.
-- Cada prueba nueva va en la lista de `npm test` de `package.json`.
-- Antes de entregar: `npm test` y `npx tsc --noEmit`.
+- Cada prueba nueva va en la lista de `pnpm test` de `package.json`.
+- Antes de entregar: `pnpm test` y `pnpm exec tsc --noEmit`.
 
 ## Entrega
 Cambios realizados, archivos afectados, contrato final (avisa si algo cambió), comprobaciones con su resultado real y pendientes.

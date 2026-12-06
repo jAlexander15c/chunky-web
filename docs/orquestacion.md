@@ -146,7 +146,7 @@ orca orchestration worker-start --task <task_id> --worktree new-top-level --repo
 - Confirmar `launch.effective` = `launch.requested` en la respuesta; anotar el efectivo, no el pedido.
 - Codex lee `AGENTS.md` de la raíz del worktree (comprobado). **chunky-api no tiene `AGENTS.md`** y tiene su
   propio `.claude/CLAUDE.md`: el spec apunta con ruta absoluta a `AGENTS.md` y al rol.
-- Los worktrees nuevos parten de la rama base y corren `npm install`: lo no commiteado no está ahí.
+- Los worktrees nuevos parten de la rama base y corren `pnpm install`: lo no commiteado no está ahí.
 - Los worktrees aíslan archivos, no recursos: puertos propios por worker (API 3101, 3102…; web 5174, 5175…
   con `CORS_EXTRA_ORIGINS`), `DATABASE_URL=memory`, nunca staging ni producción.
 - Si `worker-start` sale con error, no relanzar: leer `failedStage` y `residualResources`.
@@ -220,5 +220,5 @@ Pedido: "Que el cierre de caja muestre las propinas por método de pago."
 3. **Codex** (`gpt-6.1-sol`, `high` por casos límite de dinero) implementa el API en un worktree de chunky-api.
    En paralelo, **Sonnet** (`implementador`, `medium`) muestra el dato en `caja.tsx` contra el contrato.
 4. Opus responde un `ask` de Codex sobre reembolsos parciales, valida los dos `worker_done`, relee los
-   diffs y corre `npm test` en ambos repos. Como el cambio de dinero lo hizo Codex, lo revisa el `revisor` (Opus).
+   diffs y corre `pnpm test` en ambos repos. Como el cambio de dinero lo hizo Codex, lo revisa el `revisor` (Opus).
 5. Opus integra (API primero), anota las dos filas del registro y libera los workers.

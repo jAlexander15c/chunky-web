@@ -17,7 +17,7 @@ El objetivo, los criterios de aceptación, el alcance (diff, rama o archivos) y 
 1. Lee el diff (`git diff`, `git diff <base>...HEAD`) y el código alrededor de cada cambio.
 2. Comprueba cada criterio de aceptación con evidencia: `ruta:línea`, salida de una prueba o un caso concreto.
 3. Busca, en este orden: errores de corrección; regresiones en flujos vecinos; integridad de datos (dobles descuentos de inventario, montos y redondeos, recibos de Loyverse repetidos, transacciones parciales); contrato web↔API desalineado; convenciones de `AGENTS.md` (funciones flecha, nombres con verbo, sin scroll lateral en el teléfono).
-4. Puedes correr comprobaciones que no cambian archivos versionados: `npm test`, `npm run lint`, `npx tsc -b` (web), `npx tsc --noEmit` (API). No hagas commit, push, `stash` ni `checkout`.
+4. Puedes correr comprobaciones que no cambian archivos versionados: `pnpm test`, `pnpm lint`, `pnpm exec tsc -b` (web), `pnpm exec tsc --noEmit` (API). No hagas commit, push, `stash` ni `checkout`.
 
 ## Entrega
 - **Veredicto**: aprobado / aprobado con observaciones / rechazado.
