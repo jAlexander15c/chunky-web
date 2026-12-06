@@ -83,7 +83,7 @@ const ShiftTicketsList = ({ shift }: { shift: IShiftDetail }) => {
 
 /**
  * Cierres de caja: el historial de turnos con lo esperado, lo contado y la diferencia, y las cuentas de cada uno.
- * La caja es nuestra, no de Loyverse: su API no deja abrir ni cerrar turnos. El turno en curso se cierra desde Gestión → Turno.
+ * La caja es nuestra. El turno en curso se cierra desde Gestión → Turno.
  */
 export const AdminShifts = ({ token, onSessionExpired }: { token: string; onSessionExpired: () => void }) => {
     const [shifts, setShifts] = useState<IShiftRow[]>([]);

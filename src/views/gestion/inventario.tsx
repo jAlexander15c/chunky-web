@@ -49,7 +49,7 @@ const VIEW_LABEL: Record<View, string> = {
     recetas: "Recetas",
 };
 
-/** Dentro de Disponibilidad: productos (en Loyverse) u opciones de modificador (en nuestra base). */
+/** Dentro de Disponibilidad: productos u opciones de modificador. */
 type AvailabilityView = "productos" | "opciones";
 
 const CATEGORIES: SupplyCategory[] = ["alimento", "limpieza", "mantenimiento"];

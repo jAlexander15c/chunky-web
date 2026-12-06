@@ -62,7 +62,6 @@ export const ShiftTicketsCard = ({ shift, onRefund }: IShiftTicketsCardProps) =>
                                     <em>
                                         {getPaymentsSummary(one.payments)} · reembolsada por {one.refundedByName}
                                         {one.refundedAt ? ` · ${formatClock(one.refundedAt)}` : ""} · “{one.refundReason}”
-                                        {one.refundPending ? " · reembolso pendiente" : ""}
                                     </em>
                                 </span>
                                 <span className="ges-r__end">

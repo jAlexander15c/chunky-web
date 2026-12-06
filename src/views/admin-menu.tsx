@@ -33,7 +33,7 @@ import { normalizeSearchText } from "@/helpers/search-picker";
 /* ============ Sección ============ */
 
 /**
- * Crear, editar y eliminar categorías y productos sin entrar a Loyverse. Todo se guarda allá,
+ * Crear, editar y eliminar categorías y productos sin salir del tablero. Todo se guarda en nuestra base,
  * así que aparece en el POS y en la web (cuando se renueva el catálogo).
  */
 export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessionExpired: () => void }) => {
@@ -130,7 +130,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
             : await createMenuCategory(token, name, color).catch(guardSession);
         if (!editing) setRecentIds((current) => [...current, category.id]);
 
-        // La categoría ya se guardó en Loyverse: si la foto falla no se deshace, solo se avisa
+        // La categoría ya se guardó: si la foto falla no se deshace, solo se avisa
         if (photo) {
             try {
                 await uploadMenuCategoryImage(token, category.id, await cropMenuImage(photo, photoFrame));

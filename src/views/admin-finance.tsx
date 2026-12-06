@@ -449,12 +449,12 @@ const TopProductsCard = ({ report }: { report: IFinanceReport }) => {
     return (
         <div className="adm-card">
             <h3 className="script">Lo que más se vende</h3>
-            <p className="adm-note">Unidades de los dos canales · sale de Loyverse, que guarda 31 días.</p>
+            <p className="adm-note">Unidades de los dos canales.</p>
 
             {report.topProductsNote === "fuera-de-rango" ? (
-                <OpsEmpty title="Loyverse solo deja leer el detalle por producto de los últimos 31 días. Elige 7 o 30 días, o este mes." />
+                <OpsEmpty title="El detalle por producto no está disponible para este período. Elige 7 o 30 días, o este mes." />
             ) : report.topProductsNote === "sin-conexion" ? (
-                <OpsEmpty title="Loyverse no respondió en esta carga: el resto de las cifras sigue al día." />
+                <OpsEmpty title="No pudimos cargar el detalle por producto en esta carga: el resto de las cifras sigue al día." />
             ) : products && products.length > 0 ? (
                 <div className="adm-bars">
                     {products.map((product) => {

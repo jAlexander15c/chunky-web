@@ -21,7 +21,6 @@ import {
     setAdminToken,
     setGestionToken,
     setUnifiedAdminToken,
-    syncReceiptsNow,
 } from "@/helpers";
 import type { IDashboard, IStaffLogin, IStaffMe, ISupplyStatus, PeriodSelection } from "@/helpers";
 import { shouldOfferFaceId } from "@/hooks/useStaffAccess";
@@ -93,11 +92,10 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
     const [supplies, setSupplies] = useState<ISupplyStatus[]>([]);
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
-    const [isSyncing, setIsSyncing] = useState(false);
     const [openIncidents, setOpenIncidents] = useState(0);
     const [period, setPeriod] = useState<PeriodSelection>(readStoredSelection);
-    /** Sube al leer recibos a mano: la sección abierta vuelve a cargar. */
-    const [refreshKey, setRefreshKey] = useState(0);
+    /** Las secciones lo reciben para volver a cargar cuando cambia. */
+    const [refreshKey] = useState(0);
 
     // La sección va en la dirección: al recargar o compartir el enlace se abre la misma
     const [searchParams, setSearchParams] = useSearchParams();
@@ -145,19 +143,6 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
             window.clearInterval(timer);
         };
     }, [loadSummary]);
-
-    const runSync = async () => {
-        setIsSyncing(true);
-        try {
-            await syncReceiptsNow(token);
-            await loadSummary();
-            setRefreshKey((key) => key + 1);
-        } catch (requestError) {
-            setError(requestError instanceof HttpError ? requestError.message : "No pudimos leer los recibos.");
-        } finally {
-            setIsSyncing(false);
-        }
-    };
 
     /** Abre una sección. Con anchor, además baja hasta ese bloque (los descuadres viven en el resumen). */
     const openSection = (next: AdminSection, anchor?: string) => {
@@ -277,9 +262,6 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
                             <span className="adm-btn__text">Descuadres</span> <span className="adm-btn__count">{openIncidents}</span>
                         </button>
                     ) : null}
-                    <button type="button" className="adm-btn adm-btn--sm" onClick={runSync} disabled={isSyncing} title="Trae los recibos nuevos de Loyverse">
-                        {isSyncing ? "Leyendo…" : "Leer recibos"}
-                    </button>
                     <button type="button" className="adm-btn adm-btn--sm adm-btn--ghost" onClick={onLogout}>Salir</button>
                 </div>
                 <div className="awning" aria-hidden="true" />
@@ -381,7 +363,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
                             <h1 className="script">{sectionInfo.label}</h1>
                             <p>
                                 {sectionInfo.subtitle}
-                                {sectionInfo.source ? <span className={`adm-src${sectionInfo.source === "Loyverse" ? "" : " is-own"}`}>{sectionInfo.source}</span> : null}
+                                {sectionInfo.source ? <span className="adm-src is-own">{sectionInfo.source}</span> : null}
                             </p>
                         </div>
                         {hasPeriod ? (

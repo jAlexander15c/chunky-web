@@ -22,7 +22,7 @@ const countSoldOut = (modifiers: IModifier[]) =>
 
 /**
  * Opciones de modificador agotadas (ej. se acabó la leche de avena).
- * Se guardan en nuestra base: Loyverse no permite apagar una opción.
+ * Se guardan en nuestra base.
  * No se prenden solas al día siguiente.
  */
 export const GestionOpciones = ({ token, onSessionExpired, onSoldOutCountChange }: IGestionOpcionesProps) => {

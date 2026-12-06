@@ -8,7 +8,6 @@ import {
     fetchIncidents,
     formatMoney,
     resolveIncident,
-    retryIncidentReceipt,
 } from "@/helpers";
 import type { IIncident, IIncidentList, IncidentStatus } from "@/helpers";
 
@@ -152,7 +151,6 @@ export const AdminIncidents = ({
     const [list, setList] = useState<IIncidentList | null>(null);
     const [error, setError] = useState("");
     const [feedback, setFeedback] = useState<Feedback | null>(null);
-    const [retryingId, setRetryingId] = useState<number | null>(null);
     const [resolving, setResolving] = useState<IIncident | null>(null);
 
     const load = useCallback(
@@ -173,6 +171,7 @@ export const AdminIncidents = ({
 
     useEffect(() => {
         const controller = new AbortController();
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         void load(controller.signal);
 
         const timer = window.setInterval(() => void load(), REFRESH_MS);
@@ -181,28 +180,6 @@ export const AdminIncidents = ({
             window.clearInterval(timer);
         };
     }, [load]);
-
-    const retryReceipt = async (incident: IIncident) => {
-        setRetryingId(incident.id);
-        setFeedback(null);
-        try {
-            const result = await retryIncidentReceipt(token, incident.id);
-            setFeedback(
-                result.isCreated
-                    ? { tone: "ok", text: `Listo: el recibo de ${incident.orderId} quedó creado y el descuadre se cerró.` }
-                    : {
-                          tone: "crit",
-                          text: `Sigue fallando: ${result.incident.lastError ?? "no se pudo crear"}. Corrige la causa y vuelve a probar, o resuélvelo a mano.`,
-                      }
-            );
-            await load();
-        } catch (requestError) {
-            if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
-            setFeedback({ tone: "crit", text: requestError instanceof HttpError ? requestError.message : "No pudimos reintentar el recibo." });
-        } finally {
-            setRetryingId(null);
-        }
-    };
 
     const resolveManually = async (incident: IIncident, input: { note: string; receiptNumber?: string }) => {
         await resolveIncident(token, incident.id, input);
@@ -321,21 +298,10 @@ export const AdminIncidents = ({
                                             <td className="ops-stack__actions">
                                                 {isOpenTab ? (
                                                     <div className="adm-actions adm-actions--wrap">
-                                                        {isReceipt ? (
-                                                            <button
-                                                                type="button"
-                                                                className={`adm-btn adm-btn--sm${incident.needsManualAction ? " adm-btn--solid" : ""}`}
-                                                                onClick={() => void retryReceipt(incident)}
-                                                                disabled={retryingId !== null}
-                                                            >
-                                                                {retryingId === incident.id ? "Reintentando…" : "Reintentar recibo"}
-                                                            </button>
-                                                        ) : null}
                                                         <button
                                                             type="button"
-                                                            className="adm-btn adm-btn--sm"
+                                                            className={`adm-btn adm-btn--sm${incident.needsManualAction ? " adm-btn--solid" : ""}`}
                                                             onClick={() => setResolving(incident)}
-                                                            disabled={retryingId !== null}
                                                         >
                                                             Marcar resuelto
                                                         </button>

@@ -13,7 +13,7 @@ import type { IStaffLogin } from "./staff-access";
 export type SupplyState = "comprar" | "pedir" | "contar" | "bien";
 export type ProductState = "agotado" | "poco" | "disponible" | "sin-control";
 export type MovementType = "compra" | "conteo" | "produccion" | "venta" | "merma" | "ajuste" | "consumo" | "vencimiento" | "faltante";
-type MovementSource = "local" | "loyverse" | "web";
+type MovementSource = "local" | "mostrador" | "web";
 export type SupplyCategory = "alimento" | "limpieza" | "mantenimiento";
 
 export const SUPPLY_CATEGORY_LABEL: Record<SupplyCategory, string> = {
@@ -51,7 +51,6 @@ export interface IProductStatus extends Partial<ProductAvailability> {
     lowStock: number;
     isTracked: boolean;
     soldOutAt: string | null;
-    loyverseSynced: boolean;
     state: ProductState;
 }
 
@@ -174,7 +173,7 @@ interface ISalesReport {
 }
 
 export interface IDashboard {
-    /** null cuando Loyverse no respondio: el inventario sigue disponible igual. */
+    /** null cuando no se pudo leer: el inventario sigue disponible igual. */
     sales: ISalesReport | null;
     salesError: string | null;
     inventory: {
@@ -572,12 +571,9 @@ export const setStoreStatus = (token: string, status: StoreOverride | "auto") =>
 export const saveOpeningHours = (token: string, days: IWeekHours) =>
     httpPut<{ days: IWeekHours }>("/admin/opening-hours", { days }, { headers: getAdminHeaders(token) });
 
-export const syncReceiptsNow = (token: string) =>
-    httpPost<{ applied: number; skipped: number; synced: number }>("/admin/sync", {}, { headers: getAdminHeaders(token) });
+/* ============ Menú (categorías y productos) ============ */
 
-/* ============ Menú (categorías y productos en Loyverse) ============ */
-
-/** Los unicos colores de categoria que acepta Loyverse, con el nombre que ve el admin. */
+/** Los colores de categoria disponibles, con el nombre que ve el admin. */
 export const CATEGORY_COLORS = [
     { id: "GREY", label: "Gris", hex: "#9aa0a6" },
     { id: "RED", label: "Rojo", hex: "#e2504c" },
@@ -608,7 +604,7 @@ export interface IMenuItem {
     categoryId: string | null;
     description: string;
     price: number | null;
-    /** Con mas de una (tamaños, sabores) el precio se cambia en Loyverse. */
+    /** Con mas de una (tamaños, sabores) el precio se cambia en cada una. */
     variantCount: number;
     /** En el orden en que el cliente los ve al pedir. */
     modifierIds: string[];
@@ -669,11 +665,11 @@ export const updateMenuModifier = (token: string, id: string, name: string, opti
         headers: getAdminHeaders(token),
     });
 
-/** Loyverse lo quita de los productos que lo usaban. */
+/** Se quita de los productos que lo usaban. */
 export const deleteMenuModifier = (token: string, id: string) =>
     httpDelete<{ deleted: boolean }>(`/admin/modifiers/${encodeURIComponent(id)}`, { headers: getAdminHeaders(token) });
 
-/** Agotar o volver a ofrecer una opcion de modificador. Vive en nuestra base: Loyverse no lo soporta. */
+/** Agotar o volver a ofrecer una opcion de modificador. Vive en nuestra base. */
 export const setMenuModifierOptionAvailability = (token: string, optionId: string, isAvailable: boolean) =>
     httpPost<{ optionId: string; isAvailable: boolean }>(
         `/admin/modifier-options/${encodeURIComponent(optionId)}/availability`,
@@ -686,7 +682,7 @@ export const uploadMenuItemImage = (token: string, itemId: string, image: Blob) 
         headers: getAdminHeaders(token),
     });
 
-/** La foto de la categoria se guarda en nuestra base (Loyverse no tiene fotos de categoria). */
+/** La foto de la categoria se guarda en nuestra base */
 export const uploadMenuCategoryImage = (token: string, categoryId: string, image: Blob) =>
     httpPostBinary<{ imageVersion: number }>(`/admin/categories/${encodeURIComponent(categoryId)}/image`, image, {
         headers: getAdminHeaders(token),
@@ -870,7 +866,7 @@ export interface IIncident {
         paidAt: string | null;
         acceptedAt: string | null;
         deliveredAt: string | null;
-        loyverseReceiptNumber: string | null;
+        receiptNumber: string | null;
     } | null;
 }
 
@@ -883,14 +879,6 @@ export interface IIncidentList {
 
 export const fetchIncidents = (token: string, status: IncidentStatus, signal?: AbortSignal) =>
     httpGet<IIncidentList>(`/admin/incidents?status=${status}`, { signal, headers: getAdminHeaders(token) });
-
-/** Reintenta ya el recibo. isCreated es false si Loyverse sigue rechazándolo. */
-export const retryIncidentReceipt = (token: string, id: number) =>
-    httpPost<{ incident: IIncident; isCreated: boolean }>(
-        `/admin/incidents/${id}/retry-receipt`,
-        {},
-        { headers: getAdminHeaders(token) }
-    );
 
 /** Con un recibo faltante, el pedido deja de reintentarse: con el número si se hizo a mano, o sin él si no hace falta. */
 export const resolveIncident = (token: string, id: number, input: { note: string; receiptNumber?: string }) =>

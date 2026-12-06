@@ -152,7 +152,7 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
                             ))}
                         </div>
                     </div>
-                    {reason === "pedidos_externos" ? <p className="ges-warning">PedidosYa: úsalo solo si ese pedido no pasó ya por Caja, la web o Loyverse; si no, se descuenta dos veces.</p> : null}
+                    {reason === "pedidos_externos" ? <p className="ges-warning">PedidosYa: úsalo solo si ese pedido no pasó ya por Caja o la web; si no, se descuenta dos veces.</p> : null}
                     <label className="ges-field"><span>Nota (opcional)</span><input value={note} maxLength={500} disabled={reviewing} onChange={(event) => setNote(event.target.value)} placeholder={reason === "pedidos_externos" ? "Ej. número del pedido" : reason === "marketing" ? "Ej. video para Instagram" : "Ej. receta nueva"} /></label>
                     {!reviewing ? <>
                         <SearchPicker label="Producto / variante" placeholder="Busca el producto" options={productOptions} value={variantId || null} isLoading={isLoading} emptyText="Ningún producto coincide." onChange={(id) => { setVariantId(id ?? ""); setChosen([]); }} />

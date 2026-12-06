@@ -126,7 +126,7 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
             return next;
         });
 
-    // Se cambia en pantalla al instante y se deshace si Loyverse no lo acepta
+    // Se cambia en pantalla al instante y se deshace si el API no lo acepta
     const toggleAvailability = async (product: ISaleAvailability) => {
         if (pendingIds.has(product.variantId)) return;
 

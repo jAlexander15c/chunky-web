@@ -44,7 +44,7 @@ export const MOVEMENT_LABEL: Record<MovementType, string> = {
 export const MOVEMENT_TYPES: MovementType[] = ["compra", "conteo", "produccion", "venta", "merma", "ajuste","consumo","vencimiento","faltante"];
 
 export const getMovementOrigin = (movement: IMovement) => {
-    const from = movement.source === "web" ? "web" : movement.source === "loyverse" ? "mostrador" : "local";
+    const from = movement.source === "web" ? "web" : movement.source === "mostrador" ? "mostrador" : "local";
     return movement.reference ? `${movement.reference} · ${from}` : from;
 };
 

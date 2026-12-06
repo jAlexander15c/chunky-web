@@ -44,7 +44,7 @@ interface ICollectDialogProps {
 
 /**
  * Cobra un crédito completo con un solo método. Entra en las ventas del turno abierto y
- * el recibo de Loyverse sale ahora, con el día en que se dio.
+ * el recibo sale ahora, con el día en que se dio.
  */
 const CollectDialog = ({ token, credit, onPaid, onClose, onSessionExpired }: ICollectDialogProps) => {
     const [lines, setLines] = useState<ITicketLine[] | null>(null);

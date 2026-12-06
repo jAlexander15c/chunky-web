@@ -178,7 +178,7 @@ export const SupplyToProductDialog = ({
 
                 <ul className="lot__summary lot__summary--list">
                     <li>No vuelve a mandar “Comprar” ni sale en el resumen de la mañana.</li>
-                    <li>Cada venta en Loyverse lo descuenta solo; si se acaba, la web no lo ofrece.</li>
+                    <li>Cada venta lo descuenta solo; si se acaba, la web no lo ofrece.</li>
                     <li>Lo nuevo entra con “Llegó un lote”.</li>
                     <li>El insumo se archiva; su historial queda.</li>
                 </ul>

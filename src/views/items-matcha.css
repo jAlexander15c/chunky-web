@@ -186,7 +186,7 @@
   opacity: 0.3;
 }
 
-/* Sin foto en Loyverse: solo el texto, a todo el ancho */
+/* Sin foto: solo el texto, a todo el ancho */
 @media (min-width: 720px) {
   .matcha-hero--no-image {
     grid-template-columns: minmax(0, 1fr);

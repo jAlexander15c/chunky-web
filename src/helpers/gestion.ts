@@ -97,8 +97,7 @@ export interface ITicket {
     payments: ITicketPayment[] | null;
     /** Lo ya pagado por partes. En una cobrada, todo. */
     paidAmount: number;
-    loyverseReceiptNumber: string | null;
-    receiptPending: boolean;
+    receiptNumber: string | null;
     lines: ITicketLine[];
     /** Las cuentas abiertas de la misma mesa, esta incluida. Vacío en las de para llevar. */
     tableAccounts: ITableAccount[];
@@ -198,8 +197,6 @@ export interface IShiftTicket {
     refundedAt: string | null;
     refundedByName: string | null;
     refundReason: string | null;
-    /** Se reembolsó aquí pero Loyverse aún no tiene el recibo de reembolso: se reintenta solo. */
-    refundPending: boolean;
 }
 
 /**
@@ -341,7 +338,7 @@ export const registerGestionProduction = (token: string, variantId: string, quan
         { headers: getGestionHeaders(token) }
     );
 
-/** Una variante del menú con su estado de venta en Loyverse. */
+/** Una variante del menú con su estado de venta. */
 export interface ISaleAvailability extends Partial<ProductAvailability> {
     itemId: string;
     variantId: string;
@@ -475,7 +472,7 @@ export const sendTicketToKitchen = (token: string, ticketId: number) =>
 
 /**
  * Cobra la cuenta completa: con un solo medio, o con las partes de un Mixto ya armadas
- * (tienen que sumar el total). En Loyverse sale un recibo por parte.
+ * (tienen que sumar el total). Sale un recibo por parte.
  */
 export const payTicket = (token: string, ticketId: number, payments: ITicketPayment[]) =>
     httpPost<{ ticket: ITicket }>(

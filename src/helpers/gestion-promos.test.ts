@@ -15,7 +15,7 @@ const getLine = (changes: Partial<ITicketLine> = {}): ITicketLine => ({
 const getTicket = (lines: ITicketLine[], changes: Partial<ITicket> = {}): ITicket => ({
     id: 1, tableNumber: 1, customerName: null, status: "abierta", openedByName: "Caja",
     openedAt: "2026-10-13T12:00:00Z", subtotal: 9, discount: 4.5, total: 4.5,
-    payments: null, paidAmount: 0, loyverseReceiptNumber: null, receiptPending: false,
+    payments: null, paidAmount: 0, receiptNumber: null,
     lines, tableAccounts: [], inKitchen: 0, creditAt: null, creditByName: null, ...changes,
 });
 

@@ -7,7 +7,7 @@ import { COMBO_LIMITS, getCartCount, getComboLineKey, getComboPricing, getPromoC
 import type { ICartLine, ICartModifier, IComboChoice, IPastaOptions, IPublicCombo } from "@/helpers";
 import type { IItem } from "@/interfaces";
 
-const CART_STORAGE_KEY = "chunky-cart";
+const CART_STORAGE_KEY = "chunky-cart-v2";
 
 const readStoredLines = (): ICartLine[] => {
     try {

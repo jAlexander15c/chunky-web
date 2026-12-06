@@ -3,7 +3,7 @@ import type { ChangeEvent } from "react";
 import { CENTERED_PHOTO_FRAME, HttpError, formatMoney, getCategoryImageUrl } from "@/helpers";
 import type { IMenuCategory, IMenuItem, IModifier, IPhotoFrame } from "@/helpers";
 
-/** Grupo de los productos que en Loyverse no tienen categoria (la web no los muestra). */
+/** Grupo de los productos que no tienen categoria (la web no los muestra). */
 export const NO_CATEGORY_ID = "__sin-categoria__";
 
 export interface INotice {

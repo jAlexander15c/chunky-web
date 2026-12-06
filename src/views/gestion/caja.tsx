@@ -67,13 +67,13 @@ import "./caja.css";
 /** El mapa de mesas se relee solo: dos dispositivos tienen que ver lo mismo. */
 const TABLES_REFRESH_MS = 8000;
 
-/** Pestaña de la pasta armable; no es una categoria de Loyverse. */
+/** Pestaña de la pasta armable; no es una categoria del menu. */
 const PASTA_TAB_ID = "pasta";
 const COMBOS_TAB_ID = "combos";
 /** Los combos entran y salen por horario: se releen cada minuto. */
 const COMBOS_REFRESH_MS = 60000;
 
-/** Solo lo que Loyverse tiene a la venta: un producto agotado o apagado no se ofrece en caja. */
+/** Solo lo que esta a la venta: un producto agotado o apagado no se ofrece en caja. */
 const isItemOnSale = (item: IItem) => Boolean(item.variants?.[0]?.variant_id) && hasItemAvailableForSale(item);
 
 /** Lo que se ve bajo la barra del turno: las mesas, las cuentas para llevar o los créditos. */
@@ -122,7 +122,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
 
     // La caja queda abierta todo el dia: revalida el menu para ver los cambios del tablero sin recargar
     const { categories: menuCategories } = useCategories({ live: true });
-    // La pasta no tiene categoria en Loyverse: el dia de pasta va en su propia pestaña, de primera
+    // La pasta no tiene categoria propia: el dia de pasta va en su propia pestaña, de primera
     const { settings } = useSettings();
     const pastaItem = useMemo(
         () => (settings.pasta?.modifierIds ? { ...buildPastaItem(settings.pasta), modifier_ids: settings.pasta.modifierIds } : null),
@@ -231,7 +231,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
         }
     };
 
-    // Solo lo que Loyverse tiene a la venta: un producto agotado o apagado no se ofrece en caja
+    // Solo lo que esta a la venta: un producto agotado o apagado no se ofrece en caja
     const visibleItems = useMemo(() => items.filter(isItemOnSale), [items]);
 
     // Con texto en el buscador se busca en todo el menú; sin texto, se ve la pestaña elegida

@@ -9,7 +9,7 @@ export interface IModifierOption {
     id: string;
     name: string;
     price: number;
-    /** Agotada en nuestra base (Loyverse no lo soporta). Si falta, esta disponible. */
+    /** Agotada en nuestra base. Si falta, esta disponible. */
     isAvailable?: boolean;
     /** Se apagó sola porque a su insumo no le alcanza para una porción. */
     isOutOfStock?: boolean;
@@ -19,7 +19,7 @@ export interface IModifierOption {
 
 export const isOptionAvailable = (option: IModifierOption) => option.isAvailable !== false;
 
-/** Un modificador de Loyverse, ej. "leche" con la opcion "especial" a +$0.50. */
+/** Un modificador, ej. "leche" con la opcion "especial" a +$0.50. */
 export interface IModifier {
     id: string;
     name: string;
@@ -88,8 +88,8 @@ export const useModifiers = ({ live = false, variantId, optionIds = [] }: { live
 };
 
 /**
- * Los modificadores de un producto, en el orden que tiene Loyverse.
- * Ojo: el campo de Loyverse es `modifier_ids`, no `modifiers_ids`.
+ * Los modificadores de un producto, en el orden del menú.
+ * Ojo: el campo es `modifier_ids`, no `modifiers_ids`.
  */
 export const getItemModifiers = (item: IItem, modifiers: IModifier[], selectedOptionIds: string[] = []): IModifier[] =>
     (item.modifier_ids ?? [])

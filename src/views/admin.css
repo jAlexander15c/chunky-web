@@ -388,7 +388,7 @@ a.adm-menu__item, a.fsheet__opt { text-decoration: none; }
     margin-right: auto;
 }
 
-/* De dónde sale el dato: nuestra base o la API de Loyverse */
+/* De dónde sale el dato */
 .adm-src {
     font-family: ui-monospace, "SF Mono", Menlo, monospace;
     font-size: 0.65rem;
@@ -512,9 +512,6 @@ a.adm-menu__item, a.fsheet__opt { text-decoration: none; }
 .adm-made b { font-size: 0.95rem; font-variant-numeric: tabular-nums; }
 .adm-meter { display: block; width: 100%; max-width: 9rem; height: 8px; border-radius: var(--radius-pill); background: var(--sky); overflow: hidden; }
 .adm-meter i { display: block; height: 100%; border-radius: inherit; background: #8e9bd0; }
-.adm-sync { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: var(--adm-text-3); }
-.adm-sync::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--adm-good); }
-.adm-sync.is-pending::before { background: var(--adm-text-3); }
 
 /* La celda de acciones sigue siendo celda en escritorio: con flex se desalinea la línea de la fila */
 @media (min-width: 721px) {

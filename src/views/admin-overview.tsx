@@ -340,7 +340,7 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                         {!day ? (
                             <div className="adm-skeleton adm-skeleton--list" aria-hidden="true" />
                         ) : day.today.topProductsNote === "sin-conexion" ? (
-                            <OpsEmpty title="Loyverse no respondió en esta carga: vuelve a intentar en un minuto." />
+                            <OpsEmpty title="No pudimos cargar lo más vendido en esta carga: vuelve a intentar en un minuto." />
                         ) : topToday.length === 0 ? (
                             <OpsEmpty title="Todavía no se vende nada hoy." />
                         ) : (

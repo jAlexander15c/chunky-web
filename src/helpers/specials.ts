@@ -69,7 +69,7 @@ export const useCategoryStock = (categories: ICategory[], scope: ReturnType<type
 };
 
 /**
- * Las categorias especiales que hoy se muestran (el dia de pasta ninguna), en el orden de Loyverse,
+ * Las categorias especiales que hoy se muestran (el dia de pasta ninguna), en el orden del menu,
  * con su foto y lo que tienen a la venta. Los productos salen de la misma cache que usa /items.
  */
 export const useSpecialCategories = (): ISpecialCategory[] => {

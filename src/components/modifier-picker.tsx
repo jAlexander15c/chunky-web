@@ -26,8 +26,8 @@ const getExtraLabel = (option: IModifierOption) => (option.price > 0 ? `+${forma
 const getMatchaPriceLabel = (option: IModifierOption) => (option.price > 0 ? `+${formatPrice(option.price)}` : "Incluida");
 
 /**
- * Modificadores de Loyverse: todos opcionales. Uno con una sola opcion se muestra como casilla;
- * con varias, se elige una (tocar la elegida la quita). Loyverse no distingue obligatorios.
+ * Modificadores: todos opcionales. Uno con una sola opcion se muestra como casilla;
+ * con varias, se elige una (tocar la elegida la quita). No hay obligatorios.
  * Las opciones agotadas se ven, tachadas y con "Agotado", pero no se pueden elegir.
  * Los repetibles (Endulzante) eligen una opción y la cuentan con − / + hasta MAX_MODIFIER_REPEAT.
  */

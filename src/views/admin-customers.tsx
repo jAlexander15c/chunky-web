@@ -270,7 +270,7 @@ const DeleteDialog = ({ detail, onDelete, onClose }: IDeleteDialogProps) => {
                 <h3 className="script">Borrar a {detail.customer.name}</h3>
                 <p className="adm-modal__hint">
                     Se borran su nombre, celular, direcciones y notas. Sus ventas quedan en la contabilidad como
-                    "Cliente borrado". No se puede deshacer. Los recibos que ya están en Loyverse no se pueden editar.
+                    "Cliente borrado". No se puede deshacer. Los recibos que ya se emitieron no se pueden editar.
                 </p>
                 {error ? <p className="adm-gate__error">{error}</p> : null}
                 <div className="adm-modal__actions">

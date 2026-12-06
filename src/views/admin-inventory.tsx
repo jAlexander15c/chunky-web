@@ -326,7 +326,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
         <>
             {error ? <p className="adm-error">{error}</p> : null}
 
-            {receiptFailures.length > 0 ? <div className="adm-error" role="alert"><strong>{receiptFailures.length} venta(s) pendientes de conciliar inventario.</strong><p>Revisa los lotes y registra el conteo físico necesario. Se reintentará al sincronizar ventas.</p>{receiptFailures.map(failure=><p key={failure.receiptNumber}>Recibo {failure.receiptNumber}: {failure.error}</p>)}</div> : null}
+            {receiptFailures.length > 0 ? <div className="adm-error" role="alert"><strong>{receiptFailures.length} venta(s) pendientes de conciliar inventario.</strong><p>Revisa los lotes y registra el conteo físico necesario. Se reintentará solo.</p>{receiptFailures.map(failure=><p key={failure.receiptNumber}>Recibo {failure.receiptNumber}: {failure.error}</p>)}</div> : null}
 
             <div className="adm-inv__head">
                 <div>
@@ -490,7 +490,6 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                                 <tr>
                                                     <th>Producto</th>
                                                     <th>Queda hoy</th>
-                                                    <th>Loyverse</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -514,11 +513,6 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                                                         <span className="adm-meter" role="presentation"><i style={{ width: `${progress.percent}%` }} /></span>
                                                                     </span>
                                                                 )}
-                                                            </td>
-                                                            <td data-label="Loyverse">
-                                                                <span className={`adm-sync${product.loyverseSynced ? "" : " is-pending"}`}>
-                                                                    {product.loyverseSynced ? "Sincronizado" : "Sincronizando…"}
-                                                                </span>
                                                             </td>
                                                         </tr>
                                                     );
@@ -558,7 +552,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                         <div className="adm-band__head">
                             <h2 className="script">Movimientos</h2>
                             <span className="adm-band__sub">Todo lo que entró y salió, sin importar de dónde vino</span>
-                            <span className="adm-src">Loyverse + Postgres</span>
+                            <span className="adm-src is-own">Postgres</span>
                         </div>
 
                         <div className="adm-card">

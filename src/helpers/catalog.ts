@@ -11,8 +11,8 @@ import type { IPastaDayContext } from "./pasta";
 
 import type { ICategory, IItem } from "@/interfaces";
 
-const CATEGORY_CACHE_KEY = "chunky-categories-cache";
-const ITEMS_CACHE_PREFIX = "chunky-items-cache:";
+const CATEGORY_CACHE_KEY = "chunky-categories-cache-v2";
+const ITEMS_CACHE_PREFIX = "chunky-items-cache-v2:";
 
 type CategoryTone = "mantequilla" | "orquidea" | "sky" | "lima";
 
@@ -67,7 +67,7 @@ const normalizeCategoryName = (name?: string) =>
     (name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
 
 // Cuanto tiempo se reutiliza el catalogo antes de volver a pedirlo al API
-// (asi un producto activado en Loyverse aparece sin abrir una pestaña nueva).
+// (asi un producto activado en el tablero aparece sin abrir una pestaña nueva).
 const SESSION_CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface ICacheEntry<T> {
@@ -350,7 +350,7 @@ export function useItems(categoryId?: string, scope: CatalogScope = "normal", { 
 export const isSpecialCategory = (category?: Pick<ICategory, "name">) =>
     Boolean(category) && !CATEGORY_PRESENTATION[normalizeCategoryName(category?.name)];
 
-/** Loyverse no guarda descripcion de categoria: todas las especiales usan este texto. */
+/** Las categorias no guardan descripcion: todas las especiales usan este texto. */
 const SPECIAL_CATEGORY_DESCRIPTION = "Edición especial, por tiempo limitado";
 
 /** Presentacion por nombre de categoria; las desconocidas solo toman el tono de su color. */

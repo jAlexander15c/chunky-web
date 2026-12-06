@@ -40,7 +40,7 @@ export const formatPastaOptions = (options: IPastaOptions, separator = " · ") =
 
 /**
  * Identidad de una linea del carrito: el producto y lo que se eligio (opciones de la pasta o
- * modificadores de Loyverse). Asi dos bebidas con leche distinta no se suman en una sola linea.
+ * modificadores). Asi dos bebidas con leche distinta no se suman en una sola linea.
  */
 export const getLineKey = (itemId: string, options?: IPastaOptions, modifiers?: ICartModifier[]) => {
     const pasta = options ? `:${options.pasta}|${options.sauce}|${options.protein}` : "";
@@ -52,7 +52,7 @@ export const getLineKey = (itemId: string, options?: IPastaOptions, modifiers?: 
 };
 
 /**
- * El carrito guarda items de Loyverse completos, pero la web solo conoce de la pasta lo que trae
+ * El carrito guarda items del menu completos, pero la web solo conoce de la pasta lo que trae
  * /settings/public. Se arma un item con lo minimo que usan el carrito y el pedido.
  */
 export const buildPastaItem = (pasta: IPastaSettings): IItem => ({

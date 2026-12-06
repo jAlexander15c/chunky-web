@@ -36,6 +36,6 @@ export const sortMatchaModifiers = (modifiers: IModifier[]) => {
         const rank = MATCHA_MODIFIER_ORDER.indexOf(normalizeModifierName(modifier.name));
         return rank === -1 ? MATCHA_MODIFIER_ORDER.length : rank;
     };
-    // sort es estable: los que empatan conservan el orden de Loyverse
+    // sort es estable: los que empatan conservan el orden del menú
     return [...modifiers].sort((a, b) => getRank(a) - getRank(b));
 };

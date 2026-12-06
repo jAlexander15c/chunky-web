@@ -8,8 +8,8 @@ export interface IAdminSectionInfo {
     label: string;
     /** La línea bajo el título de la sección. */
     subtitle: string;
-    /** De dónde salen los datos: nuestra base o Loyverse. */
-    source?: "Postgres" | "Loyverse" | "Loyverse + Postgres";
+    /** De dónde salen los datos. */
+    source?: "Postgres";
     icon: ReactNode;
 }
 
@@ -27,7 +27,7 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 id: "resumen",
                 label: "Resumen",
                 subtitle: "Lo que necesita atención y cómo va el día.",
-                source: "Loyverse + Postgres",
+                source: "Postgres",
                 icon: (
                     <>
                         <path d="M3 11l9-7 9 7" />
@@ -93,7 +93,7 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 id: "menu",
                 label: "Menú",
                 subtitle: "Lo que creas aquí aparece en la web y en la Caja.",
-                source: "Loyverse + Postgres",
+                source: "Postgres",
                 icon: (
                     <>
                         <path d="M5 3h11l3 3v15H5z" />

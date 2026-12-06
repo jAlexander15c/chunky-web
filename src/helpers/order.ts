@@ -21,7 +21,7 @@ export interface ICartLine {
     item: IItem;
     quantity: number;
     options?: IPastaOptions;
-    /** Modificadores de Loyverse elegidos (ej. leche especial). Su precio se suma al del producto. */
+    /** Modificadores elegidos (ej. leche especial). Su precio se suma al del producto. */
     modifiers?: ICartModifier[];
     /**
      * Un combo con un producto por hueco. `item` es el del primer hueco, para quien lea el item sin mirar el combo.
@@ -39,7 +39,7 @@ const priceFormatter = new Intl.NumberFormat("en-US", { style: "currency", curre
 export const formatPrice = (value: number) => priceFormatter.format(value);
 
 /**
- * Precio que se cobra: el de la tienda en Loyverse (variants[0].stores[].price), igual que calcula
+ * Precio que se cobra: el de la tienda (variants[0].stores[].price), igual que calcula
  * chunky-api al crear el pedido. default_price es el precio general y solo se usa si la tienda no tiene uno.
  */
 export const getItemPrice = (item: IItem) => {

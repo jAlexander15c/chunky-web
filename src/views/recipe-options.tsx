@@ -290,7 +290,7 @@ interface IRecipeOptionsProps {
     token: string;
     scope: "admin" | "gestion";
     variantId: string;
-    /** Los modificadores del producto, en el orden de Loyverse. */
+    /** Los modificadores del producto, en el orden del menu. */
     modifiers: IModifier[];
     /** Por modificador, los productos que lo comparten. */
     usedBy?: Record<string, string[]>;

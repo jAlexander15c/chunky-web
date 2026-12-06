@@ -16,7 +16,7 @@ export const formatWaiting = (value: string) => {
     return `hace ${Math.floor(minutes / 60)} h ${minutes % 60}`;
 };
 
-/** "Galleta New York" -> "GN". Va en lugar de la foto cuando el producto no tiene una en Loyverse. */
+/** "Galleta New York" -> "GN". Va en lugar de la foto cuando el producto no tiene una. */
 export const getItemInitials = (name: string) => {
     const words = name.split(/\s+/).filter((word) => word.length > 2);
     return (words.length ? words : [name]).slice(0, 2).map((word) => word[0]).join("").toUpperCase();

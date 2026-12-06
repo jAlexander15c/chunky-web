@@ -48,7 +48,7 @@ interface IItemVariant {
     deleted_at: string
 }
 
-/** Precio y disponibilidad de la variante en una tienda de Loyverse (manda sobre default_price). */
+/** Precio y disponibilidad de la variante en una tienda (manda sobre default_price). */
 interface IItemVariantStore {
     store_id: string,
     pricing_type: string,

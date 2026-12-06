@@ -12,7 +12,7 @@ import type {
     IProductWasteResponse,
     IWasteReport,
 } from "./product-waste";
-/** INTERMEDIATE: elaborado en el local con otros insumos (salsa, ganache); nunca pasa por Loyverse. */
+/** INTERMEDIATE: elaborado en el local con otros insumos (salsa, ganache); no se vende directo. */
 export type InventoryType = "RAW_MATERIAL" | "PACKAGED_ITEM" | "PREPARED_PRODUCT" | "INTERMEDIATE";
 export type ProductionMode = "MADE_TO_ORDER" | "BATCH";
 export type AvailabilityMode = "AUTOMATIC" | "MANUAL_ON" | "MANUAL_OFF";

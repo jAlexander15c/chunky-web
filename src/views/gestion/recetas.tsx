@@ -425,7 +425,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                         </button>
                     </div>
                     <p className="ropt-hint">
-                        Lo que se hace en el local con otros insumos: salsas, masas, rellenos. No existe en Loyverse. Al registrar
+                        Lo que se hace en el local con otros insumos: salsas, masas, rellenos. No se vende directo. Al registrar
                         «Preparé» descuenta sus ingredientes.
                     </p>
 

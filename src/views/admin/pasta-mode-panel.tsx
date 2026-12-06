@@ -90,7 +90,7 @@ export const PastaModePanel = ({ token, onSessionExpired }: { token: string; onS
 
             {isOn && !settings.pasta ? (
                 <p className="adm-warning">
-                    La pasta no aparece en el menú: revisa que el item esté activo en Loyverse y que LOYVERSE_PASTA_ITEM_ID sea el correcto.
+                    La pasta no aparece en el menú: revisa que el producto de la pasta esté activo.
                 </p>
             ) : null}
             {error ? <p className="adm-error">{error}</p> : null}
