@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** Las secciones del tablero. El id es el que va en la dirección: /admin?s=inventario. */
-export type AdminSection = "resumen" | "ventas" | "web" | "clientes" | "inventario" | "menu" | "pagina" | "ajustes";
+export type AdminSection = "resumen" | "ventas" | "analitica" | "web" | "clientes" | "inventario" | "menu" | "pagina" | "ajustes";
 
 export interface IAdminSectionInfo {
     id: AdminSection;
@@ -41,6 +41,14 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 subtitle: "Mostrador y web, cómo pagan, salidas de efectivo, cuándo se vende y los cierres de caja.",
                 source: "Postgres",
                 icon: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
+            },
+            {
+                // Cómo se vende: comparaciones, productos, horas y margen (Fase D)
+                id: "analitica",
+                label: "Analítica",
+                subtitle: "Cómo se vende: contra otros períodos, por producto, por hora y con margen.",
+                source: "Postgres",
+                icon: <path d="M3 17l5-5 4 4 8-9M15 7h5v5" />,
             },
             {
                 // Embudo de compra, cotizador y clics de la web pública
@@ -148,7 +156,7 @@ export const getLegacySectionTarget = (value: string | null) => (value ? (LEGACY
 export const getAdminSectionHref = (id: AdminSection) => (id === "resumen" ? "/admin" : `/admin?s=${id}`);
 
 /** Qué secciones usan el período del encabezado (en Ventas, solo la pestaña de ventas). */
-export const PERIOD_SECTIONS: AdminSection[] = ["ventas", "web", "inventario"];
+export const PERIOD_SECTIONS: AdminSection[] = ["ventas", "analitica", "web", "inventario"];
 
 export interface IAdminOperationLink {
     id: string;

@@ -10,6 +10,10 @@ import {
     storeSelection,
     fetchSupplies,
     fetchStaffMe,
+    getPanamaToday,
+    getSelectionFromFilters,
+    parseAnalyticsFilters,
+    writeAnalyticsFilters,
     getAdminToken,
     getGestionToken,
     logoutAdmin,
@@ -26,6 +30,7 @@ import { AdminStoreStatus } from "./admin-hours";
 import { AdminIncidents } from "./admin-incidents";
 import { AdminInventory } from "./admin-inventory";
 import { AdminSite } from "./admin-site";
+import { AdminAnalytics } from "./admin-analytics";
 import { AdminWeb } from "./admin-web";
 import { AdminCustomers } from "./admin-customers";
 import { AdminOverview } from "./admin-overview";
@@ -173,6 +178,13 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
 
     const range = getSelectionRange(period);
 
+    // La analítica guarda su período en la dirección (?from=&to=), junto con el resto de sus filtros
+    const panamaToday = getPanamaToday();
+    const analyticsFilters = parseAnalyticsFilters(searchParams, panamaToday);
+    const isAnalytics = section === "analitica";
+    const changeAnalyticsPeriod = (next: PeriodSelection) =>
+        setSearchParams((current) => writeAnalyticsFilters(current, { ...analyticsFilters, ...getSelectionRange(next) }), { replace: true });
+
     const toBuy = supplies.filter((supply) => supply.state === "comprar");
 
     /** El número junto a la sección: insumos por comprar o descuadres sin resolver. */
@@ -221,6 +233,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
             </>
         ),
         ventas: () => <SalesSection token={token} onSessionExpired={onLogout} refreshKey={refreshKey} from={range.from} to={range.to} />,
+        analitica: () => <AdminAnalytics token={token} onSessionExpired={onLogout} refreshKey={refreshKey} />,
         web: () => <AdminWeb token={token} onSessionExpired={onLogout} refreshKey={refreshKey} from={range.from} to={range.to} />,
         clientes: () => <AdminCustomers token={token} onSessionExpired={onLogout} refreshKey={refreshKey} />,
         inventario: () => <AdminInventory token={token} onSessionExpired={onLogout} refreshKey={refreshKey} from={range.from} to={range.to} />,
@@ -371,7 +384,12 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
                                 {sectionInfo.source ? <span className={`adm-src${sectionInfo.source === "Loyverse" ? "" : " is-own"}`}>{sectionInfo.source}</span> : null}
                             </p>
                         </div>
-                        {hasPeriod ? <PeriodPicker selection={period} onChange={changePeriod} /> : null}
+                        {hasPeriod ? (
+                            <PeriodPicker
+                                selection={isAnalytics ? getSelectionFromFilters(analyticsFilters, panamaToday) : period}
+                                onChange={isAnalytics ? changeAnalyticsPeriod : changePeriod}
+                            />
+                        ) : null}
                     </div>
 
                     {sectionViews[section]()}

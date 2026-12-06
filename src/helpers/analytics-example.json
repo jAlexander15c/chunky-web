@@ -1,0 +1,377 @@
+{
+  "range": {
+    "from": "2026-11-01",
+    "to": "2026-11-30",
+    "days": 30,
+    "granularity": "day"
+  },
+  "compare": {
+    "vs": "month",
+    "from": "2026-09-27",
+    "to": "2026-10-26",
+    "available": true
+  },
+  "dataSince": "2026-01-12",
+  "totals": {
+    "net": 1048.28,
+    "tickets": 155,
+    "averageTicket": 6.76,
+    "units": 240,
+    "discounts": 0,
+    "refunds": 4.5
+  },
+  "compareTotals": {
+    "net": 989.16,
+    "tickets": 145,
+    "averageTicket": 6.82,
+    "units": 233,
+    "discounts": 0,
+    "refunds": 26.5
+  },
+  "series": [
+    {
+      "date": "2026-11-01",
+      "net": 0,
+      "compareDate": "2026-09-27",
+      "compareNet": 0
+    },
+    {
+      "date": "2026-11-02",
+      "net": 19.5,
+      "compareDate": "2026-09-28",
+      "compareNet": 71
+    },
+    {
+      "date": "2026-11-03",
+      "net": 28,
+      "compareDate": "2026-09-29",
+      "compareNet": 62
+    }
+  ],
+  "yearOverYear": [
+    {
+      "month": "2026-09",
+      "net": 1615.77,
+      "previousYearNet": null
+    },
+    {
+      "month": "2026-10",
+      "net": 1078.05,
+      "previousYearNet": null
+    },
+    {
+      "month": "2026-11",
+      "net": 1048.28,
+      "previousYearNet": null
+    }
+  ],
+  "products": [
+    {
+      "key": "160c1755-60b5-4742-8494-ed04ba3a024f",
+      "name": "Spartan blend",
+      "category": "Bebidas",
+      "deleted": false,
+      "units": 30,
+      "net": 135,
+      "share": 12.9,
+      "compareNet": 121.5,
+      "change": 11.1,
+      "trend": [
+        0,
+        9,
+        4.5,
+        0,
+        4.5,
+        0,
+        0,
+        0,
+        4.5,
+        0,
+        13.5,
+        13.5,
+        9,
+        0,
+        0,
+        0,
+        13.5,
+        0,
+        9,
+        0,
+        0,
+        0,
+        13.5,
+        4.5,
+        4.5,
+        9,
+        9,
+        0,
+        0,
+        13.5
+      ]
+    },
+    {
+      "key": "217d9541-93fb-4b7e-bb35-bec0712fed7f",
+      "name": "Chunky Waff-up",
+      "category": "Desayunos",
+      "deleted": false,
+      "units": 18,
+      "net": 117,
+      "share": 11.2,
+      "compareNet": 123.5,
+      "change": -5.3,
+      "trend": [
+        0,
+        0,
+        6.5,
+        13,
+        13,
+        13,
+        0,
+        0,
+        0,
+        0,
+        6.5,
+        6.5,
+        0,
+        6.5,
+        0,
+        0,
+        6.5,
+        0,
+        0,
+        6.5,
+        0,
+        0,
+        0,
+        13,
+        6.5,
+        13,
+        6.5,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "key": "effd86d1-8b6f-450a-81a5-4838e6079450",
+      "name": "Matcha Latte",
+      "category": "Bebidas",
+      "deleted": false,
+      "units": 14,
+      "net": 82.65,
+      "share": 7.9,
+      "compareNet": 15.8,
+      "change": 423.1,
+      "trend": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        18,
+        6,
+        0,
+        5.5,
+        0,
+        0,
+        0,
+        12.4,
+        6,
+        6,
+        6,
+        11.75,
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "pareto": {
+    "productsFor80": 14,
+    "totalProducts": 32
+  },
+  "risers": [
+    {
+      "key": "effd86d1-8b6f-450a-81a5-4838e6079450",
+      "name": "Matcha Latte",
+      "delta": 66.85,
+      "change": 423.1
+    },
+    {
+      "key": "8c8fd470-d846-44dc-8116-0ec3e09bca89",
+      "name": "Focaccia Bianca de Pavo",
+      "delta": 52.5,
+      "change": 175
+    }
+  ],
+  "fallers": [
+    {
+      "key": "0b57f91d-f5ed-43ba-938d-a45c50cdfbec",
+      "name": "Chunky Dulce de Leche",
+      "delta": -60,
+      "change": -95.2
+    },
+    {
+      "key": "7fed2088-6530-443c-8f00-db035fc8a3d5",
+      "name": "Focaccia Serrano Mediterránea",
+      "delta": -51,
+      "change": -60
+    }
+  ],
+  "categories": [
+    {
+      "name": "Bebidas",
+      "net": 499.9,
+      "share": 47.7,
+      "compareShare": 36.8
+    },
+    {
+      "name": "Salados",
+      "net": 187.5,
+      "share": 17.9,
+      "compareShare": 13.5
+    },
+    {
+      "name": "Desayunos",
+      "net": 166.5,
+      "share": 15.9,
+      "compareShare": 14.8
+    }
+  ],
+  "modifiers": [
+    {
+      "group": "Cold foam",
+      "option": "Cold foam de vainilla",
+      "lines": 2,
+      "share": 15.4,
+      "extraRevenue": 0.75
+    },
+    {
+      "group": "Compota",
+      "option": "Mango",
+      "lines": 3,
+      "share": 23.1,
+      "extraRevenue": 1
+    },
+    {
+      "group": "Endulzante",
+      "option": "Vainilla",
+      "lines": 1,
+      "share": 7.7,
+      "extraRevenue": 0.4
+    },
+    {
+      "group": "leche",
+      "option": "Deslactosada",
+      "lines": 22,
+      "share": 34.9,
+      "extraRevenue": 0
+    },
+    {
+      "group": "leche",
+      "option": "Entera",
+      "lines": 22,
+      "share": 34.9,
+      "extraRevenue": 0
+    }
+  ],
+  "payments": [
+    {
+      "method": "yappy",
+      "net": 441.63,
+      "tickets": 72
+    },
+    {
+      "method": "tarjeta",
+      "net": 379.9,
+      "tickets": 38
+    },
+    {
+      "method": "efectivo",
+      "net": 226.75,
+      "tickets": 45
+    }
+  ],
+  "channels": [
+    {
+      "channel": "mostrador",
+      "net": 1048.28,
+      "tickets": 155
+    },
+    {
+      "channel": "web",
+      "net": 0,
+      "tickets": 0
+    },
+    {
+      "channel": "delivery",
+      "net": 0,
+      "tickets": 0
+    }
+  ],
+  "heatmap": [
+    {
+      "weekday": 1,
+      "hour": 8,
+      "net": 12,
+      "tickets": 4
+    },
+    {
+      "weekday": 1,
+      "hour": 9,
+      "net": 4.5,
+      "tickets": 1
+    },
+    {
+      "weekday": 1,
+      "hour": 10,
+      "net": 10.5,
+      "tickets": 2
+    }
+  ],
+  "pairs": [
+    {
+      "a": "Americano",
+      "b": "Capuchino",
+      "tickets": 3
+    },
+    {
+      "a": "Banana Bread",
+      "b": "Matcha Latte",
+      "tickets": 3
+    },
+    {
+      "a": "Capuchino",
+      "b": "Chunky Toast-up",
+      "tickets": 3
+    }
+  ],
+  "margins": [
+    {
+      "key": "160c1755-60b5-4742-8494-ed04ba3a024f",
+      "name": "Spartan blend",
+      "units": 30,
+      "net": 135,
+      "unitCost": null,
+      "margin": null
+    },
+    {
+      "key": "217d9541-93fb-4b7e-bb35-bec0712fed7f",
+      "name": "Chunky Waff-up",
+      "units": 18,
+      "net": 117,
+      "unitCost": null,
+      "margin": null
+    }
+  ]
+}
