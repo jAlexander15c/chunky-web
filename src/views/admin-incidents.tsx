@@ -35,7 +35,7 @@ const getNextRetryLabel = (nextRetryAt: string) => {
 const getIncidentCause = (incident: IIncident) => {
     if (incident.kind !== "RECEIPT_MISSING") return incident.detail ?? "";
     const delivered = incident.order?.deliveredAt ? " Ya se entregó." : "";
-    return `El pedido se cobró pero no tiene recibo en Loyverse.${delivered}`;
+    return `El pedido se cobró pero no tiene recibo.${delivered}`;
 };
 
 const AttemptsMeter = ({ attempts, max }: { attempts: number; max: number }) => (
@@ -97,7 +97,7 @@ const ResolveIncidentDialog = ({
                 <div className="adm-form adm-form--single">
                     {isReceipt ? (
                         <label className="adm-form__row">
-                            <span>Recibo en Loyverse <em>opcional</em></span>
+                            <span>Número de recibo <em>opcional</em></span>
                             <input
                                 className="adm-form__input"
                                 type="text"
@@ -117,7 +117,7 @@ const ResolveIncidentDialog = ({
                             value={note}
                             maxLength={200}
                             onChange={(event) => setNote(event.target.value)}
-                            placeholder={isReceipt ? "Ej. Recibo creado a mano en Loyverse" : "Ej. Devuelto al cliente"}
+                            placeholder={isReceipt ? "Ej. Recibo anotado a mano" : "Ej. Devuelto al cliente"}
                         />
                     </label>
                 </div>
@@ -189,10 +189,10 @@ export const AdminIncidents = ({
             const result = await retryIncidentReceipt(token, incident.id);
             setFeedback(
                 result.isCreated
-                    ? { tone: "ok", text: `Listo: el recibo de ${incident.orderId} quedó creado en Loyverse y el descuadre se cerró.` }
+                    ? { tone: "ok", text: `Listo: el recibo de ${incident.orderId} quedó creado y el descuadre se cerró.` }
                     : {
                           tone: "crit",
-                          text: `Sigue fallando: ${result.incident.lastError ?? "Loyverse no lo aceptó"}. Corrige la causa y vuelve a probar, o resuélvelo a mano.`,
+                          text: `Sigue fallando: ${result.incident.lastError ?? "no se pudo crear"}. Corrige la causa y vuelve a probar, o resuélvelo a mano.`,
                       }
             );
             await load();
@@ -254,7 +254,7 @@ export const AdminIncidents = ({
                 {incidents.length === 0 ? (
                     <p className="adm-empty">
                         {isOpenTab
-                            ? "Todo cuadrado: cada cobro de la web tiene su recibo en Loyverse. Si algo falla, aparece aquí con la causa."
+                            ? "Todo cuadrado: cada cobro de la web tiene su recibo. Si algo falla, aparece aquí con la causa."
                             : "Todavía no se ha resuelto ningún descuadre."}
                     </p>
                 ) : (
@@ -364,7 +364,7 @@ export const AdminIncidents = ({
                     <p className="adm-steps">
                         <strong>Cómo se resuelve:</strong> el sistema reintenta solo el recibo con espera creciente (1, 2, 4, 8 y
                         16 minutos, máximo {maxAttempts} intentos). Al llegar al límite queda aquí en rojo. Corrige la causa y usa{" "}
-                        <strong>Reintentar recibo</strong>, o crea el recibo a mano en Loyverse y usa{" "}
+                        <strong>Reintentar recibo</strong>, o anota el recibo a mano y usa{" "}
                         <strong>Marcar resuelto</strong> con su número.
                     </p>
                 ) : null}

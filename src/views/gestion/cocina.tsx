@@ -216,7 +216,7 @@ const KitchenTicket = ({ order, now, onStep, onOpenDelivery, onOpenRecipe, onRej
                     <div className="kitchen-ticket__reject">
                         <span>
                             ¿Rechazar el pedido de {order.customerName}?
-                            {isYappyReject ? ` Se reembolsa en Loyverse y le devuelves ${formatPrice(order.total)} por Yappy.` : ""}
+                            {isYappyReject ? ` Queda el reembolso registrado y le devuelves ${formatPrice(order.total)} por Yappy.` : ""}
                             {shouldAskUsed ? " ¿Ya se usó algo del pedido?" : ""}
                         </span>
                         {shouldAskUsed ? (

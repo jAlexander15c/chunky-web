@@ -102,7 +102,7 @@ export const RefundDialog = ({ token, ticket, onRefunded, onClose, onSessionExpi
                 </label>
 
                 <p className="ges-note">
-                    En Loyverse queda un recibo de reembolso ligado al original y los productos vuelven al stock.
+                    Queda un recibo de reembolso ligado al original. Los productos sin receta vuelven al stock; los que llevan receta se concilian a mano en Inventario.
                     Si algo sí se entregó, regístralo como merma en Inventario. No se puede deshacer.
                 </p>
 

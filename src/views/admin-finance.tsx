@@ -222,7 +222,7 @@ const FinanceBody = ({ report }: { report: IFinanceReport }) => {
         <>
             {dataSince === null ? (
                 <p className="adm-warning">
-                    Todavía no hay recibos guardados. Se guardan solos cada vez que el sistema lee los recibos de Loyverse.
+                    Todavía no hay recibos guardados. Se guardan solos con cada venta.
                 </p>
             ) : dataSince > range.from ? (
                 <p className="adm-warning">

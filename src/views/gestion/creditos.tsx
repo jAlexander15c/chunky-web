@@ -154,7 +154,7 @@ const CollectDialog = ({ token, credit, onPaid, onClose, onSessionExpired }: ICo
                 )}
 
                 <p className="ges-note">
-                    Entra en las ventas de este turno. En Loyverse el recibo sale hoy, con la nota del día del crédito.
+                    Entra en las ventas de este turno. El recibo sale hoy, con la nota del día del crédito.
                 </p>
 
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}

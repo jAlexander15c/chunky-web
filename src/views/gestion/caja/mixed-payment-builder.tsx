@@ -242,7 +242,7 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
             {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
             <p className="ges-note">
-                Nada se registra hasta cobrar. En Loyverse sale un recibo por parte, con su tipo de pago y su monto.
+                Nada se registra hasta cobrar. Sale un solo recibo con cada tipo de pago y su monto.
             </p>
 
             {beforeActions}
