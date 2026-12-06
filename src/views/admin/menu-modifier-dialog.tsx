@@ -175,7 +175,7 @@ export const ModifierDialog = ({ editing, itemCount, onSave, onDelete, onClose }
                         detail={
                             itemCount > 0
                                 ? `Se quita de ${getProductCountLabel(itemCount)} y deja de ofrecerse en la web y el POS. Los pedidos pasados no cambian.`
-                                : "Se borra de Loyverse. No se puede deshacer."
+                                : "Se borra del menú. No se puede deshacer."
                         }
                         isDeleting={isSending}
                         onConfirm={() => void confirmDelete()}

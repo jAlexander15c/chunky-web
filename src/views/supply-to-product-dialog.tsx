@@ -122,7 +122,7 @@ export const SupplyToProductDialog = ({
                             {isLoading ? (
                                 <li className="lot__empty">Cargando el menú…</li>
                             ) : matches.length === 0 ? (
-                                <li className="lot__empty">Ningún producto coincide. Revisa que esté en el menú de Loyverse.</li>
+                                <li className="lot__empty">Ningún producto coincide. Revisa que esté en el menú.</li>
                             ) : (
                                 matches.map((candidate) => (
                                     <li key={candidate.variantId}>

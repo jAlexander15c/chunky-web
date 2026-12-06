@@ -321,7 +321,7 @@ export const RecipeOptions = ({
     const [editing, setEditing] = useState<{ modifier: IModifier; option: IModifierOption } | null>(null);
 
     if (!modifiers.length)
-        return <p className="ropt-hint">Este producto no tiene modificadores en Loyverse. Se vende solo con su receta.</p>;
+        return <p className="ropt-hint">Este producto no tiene modificadores. Se vende solo con su receta.</p>;
 
     return (
         <div className="ropt">

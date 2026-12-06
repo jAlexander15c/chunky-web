@@ -84,7 +84,7 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 // Productos, promos y combos: pestañas de la misma sección
                 id: "menu",
                 label: "Menú",
-                subtitle: "Lo que creas aquí aparece en la web y en el POS de Loyverse.",
+                subtitle: "Lo que creas aquí aparece en la web y en la Caja.",
                 source: "Loyverse + Postgres",
                 icon: (
                     <>

@@ -97,7 +97,7 @@ export const CategoryDialog = ({ editing, itemCount, onSave, onDelete, onClose }
                     </label>
 
                     <div className="adm-form__row">
-                        <span id="menu-category-color">Color en el POS</span>
+                        <span id="menu-category-color">Color de la categoría</span>
                         <div className="adm-swatches" role="radiogroup" aria-labelledby="menu-category-color">
                             {CATEGORY_COLORS.map((one) => (
                                 <button
@@ -122,7 +122,7 @@ export const CategoryDialog = ({ editing, itemCount, onSave, onDelete, onClose }
                 {isConfirmingDelete && editing ? (
                     <DeleteConfirm
                         name={editing.name}
-                        detail="Se borra de Loyverse y deja de salir en el POS. No se puede deshacer."
+                        detail="Se borra del menú y deja de salir en la web y en la Caja. No se puede deshacer."
                         isDeleting={isSending}
                         onConfirm={() => void confirmDelete()}
                         onCancel={() => setIsConfirmingDelete(false)}

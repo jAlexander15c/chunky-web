@@ -70,7 +70,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                 price: hasVariants ? undefined : amount,
                 description: description.trim(),
                 isAvailable,
-                // Los que ya no existen en Loyverse no se reenvian
+                // Los que ya no existen en el menú no se reenvian
                 modifierIds: modifierIds.filter((id) => modifiers.some((modifier) => modifier.id === id)),
                 photo,
                 photoFrame: frame,
@@ -103,7 +103,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                 <p className="adm-modal__hint">
                     {editing
                         ? "Cambia lo que necesites. Una foto nueva reemplaza a la anterior."
-                        : "Se crea en Loyverse con este precio para el local y la web."}
+                        : "Se crea con este precio para la web y la Caja."}
                 </p>
 
                 <div className="adm-form">
@@ -145,7 +145,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
 
                     {hasVariants ? (
                         <p className="adm-form__note adm-form__row--full">
-                            Tiene {editing?.variantCount} variantes (tamaños o sabores), cada una con su precio. Los precios se cambian en Loyverse.
+                            Tiene {editing?.variantCount} variantes (tamaños o sabores), cada una con su precio. Los precios de las variantes no se cambian desde aquí.
                         </p>
                     ) : (
                         <label className="adm-form__row">
@@ -225,7 +225,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                 {isConfirmingDelete && editing ? (
                     <DeleteConfirm
                         name={editing.name}
-                        detail="Se borra de Loyverse: deja de salir en la web y en el POS. No se puede deshacer. Las ventas pasadas no se tocan."
+                        detail="Se borra del menú: deja de salir en la web y en la Caja. No se puede deshacer. Las ventas pasadas no se tocan."
                         isDeleting={isSending}
                         onConfirm={() => void confirmDelete()}
                         onCancel={() => setIsConfirmingDelete(false)}
