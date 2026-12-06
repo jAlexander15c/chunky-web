@@ -196,6 +196,13 @@ describe("participación y exportar", () => {
         expect(csv).toContain('"Café, ""grande""",Bebidas,3,12.00,50.0,\r\n');
         expect(csv).toContain("Viejo (ya no está en el menú),,1,4.50,12.3,-10.0");
     });
+
+    test("el CSV neutraliza nombres que Excel leeria como formula", () => {
+        const csv = buildProductsCsv([
+            { key: "1", name: "=HYPERLINK(1)", category: "@Bebidas", deleted: false, units: 1, net: 2, share: 100, compareNet: 4, change: -50, trend: [] },
+        ]);
+        expect(csv).toContain("'=HYPERLINK(1),'@Bebidas,1,2.00,100.0,-50.0");
+    });
 });
 
 describe("con un ejemplo real de noviembre", () => {

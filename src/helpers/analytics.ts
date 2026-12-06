@@ -334,6 +334,9 @@ export const formatCompareRange = (compare: { from: string; to: string }) => for
 /** La marca de orden de bytes: con ella Excel respeta las tildes. */
 const CSV_BOM = String.fromCharCode(0xfeff);
 
+/** Un texto que empieza con = + - @ se abriria como formula en Excel: se le antepone un apostrofo. */
+const neutralizeCsvFormula = (text: string) => (/^[=+\-@\t\r]/.test(text) ? `'${text}` : text);
+
 const escapeCsvCell = (value: string | number) => {
     const text = String(value);
     return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
@@ -343,8 +346,8 @@ const escapeCsvCell = (value: string | number) => {
 export const buildProductsCsv = (products: IAnalyticsProduct[]) => {
     const header = ["Producto", "Categoría", "Unidades", "Neto", "% del total", "Cambio %"];
     const rows = products.map((product) => [
-        product.deleted ? `${product.name} (ya no está en el menú)` : product.name,
-        product.category ?? "",
+        neutralizeCsvFormula(product.deleted ? `${product.name} (ya no está en el menú)` : product.name),
+        neutralizeCsvFormula(product.category ?? ""),
         product.units,
         product.net.toFixed(2),
         product.share.toFixed(1),
