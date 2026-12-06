@@ -892,7 +892,7 @@ a.adm-menu__item, a.fsheet__opt { text-decoration: none; }
     margin-bottom: 0.9rem;
 }
 
-.adm-card-head .grow { margin-right: auto; }
+.adm-card-head .grow { flex-grow: 0; margin-right: auto; }
 .adm-card-head .adm-note { margin-bottom: 0; }
 
 /* ============ Formulario de alta ============ */

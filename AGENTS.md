@@ -9,7 +9,7 @@ Dos repositorios hermanos, ambos registrados en Orca:
 
 | Repo | Ruta | Qué es |
 |---|---|---|
-| `chunky-web` (este) | `C:\Users\Milton\orca\chunky-web` | React 19 + Vite + Chakra UI v3 + react-router 7. Menú, carrito y pago, cotizador de cakes, `/pedido/:id`, tablero `/admin` y gestión del equipo `/gestion` (caja, cocina, inventario, recetas). |
+| `chunky-web` (este) | `C:\Users\Milton\orca\chunky-web` | React 19 + Vite + Tailwind CSS v4 + shadcn/ui + react-router 7. Menú, carrito y pago, cotizador de cakes, `/pedido/:id`, tablero `/admin` y gestión del equipo `/gestion` (caja, cocina, inventario, recetas). |
 | `chunky-api` | `C:\Users\Milton\orca\chunky-api` | Node + Express + TypeScript. Módulos en `src/modules/*` (orders, payments, inventory, caja, quotes, staff…), integra Loyverse (POS), Yappy y PagueloFacil, Postgres. |
 
 - La web habla con el API vía `src/helpers/getHttp.ts`; los tipos compartidos se duplican a mano en ambos repos (`src/interfaces`, helpers). Si cambia un contrato, se cambian los dos lados.

@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import tsconfigPaths from "vite-tsconfig-paths"
 
 // Identifica cada build: el app lo compara con /version.json para saber si hay una version nueva
@@ -17,7 +18,7 @@ const emitVersionFile = (): Plugin => ({
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tsconfigPaths(), emitVersionFile()],
+  plugins: [tailwindcss(), react(), tsconfigPaths(), emitVersionFile()],
   define: {
     __APP_BUILD_ID__: JSON.stringify(BUILD_ID),
   },

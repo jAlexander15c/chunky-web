@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Drawer, Portal, useBreakpointValue } from "@chakra-ui/react";
+import { ResponsiveSheet, ResponsiveSheetBody, ResponsiveSheetClose, ResponsiveSheetTitle } from "./responsive-sheet";
 import { PiMinusBold, PiPlusBold, PiXBold } from "react-icons/pi";
 
 import "./matcha-options.css";
@@ -40,17 +40,17 @@ export const MatchaBranch = ({ side }: { side: "left" | "right" }) => (
 const MatchaHead = ({ name }: { name: string }) => (
     <header className="mx-head">
         <div className="mx-bar">
-            <Drawer.CloseTrigger asChild>
+            <ResponsiveSheetClose asChild>
                 <button type="button" className="mx-bar__back" aria-label="Cerrar las opciones">← Menú</button>
-            </Drawer.CloseTrigger>
+            </ResponsiveSheetClose>
             <span>Bebidas</span>
         </div>
         <div className="mx-title">
             <MatchaBranch side="left" />
             <MatchaBranch side="right" />
-            <Drawer.Title asChild>
+            <ResponsiveSheetTitle asChild>
                 <h2>{name}</h2>
-            </Drawer.Title>
+            </ResponsiveSheetTitle>
             <p>Arma tu matcha a tu manera</p>
         </div>
     </header>
@@ -153,7 +153,6 @@ const ProductOptionsForm = ({ item, modifiers, onClose, isMatcha = false }: { it
 
 /** Hoja para elegir los modificadores de un producto antes de agregarlo al carrito. */
 export const ProductOptions = ({ item, modifiers, onClose }: IProductOptionsProps) => {
-    const isSheet = useBreakpointValue({ base: true, md: false }) ?? true;
     // Al cerrar, item pasa a null mientras la hoja se desliza: se recuerda el último para no cambiar de estilo a medio cierre
     const [lastItem, setLastItem] = useState(item);
     if (item && item !== lastItem) setLastItem(item);
@@ -165,49 +164,26 @@ export const ProductOptions = ({ item, modifiers, onClose }: IProductOptionsProp
     }, [isMatcha, item]);
 
     return (
-        <Drawer.Root
-            open={Boolean(item)}
-            onOpenChange={(event) => { if (!event.open) onClose(); }}
-            placement={isSheet ? "bottom" : "end"}
-            size={isSheet ? "full" : "sm"}
-            lazyMount
-            unmountOnExit
-        >
-            <Portal>
-                <Drawer.Backdrop bg="rgba(38, 48, 92, 0.45)" />
-                <Drawer.Positioner>
-                    <Drawer.Content
-                        className={`carrito opts${isMatcha ? " opts--matcha" : ""}`}
-                        bg={isMatcha ? "#f4f0e4" : "#fffef6"}
-                        color={isMatcha ? "#26331f" : "#26305c"}
-                        boxShadow="none"
-                        roundedTop={isSheet ? "24px" : "0"}
-                        maxW={isSheet ? "100vw" : "470px"}
-                        h={isSheet ? "auto" : "100dvh"}
-                        maxH={isSheet ? "88dvh" : "100dvh"}
-                    >
-                        {isMatcha ? (
-                            <MatchaHead name={shownItem?.item_name ?? ""} />
-                        ) : (
-                            <header className="carrito__head">
-                                <span className="carrito__grip" aria-hidden />
-                                <Drawer.Title asChild>
-                                    <h2 className="carrito__title carrito__title--plain">{item?.item_name}</h2>
-                                </Drawer.Title>
-                                <Drawer.CloseTrigger asChild>
-                                    <button type="button" className="icon-button carrito__close" aria-label="Cerrar las opciones">
-                                        <PiXBold aria-hidden />
-                                    </button>
-                                </Drawer.CloseTrigger>
-                            </header>
-                        )}
+        <ResponsiveSheet open={Boolean(item)} onOpenChange={(open) => { if (!open) onClose(); }} className={`carrito opts${isMatcha ? " opts--matcha" : ""}`}>
+            {isMatcha ? (
+                <MatchaHead name={shownItem?.item_name ?? ""} />
+            ) : (
+                <header className="carrito__head">
+                    <span className="carrito__grip" aria-hidden />
+                    <ResponsiveSheetTitle asChild>
+                        <h2 className="carrito__title carrito__title--plain">{item?.item_name}</h2>
+                    </ResponsiveSheetTitle>
+                    <ResponsiveSheetClose asChild>
+                        <button type="button" className="icon-button carrito__close" aria-label="Cerrar las opciones">
+                            <PiXBold aria-hidden />
+                        </button>
+                    </ResponsiveSheetClose>
+                </header>
+            )}
 
-                        <Drawer.Body className={`carrito__body opts__body${isMatcha ? " mx-body" : ""}`}>
-                            {item && <ProductOptionsForm item={item} modifiers={modifiers} onClose={onClose} isMatcha={isMatcha} />}
-                        </Drawer.Body>
-                    </Drawer.Content>
-                </Drawer.Positioner>
-            </Portal>
-        </Drawer.Root>
+            <ResponsiveSheetBody className={`carrito__body opts__body${isMatcha ? " mx-body" : ""}`}>
+                {item && <ProductOptionsForm item={item} modifiers={modifiers} onClose={onClose} isMatcha={isMatcha} />}
+            </ResponsiveSheetBody>
+        </ResponsiveSheet>
     );
 };

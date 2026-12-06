@@ -24,10 +24,7 @@
   color: var(--mx-ink-soft);
 }
 
-/* Chakra ancla su botón de cerrar arriba a la derecha; aquí va en la barra, en su sitio */
 .opts--matcha .mx-bar .mx-bar__back {
-  position: static;
-  inset: auto;
   min-height: 44px;
   padding: 0;
   border: 0;

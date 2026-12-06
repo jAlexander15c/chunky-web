@@ -1,3 +1,62 @@
+@import "tailwindcss" source("./");
+@import "tw-animate-css";
+
+@theme inline {
+  --font-sans: 'Montserrat', system-ui, sans-serif;
+  --font-heading: 'Montserrat', system-ui, sans-serif;
+  --font-script: 'Guadalimar', cursive;
+  --color-mora: var(--mora);
+  --color-ink: var(--ink);
+  --color-sky: var(--sky);
+  --color-lima: var(--lima);
+  --color-orquidea: var(--orquidea);
+  --color-mantequilla: var(--mantequilla);
+  --color-crema: var(--crema);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Conserva la herencia tipográfica de las vistas al sustituir el reset de Chakra. */
+@layer base {
+  * {
+    font: inherit;
+    overflow-wrap: break-word;
+  }
+
+  html {
+    touch-action: manipulation;
+  }
+
+  body {
+    position: relative;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: #9ca3af;
+  }
+}
+
 :root {
   /* Paleta de marca */
   --mora: #3a4b8e;
@@ -7,6 +66,27 @@
   --orquidea: #e1a8e5;
   --mantequilla: #f8e3af;
   --crema: #fcfae9;
+
+  /* Tokens de shadcn; la marca se mantiene en modo claro. */
+  --background: var(--crema);
+  --foreground: var(--ink);
+  --card: #fffef6;
+  --card-foreground: var(--ink);
+  --popover: #fffef6;
+  --popover-foreground: var(--ink);
+  --primary: var(--mora);
+  --primary-foreground: var(--crema);
+  --secondary: var(--sky);
+  --secondary-foreground: var(--ink);
+  --muted: var(--sky);
+  --muted-foreground: #4d5790;
+  --accent: var(--orquidea);
+  --accent-foreground: var(--ink);
+  --destructive: #a3263d;
+  --border: var(--sky);
+  --input: var(--sky);
+  --ring: var(--orquidea);
+  --radius: 1.25rem;
 
   /* Roles */
   --surface: var(--crema);

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Drawer, Portal, useBreakpointValue } from "@chakra-ui/react";
+import { ResponsiveSheet, ResponsiveSheetBody, ResponsiveSheetClose, ResponsiveSheetTitle } from "./responsive-sheet";
 import { PiCaretUpBold, PiCheckBold, PiMinusBold, PiPlusBold, PiXBold } from "react-icons/pi";
 
 import { AnimatedPrice } from "./animated-price";
@@ -272,49 +272,25 @@ const PastaBuilderForm = ({ pasta, beveragesCategoryId, onDone }: IPastaBuilderF
 export const PastaBuilder = () => {
     const { isOpen, close } = usePastaBuilder();
     const { settings } = useSettings();
-    const isSheet = useBreakpointValue({ base: true, md: false }) ?? true;
     const pasta = settings.pasta;
 
     return (
-        <Drawer.Root
-            open={isOpen && Boolean(pasta)}
-            onOpenChange={(event) => { if (!event.open) close(); }}
-            placement={isSheet ? "bottom" : "end"}
-            size={isSheet ? "full" : "sm"}
-            lazyMount
-            unmountOnExit
-        >
-            <Portal>
-                <Drawer.Backdrop bg="rgba(38, 48, 92, 0.45)" />
-                <Drawer.Positioner>
-                    <Drawer.Content
-                        className="carrito pasta"
-                        bg="#fffef6"
-                        color="#26305c"
-                        boxShadow="none"
-                        roundedTop={isSheet ? "24px" : "0"}
-                        maxW={isSheet ? "100vw" : "470px"}
-                        h={isSheet ? "auto" : "100dvh"}
-                        maxH={isSheet ? "88dvh" : "100dvh"}
-                    >
-                        <header className="carrito__head">
-                            <span className="carrito__grip" aria-hidden />
-                            <Drawer.Title asChild>
-                                <h2 className="carrito__title">Arma tu pasta</h2>
-                            </Drawer.Title>
-                            <Drawer.CloseTrigger asChild>
-                                <button type="button" className="icon-button carrito__close" aria-label="Cerrar el armador">
-                                    <PiXBold aria-hidden />
-                                </button>
-                            </Drawer.CloseTrigger>
-                        </header>
+        <ResponsiveSheet open={isOpen && Boolean(pasta)} onOpenChange={(open) => { if (!open) close(); }} className="carrito pasta">
+            <header className="carrito__head">
+                <span className="carrito__grip" aria-hidden />
+                <ResponsiveSheetTitle asChild>
+                    <h2 className="carrito__title">Arma tu pasta</h2>
+                </ResponsiveSheetTitle>
+                <ResponsiveSheetClose asChild>
+                    <button type="button" className="icon-button carrito__close" aria-label="Cerrar el armador">
+                        <PiXBold aria-hidden />
+                    </button>
+                </ResponsiveSheetClose>
+            </header>
 
-                        <Drawer.Body className="carrito__body opts__body">
-                            {pasta && <PastaBuilderForm pasta={pasta} beveragesCategoryId={settings.beveragesCategoryId} onDone={close} />}
-                        </Drawer.Body>
-                    </Drawer.Content>
-                </Drawer.Positioner>
-            </Portal>
-        </Drawer.Root>
+            <ResponsiveSheetBody className="carrito__body opts__body">
+                {pasta && <PastaBuilderForm pasta={pasta} beveragesCategoryId={settings.beveragesCategoryId} onDone={close} />}
+            </ResponsiveSheetBody>
+        </ResponsiveSheet>
     );
 };

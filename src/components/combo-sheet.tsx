@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Drawer, Portal, useBreakpointValue } from "@chakra-ui/react";
+import { ResponsiveSheet, ResponsiveSheetBody, ResponsiveSheetClose, ResponsiveSheetTitle } from "./responsive-sheet";
 import { PiCheckBold, PiXBold } from "react-icons/pi";
 
 import "./combo-sheet.css";
@@ -165,48 +165,24 @@ const ComboForm = ({ combo, onClose }: { combo: IPublicCombo; onClose: () => voi
 
 /** Hoja para armar un combo: un producto por hueco, con sus opciones; el precio sigue lo que se elige. */
 export const ComboSheet = ({ combo, onClose }: { combo: IPublicCombo | null; onClose: () => void }) => {
-    const isSheet = useBreakpointValue({ base: true, md: false }) ?? true;
 
     return (
-        <Drawer.Root
-            open={Boolean(combo)}
-            onOpenChange={(event) => { if (!event.open) onClose(); }}
-            placement={isSheet ? "bottom" : "end"}
-            size={isSheet ? "full" : "sm"}
-            lazyMount
-            unmountOnExit
-        >
-            <Portal>
-                <Drawer.Backdrop bg="rgba(38, 48, 92, 0.45)" />
-                <Drawer.Positioner>
-                    <Drawer.Content
-                        className="carrito opts combo-sheet"
-                        bg="#fffef6"
-                        color="#26305c"
-                        boxShadow="none"
-                        roundedTop={isSheet ? "24px" : "0"}
-                        maxW={isSheet ? "100vw" : "470px"}
-                        h={isSheet ? "auto" : "100dvh"}
-                        maxH={isSheet ? "88dvh" : "100dvh"}
-                    >
-                        <header className="carrito__head">
-                            <span className="carrito__grip" aria-hidden />
-                            <Drawer.Title asChild>
-                                <h2 className="carrito__title carrito__title--plain">{combo?.name}</h2>
-                            </Drawer.Title>
-                            <Drawer.CloseTrigger asChild>
-                                <button type="button" className="icon-button carrito__close" aria-label="Cerrar el combo">
-                                    <PiXBold aria-hidden />
-                                </button>
-                            </Drawer.CloseTrigger>
-                        </header>
+        <ResponsiveSheet open={Boolean(combo)} onOpenChange={(open) => { if (!open) onClose(); }} className="carrito opts combo-sheet">
+            <header className="carrito__head">
+                <span className="carrito__grip" aria-hidden />
+                <ResponsiveSheetTitle asChild>
+                    <h2 className="carrito__title carrito__title--plain">{combo?.name}</h2>
+                </ResponsiveSheetTitle>
+                <ResponsiveSheetClose asChild>
+                    <button type="button" className="icon-button carrito__close" aria-label="Cerrar el combo">
+                        <PiXBold aria-hidden />
+                    </button>
+                </ResponsiveSheetClose>
+            </header>
 
-                        <Drawer.Body className="carrito__body opts__body">
-                            {combo && <ComboForm key={combo.id} combo={combo} onClose={onClose} />}
-                        </Drawer.Body>
-                    </Drawer.Content>
-                </Drawer.Positioner>
-            </Portal>
-        </Drawer.Root>
+            <ResponsiveSheetBody className="carrito__body opts__body">
+                {combo && <ComboForm key={combo.id} combo={combo} onClose={onClose} />}
+            </ResponsiveSheetBody>
+        </ResponsiveSheet>
     );
 };
