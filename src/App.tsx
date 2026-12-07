@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef } from "react";
 import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router";
+import { MotionConfig } from "motion/react";
 
 import { Cart, CartButton, CartProvider, PastaBuilder, PastaBuilderProvider, SiteFooter, SiteHeader, UpdateBanner, useCart, usePastaBuilder } from "@/components";
 // Cada vista por su archivo y no desde "@/views": importar el indice metería todo en el paquete principal
@@ -112,6 +113,8 @@ const App = () => {
   if (isMaintenanceMode) return <Mantenimiento />;
 
   return (
+    // reducedMotion="user": con "reducir movimiento" en el teléfono, motion solo cambia opacidad
+    <MotionConfig reducedMotion="user">
     <BrowserRouter>
       <Routes>
         {/* La cocina ahora es una seccion de /gestion (rol caja, PIN de cada colaborador) */}
@@ -140,6 +143,7 @@ const App = () => {
         </Route>
       </Routes>
     </BrowserRouter>
+    </MotionConfig>
   );
 };
 
