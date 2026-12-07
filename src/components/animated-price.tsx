@@ -7,12 +7,14 @@ interface IAnimatedPriceProps {
     className?: string;
     /** Dentro de un botón no se anuncia: el botón ya dice el monto y un aviso ahí se repite. */
     live?: boolean;
+    /** Caja muestra los montos con formatCash; la web, con formatPrice. */
+    format?: (value: number) => string;
 }
 
 /** El total cambia por pasos de linea, como una caja registradora. */
-export const AnimatedPrice = ({ value, className, live = true }: IAnimatedPriceProps) => {
+export const AnimatedPrice = ({ value, className, live = true, format = formatPrice }: IAnimatedPriceProps) => {
     const reduceMotion = useReducedMotion();
-    const label = formatPrice(value);
+    const label = format(value);
 
     return (
         <span className={`animated-price ${className ?? ""}`} aria-live={live ? "polite" : undefined}>

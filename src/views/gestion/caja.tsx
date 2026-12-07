@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { FullSheet, OpsSkeleton, SheetSelect } from "@/components";
+import { AnimatedPrice, FullSheet, OpsSkeleton, SheetSelect } from "@/components";
 import {
     HttpError,
     addTicketCombo,
@@ -606,7 +606,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                             <small>
                                 {productsCount} {productsCount === 1 ? "producto" : "productos"} · ver ticket
                             </small>
-                            <b>{formatCash(hasPartials ? missing : ticket.total)}</b>
+                            <b><AnimatedPrice value={hasPartials ? missing : ticket.total} format={formatCash} live={false} /></b>
                         </span>
                     </button>
                     <button
@@ -628,7 +628,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                         <>
                             <div className="fsheet__foot-sum">
                                 <small>{hasPartials ? "Falta" : "Total"}</small>
-                                <b>{formatCash(hasPartials ? missing : ticket.total)}</b>
+                                <b><AnimatedPrice value={hasPartials ? missing : ticket.total} format={formatCash} live={false} /></b>
                             </div>
                             {renderPayButton(() => close(() => setIsPaying(true)))}
                         </>
