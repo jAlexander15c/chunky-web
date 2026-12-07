@@ -1665,3 +1665,12 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     background: #fffdf4;
     border-top: 1px solid rgb(58 75 142 / 0.14);
 }
+
+/* Cambio de sección: fundido corto (MOTION.ops). Solo opacidad: Caja tiene barras fijas adentro */
+@media (prefers-reduced-motion: no-preference) {
+    .ges-body { animation: ges-enter 160ms var(--ease-out); }
+}
+
+@keyframes ges-enter {
+    from { opacity: 0; }
+}

@@ -422,7 +422,8 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                 </header>
                 {alertHint ? <p className="ges-top__hint" role="status">{alertHint}</p> : null}
 
-                <main className="ges-body">
+                {/* key: al cambiar de sección entra con un fundido corto en lugar del corte seco */}
+                <main className="ges-body" key={current.id}>
                     {current.id === "caja" ? (
                         <GestionCaja
                             token={token}

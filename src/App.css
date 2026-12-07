@@ -9,6 +9,24 @@ main {
   flex: 1 0 auto;
 }
 
+/* Envuelve cada página del sitio: ocupa el lugar de main para que el pie siga abajo.
+   Solo opacidad: un transform aquí movería los elementos fijos de la página mientras entra. */
+.page-enter {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter {
+    animation: page-enter 260ms var(--ease-out);
+  }
+}
+
+@keyframes page-enter {
+  from { opacity: 0; }
+}
+
 .script {
   font-family: 'Guadalimar', cursive;
   font-weight: 400;

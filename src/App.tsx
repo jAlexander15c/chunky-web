@@ -91,14 +91,18 @@ const OperationalLayout = () => {
 const SiteLayout = () => {
   useScrollOnNavigate();
   usePageTracking();
+  const { pathname } = useLocation();
 
   return (
     <CartProvider>
       <PastaBuilderProvider>
         <SiteHeader />
-        <Suspense fallback={<main className="section" aria-busy="true" />}>
-          <Outlet />
-        </Suspense>
+        {/* key: cada página nueva entra con un fundido (solo opacidad, ver .page-enter en App.css) */}
+        <div key={pathname} className="page-enter">
+          <Suspense fallback={<main className="section" aria-busy="true" />}>
+            <Outlet />
+          </Suspense>
+        </div>
         <SiteFooter />
         <PastaBuilder />
         <Cart />
