@@ -2285,6 +2285,15 @@ span.adm-optchip { display: inline-flex; align-items: center; cursor: default; }
     .adm-wrap { animation: adm-enter 200ms var(--ease-out); }
 }
 
+/* Cambio de subpestaña (?t=): solo opacidad, como el cambio de sección en /gestion */
+@media (prefers-reduced-motion: no-preference) {
+    .adm-tab-enter { animation: adm-tab-enter 160ms var(--ease-out); }
+}
+
+@keyframes adm-tab-enter {
+    from { opacity: 0; }
+}
+
 @keyframes adm-enter {
     from { opacity: 0.4; transform: translateY(6px); }
     to { opacity: 1; transform: none; }

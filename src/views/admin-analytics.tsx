@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
+import { useFadeOnChange } from "@/hooks/useFadeOnChange";
 import { useSearchParams } from "react-router";
 
 import { SheetSelect } from "@/components";
@@ -537,6 +538,8 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
 
     const heatmap = useMemo(() => buildHeatmap(data?.heatmap ?? []), [data]);
     const yearView = useMemo(() => (data ? getYearOverYearView(data) : null), [data]);
+    // Fundido al cambiar filtros o rango; el refresco del tablero con los mismos filtros no anima
+    const bodyRef = useFadeOnChange<HTMLDivElement>(data, searchParams.toString());
     const modifiers = data?.modifiers ?? [];
 
     const exportCsv = () => {
@@ -576,7 +579,7 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
             {!data ? (
                 isLoading ? <div className="adm-skeleton adm-skeleton--tiles" aria-label="Cargando la analítica de ventas" /> : null
             ) : (
-                <div className={isLoading ? "an-body adm-fin is-stale" : "an-body adm-fin"}>
+                <div ref={bodyRef} className={isLoading ? "an-body adm-fin is-stale" : "an-body adm-fin"}>
                     <p className="adm-period__range an-source">
                         {data.compare.available
                             ? `Comparando con ${formatCompareRange(data.compare)}, alineado por día de la semana. `

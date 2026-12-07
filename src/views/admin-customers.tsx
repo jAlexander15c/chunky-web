@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { useFadeOnChange } from "@/hooks/useFadeOnChange";
 
 import { StatTile } from "./admin/stat-tile";
 import { AdminPagination } from "./admin-pagination";
@@ -567,6 +568,8 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
             .filter((one) => segment === "all" || one.segments[segment])
             .filter((one) => !key || getSearchKey(one.name).includes(key) || (digits.length >= 3 && (one.phone ?? "").includes(digits)));
     }, [report, segment, query]);
+    // Fundido al ver otro período o segmento; escribir en el buscador no anima
+    const tableRef = useFadeOnChange<HTMLDivElement>(filtered, `${period}|${segment}`);
 
     const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
     const currentPage = Math.min(page, pageCount);
@@ -665,7 +668,7 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
                                 <OpsEmpty title="Nadie coincide con ese filtro." />
                             ) : (
                                 <>
-                                    <div className="adm-scroll">
+                                    <div className="adm-scroll" ref={tableRef}>
                                         <table className="adm-table adm-table--customers ops-stack">
                                             <thead>
                                                 <tr>

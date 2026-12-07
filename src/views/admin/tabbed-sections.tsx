@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { AdminCollaborators } from "../admin-collaborators";
@@ -21,6 +22,25 @@ interface ISessionProps {
     onSessionExpired: () => void;
 }
 
+/**
+ * Contenido de una pestaña: al cambiar de pestaña entra con un fundido corto (adm-tab-enter).
+ * La primera no se anima porque la entrada de la sección (adm-enter) ya la anima.
+ */
+const TabPanel = ({ tab, children }: { tab: string; children: ReactNode }) => {
+    // Valor anterior guardado en estado (patrón de React): sin efectos ni refs leídas al dibujar
+    const [previousTab, setPreviousTab] = useState(tab);
+    const [hasSwitched, setHasSwitched] = useState(false);
+    if (tab !== previousTab) {
+        setPreviousTab(tab);
+        setHasSwitched(true);
+    }
+    return (
+        <div key={tab} className={hasSwitched ? "adm-tab-enter" : undefined}>
+            {children}
+        </div>
+    );
+};
+
 /* ============ Ventas | Cierres ============ */
 
 interface ISalesSectionProps extends ISessionProps {
@@ -35,11 +55,13 @@ export const SalesSection = ({ token, onSessionExpired, refreshKey, from, to }: 
     return (
         <>
             <SectionTabs label="Qué mirar de las ventas" tabs={SALES_TABS} value={tab} onChange={changeTab} />
-            {tab === "ventas" ? (
-                <AdminFinance token={token} onSessionExpired={onSessionExpired} refreshKey={refreshKey} from={from} to={to} />
-            ) : (
-                <AdminShifts token={token} onSessionExpired={onSessionExpired} />
-            )}
+            <TabPanel tab={tab}>
+                {tab === "ventas" ? (
+                    <AdminFinance token={token} onSessionExpired={onSessionExpired} refreshKey={refreshKey} from={from} to={to} />
+                ) : (
+                    <AdminShifts token={token} onSessionExpired={onSessionExpired} />
+                )}
+            </TabPanel>
         </>
     );
 };
@@ -60,9 +82,11 @@ export const MenuSection = ({ token, onSessionExpired }: ISessionProps) => {
     return (
         <>
             <SectionTabs label="Qué parte del menú" tabs={MENU_TABS} value={tab} onChange={changeTab} />
-            {tab === "productos" ? <AdminMenu token={token} onSessionExpired={onSessionExpired} /> : null}
-            {tab === "promos" ? <AdminPromos token={token} onSessionExpired={onSessionExpired} /> : null}
-            {tab === "combos" ? <AdminCombos token={token} onSessionExpired={onSessionExpired} /> : null}
+            <TabPanel tab={tab}>
+                {tab === "productos" ? <AdminMenu token={token} onSessionExpired={onSessionExpired} /> : null}
+                {tab === "promos" ? <AdminPromos token={token} onSessionExpired={onSessionExpired} /> : null}
+                {tab === "combos" ? <AdminCombos token={token} onSessionExpired={onSessionExpired} /> : null}
+            </TabPanel>
         </>
     );
 };
@@ -100,7 +124,7 @@ export const SettingsSection = ({ token, onSessionExpired }: ISessionProps) => {
     return (
         <>
             <SectionTabs label="Qué ajustar" tabs={SETTINGS_TABS} value={tab} onChange={changeTab} />
-            {views[tab]()}
+            <TabPanel tab={tab}>{views[tab]()}</TabPanel>
         </>
     );
 };

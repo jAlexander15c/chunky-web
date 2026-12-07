@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import { useFadeOnChange } from "@/hooks/useFadeOnChange";
 
 import {
     HttpError,
@@ -194,6 +195,8 @@ export const AdminIncidents = ({
     const openCount = list?.openCount ?? 0;
     const maxAttempts = list?.maxReceiptAttempts ?? 6;
     const isOpenTab = status === "open";
+    // Fundido al pasar de Abiertas a Resueltas; el refresco de cada minuto no anima
+    const tableRef = useFadeOnChange<HTMLDivElement>(list, status);
 
     return (
         <section className="adm-band" id="descuadres">
@@ -235,7 +238,7 @@ export const AdminIncidents = ({
                             : "Todavía no se ha resuelto ningún descuadre."}
                     </p>
                 ) : (
-                    <div className="adm-scroll">
+                    <div className="adm-scroll" ref={tableRef}>
                         <table className="adm-table adm-table--incidents ops-stack">
                             <thead>
                                 <tr>
