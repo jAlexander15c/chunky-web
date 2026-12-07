@@ -42,12 +42,16 @@ export const getFadeRise = (surface: MotionSurface): Variants => {
     };
 };
 
-/** Fila de una lista viva: entra, se va colapsando su altura y se reacomoda con resorte. */
+/**
+ * Fila de una lista viva: entra subiendo y sale achicándose un poco.
+ * La lista usa AnimatePresence mode="popLayout": la que sale deja su lugar al instante y
+ * las demás se reacomodan con el resorte (sin animar la altura, que es lo caro).
+ */
 export const getListItem = (surface: MotionSurface): Variants => {
     const preset = MOTION[surface];
     return {
-        hidden: { opacity: 0, y: preset.rise, height: "auto" },
-        shown: { opacity: 1, y: 0, transition: { duration: preset.enter, ease: preset.ease } },
-        gone: { opacity: 0, height: 0, transition: { duration: preset.exit, ease: EASE_OUT } },
+        hidden: { opacity: 0, y: preset.rise },
+        shown: { opacity: 1, y: 0, scale: 1, transition: { duration: preset.enter, ease: preset.ease } },
+        gone: { opacity: 0, scale: 0.96, transition: { duration: preset.exit, ease: EASE_OUT } },
     };
 };

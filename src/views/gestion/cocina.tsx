@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 
 import { fetchRecipeView } from "@/helpers/inventory";
 import type { IRecipeView } from "@/helpers/inventory";
@@ -7,7 +7,7 @@ import type { IRecipeView } from "@/helpers/inventory";
 import { HttpError, KITCHEN_LATE_MINUTES, getFadeRise, cancelDeliveryOrder, formatModifierPhrases, formatPastaOptions, formatPhone, formatPrice, getMinutesSince, isUnpaidOrder } from "@/helpers";
 import type { IKitchenOrder, KitchenStep } from "@/helpers";
 import type { IKitchenFeed } from "@/hooks/useKitchenFeed";
-import { OpsEmpty, OpsSkeleton } from "@/components";
+import { LiveItem, OpsEmpty, OpsSkeleton } from "@/components";
 
 import "./cocina.css";
 
@@ -262,9 +262,15 @@ const KitchenColumn = ({ title, orders, empty, isNew, now, onStep, onOpenDeliver
     <section className={`kitchen-col ${isNew ? "kitchen-col--new" : ""}`} aria-label={title}>
         <h2 className="kitchen-col__head">{title} <span className="kitchen-count">{orders.length}</span></h2>
         <div className="kitchen-col__list">
-            {orders.length === 0
-                ? <OpsEmpty title={empty} />
-                : orders.map((order) => <KitchenTicket key={order.id} order={order} now={now} onStep={onStep} onOpenDelivery={onOpenDelivery} onOpenRecipe={onOpenRecipe} onReject={onReject} />)}
+            {orders.length === 0 ? <OpsEmpty title={empty} /> : null}
+            {/* El pedido que avanza sale de esta columna y entra en la siguiente; los demás se reacomodan */}
+            <AnimatePresence initial={false} mode="popLayout">
+                {orders.map((order) => (
+                    <LiveItem key={order.id} surface="ops">
+                        <KitchenTicket order={order} now={now} onStep={onStep} onOpenDelivery={onOpenDelivery} onOpenRecipe={onOpenRecipe} onReject={onReject} />
+                    </LiveItem>
+                ))}
+            </AnimatePresence>
         </div>
     </section>
 );

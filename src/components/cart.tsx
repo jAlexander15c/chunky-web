@@ -2,6 +2,7 @@ import "./promos.css";
 import "./combo-sheet.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence } from "motion/react";
 import { ResponsiveSheet, ResponsiveSheetBody, ResponsiveSheetClose, ResponsiveSheetTitle } from "./responsive-sheet";
 import { Link } from "react-router";
 import { PiArrowLeftBold, PiXBold } from "react-icons/pi";
@@ -11,6 +12,7 @@ import type { CartStep } from "./cart-checkout";
 import { ComboPhoto } from "./combo-photo";
 import { useCart } from "./use-cart";
 import { usePastaBuilder } from "./use-pasta-builder";
+import { LiveItem } from "./live-item";
 import { Mascot } from "./mascot";
 import { QuantityStepper } from "./quantity-stepper";
 import { Stamp } from "./stamp";
@@ -124,12 +126,14 @@ export const Cart = () => {
                     </div>
                 ) : (
                     <ul className="carrito__lines" hidden={step !== 1}>
+                        {/* Lo que se agrega entra arriba y lo que se quita se va; las demás se reacomodan */}
+                        <AnimatePresence initial={false} mode="popLayout">
                         {[...lines].reverse().map((line, index) => {
                             const liveCombo = line.combo ? combos.find((combo) => combo.id === line.combo!.comboId) : undefined;
                             // Sin la primera consulta no se sabe: no se marca como "ya no está" lo que aún no cargó
                             const isComboGone = Boolean(line.combo) && areCombosReady && !liveCombo;
                             return (
-                            <li key={line.lineKey} className="carrito__line">
+                            <LiveItem as="li" surface="web" key={line.lineKey} className="carrito__line">
                                 {line.combo ? (
                                     <ComboPhoto combo={liveCombo ?? { id: line.combo.comboId, imageVersion: null }} className="carrito__thumb" />
                                 ) : (
@@ -173,9 +177,10 @@ export const Cart = () => {
                                     )}
                                 </div>
                                 <span className="carrito__price">{prices[line.lineKey]?.discount > 0 && <del className="promo-original">{formatPrice(prices[line.lineKey].subtotal)}</del>}{formatPrice(prices[line.lineKey]?.total ?? 0)}</span>
-                            </li>
+                            </LiveItem>
                             );
                         })}
+                        </AnimatePresence>
                     </ul>
                 )}
 

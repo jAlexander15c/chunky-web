@@ -1552,6 +1552,8 @@ main {
 }
 
 .carrito__lines {
+  /* La línea que se quita sale en absolute (popLayout) y se ubica contra esta lista */
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;

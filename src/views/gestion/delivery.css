@@ -2,7 +2,7 @@
 
 .dlv { --dlv-wa: #1f7a4d; --dlv-wa-bg: #dff3e6; }
 
-.dlv-list { display: grid; gap: 0.5rem; }
+.dlv-list { position: relative; display: grid; gap: 0.5rem; }
 
 .dlv-row {
     font: inherit;

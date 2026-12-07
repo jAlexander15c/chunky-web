@@ -93,6 +93,8 @@
 }
 
 .kitchen-col__list {
+  /* El ticket que sale va en absolute (popLayout) y se ubica contra la columna */
+  position: relative;
   display: grid;
   gap: 12px;
 }

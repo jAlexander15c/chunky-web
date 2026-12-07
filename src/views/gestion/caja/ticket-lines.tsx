@@ -1,3 +1,6 @@
+import { AnimatePresence } from "motion/react";
+
+import { LiveItem } from "@/components";
 import { formatCash, formatModifierOptions, formatQuantity } from "@/helpers";
 import type { ITicketLine } from "@/helpers";
 import { TicketLinePricing } from "../ticket-pricing";
@@ -25,11 +28,13 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, on
                     {pending.length > 0 ? (
                         <>
                             <p className="ges-grp is-pend">Por enviar a cocina</p>
+                            {/* Lo que se toca entra a la cuenta; al enviar a cocina pasa al grupo de abajo */}
+                            <AnimatePresence initial={false} mode="popLayout">
                             {getTicketRows(pending).map((row) => {
                                 if ("lines" in row) {
                                     return (
+                                        <LiveItem key={row.combo.groupKey} surface="ops">
                                         <ComboTicketRow
-                                            key={row.combo.groupKey}
                                             combo={row.combo}
                                             lines={row.lines}
                                             isSent={false}
@@ -38,11 +43,12 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, on
                                             onMove={() => onMove({ ...row.lines[0], name: `Combo ${row.combo.comboName}` })}
                                             onNote={onNote}
                                         />
+                                        </LiveItem>
                                     );
                                 }
                                 const { line } = row;
                                 return (
-                                <div className="ges-tl" key={line.id}>
+                                <LiveItem surface="ops" className="ges-tl" key={line.id}>
                                     <TicketLinePricing line={line} />
                                     <small>
                                         <button
@@ -79,20 +85,22 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, on
                                         </span>
                                     </small>
                                     {line.note ? <p className="ges-tl__note">{line.note}</p> : null}
-                                </div>
+                                </LiveItem>
                                 );
                             })}
+                            </AnimatePresence>
                         </>
                     ) : null}
 
                     {sent.length > 0 ? (
                         <>
                             <p className="ges-grp">{isDelivered ? "Entregado · pendiente de pago" : "Ya está en cocina"}</p>
+                            <AnimatePresence initial={false} mode="popLayout">
                             {getTicketRows(sent).map((row) => {
                                 if ("lines" in row) {
                                     return (
+                                        <LiveItem key={row.combo.groupKey} surface="ops">
                                         <ComboTicketRow
-                                            key={row.combo.groupKey}
                                             combo={row.combo}
                                             lines={row.lines}
                                             isSent
@@ -101,11 +109,12 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, on
                                             onMove={() => onMove({ ...row.lines[0], name: `Combo ${row.combo.comboName}` })}
                                             onNote={onNote}
                                         />
+                                        </LiveItem>
                                     );
                                 }
                                 const { line } = row;
                                 return (
-                                <div className="ges-tl is-sent" key={line.id}>
+                                <LiveItem surface="ops" className="ges-tl is-sent" key={line.id}>
                                     <TicketLinePricing line={line} />
                                     <small>
                                         <em>{formatQuantity(line.quantity)}</em> × {formatCash(line.unitPrice)}
@@ -117,9 +126,10 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, on
                                         ) : null}
                                     </small>
                                     {line.note ? <p className="ges-tl__note">{line.note}</p> : null}
-                                </div>
+                                </LiveItem>
                                 );
                             })}
+                            </AnimatePresence>
                         </>
                     ) : null}
                 </>

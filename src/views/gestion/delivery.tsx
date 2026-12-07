@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
+import { AnimatePresence } from "motion/react";
 
 import { formatCash, getChangeToCarry, getDeliveryStage, getMinutesSince, isUnpaidOrder } from "@/helpers";
 import type { CollaboratorRole, DeliveryStage, IDeliveryOrder } from "@/helpers";
 import type { ICourierTracking } from "@/hooks/useCourierTracking";
 import type { IDeliveryFeed } from "@/hooks/useDeliveryFeed";
-import { OpsEmpty, OpsSkeleton } from "@/components";
+import { LiveItem, OpsEmpty, OpsSkeleton } from "@/components";
 import { PaymentPill } from "./delivery/payment-pill";
 import { formatClock } from "./delivery/helpers";
 
@@ -108,9 +109,13 @@ export const GestionDelivery = ({ meId, roles, feed, tracking, onOpenOrder, stag
                                 <OpsEmpty title={empty} />
                             ) : (
                                 <div className="dlv-list">
-                                    {orders.map((order) => (
-                                        <DeliveryRow key={order.id} order={order} now={now} meId={meId} onOpen={() => onOpenOrder(order.id)} />
-                                    ))}
+                                    <AnimatePresence initial={false} mode="popLayout">
+                                        {orders.map((order) => (
+                                            <LiveItem key={order.id} surface="ops">
+                                                <DeliveryRow order={order} now={now} meId={meId} onOpen={() => onOpenOrder(order.id)} />
+                                            </LiveItem>
+                                        ))}
+                                    </AnimatePresence>
                                 </div>
                             )}
                         </section>
