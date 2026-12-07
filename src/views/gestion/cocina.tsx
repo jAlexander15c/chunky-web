@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 
 import { fetchRecipeView } from "@/helpers/inventory";
 import type { IRecipeView } from "@/helpers/inventory";
 
-import { HttpError, KITCHEN_LATE_MINUTES, cancelDeliveryOrder, formatModifierPhrases, formatPastaOptions, formatPhone, formatPrice, getMinutesSince, isUnpaidOrder } from "@/helpers";
+import { HttpError, KITCHEN_LATE_MINUTES, getFadeRise, cancelDeliveryOrder, formatModifierPhrases, formatPastaOptions, formatPhone, formatPrice, getMinutesSince, isUnpaidOrder } from "@/helpers";
 import type { IKitchenOrder, KitchenStep } from "@/helpers";
 import type { IKitchenFeed } from "@/hooks/useKitchenFeed";
 import { OpsEmpty, OpsSkeleton } from "@/components";
@@ -368,13 +369,16 @@ export const GestionCocina = ({ feed, token, onSessionExpired, onOpenDelivery, p
     );
 };
 
+/** Entra subiendo y se va hacia abajo; el padre lo envuelve en AnimatePresence. */
+const toastMotion = getFadeRise("ops");
+
 /** Aviso de pedido nuevo: sale en cualquier seccion de gestion. */
 export const KitchenToast = ({ order }: { order: IKitchenOrder }) => (
-    <div className="kitchen-toast" role="status">
+    <motion.div className="kitchen-toast" role="status" variants={toastMotion} initial="hidden" animate="shown" exit="gone">
         <span className="kitchen-toast__bell" aria-hidden>♪</span>
         <span>
             <b>Nuevo pedido{order.delivery ? " · Delivery" : ""} · {order.customerName}</b>
             <small>{order.lines.map(formatKitchenLine).join(", ")}</small>
         </span>
-    </div>
+    </motion.div>
 );

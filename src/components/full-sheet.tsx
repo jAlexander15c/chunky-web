@@ -15,7 +15,19 @@ let pendingAfterClose: (() => void) | undefined;
  */
 const sheetStack: symbol[] = [];
 
+/** Lo que dura la salida (fsheet-out en full-sheet.css); si el navegador no avisa el fin, se cierra igual. */
+const EXIT_FALLBACK_MS = 260;
+
+/** Con "reducir movimiento" no hay animación de salida que esperar. */
+const isMotionReduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** Profundidad de la entrada actual del historial: 0 sin hoja. */
+/** Saca la hoja de la pila; se llama al empezar a cerrar y al desmontar, y la segunda vez no hace nada. */
+const removeFromStack = (id: symbol) => {
+    const index = sheetStack.indexOf(id);
+    if (index !== -1) sheetStack.splice(index, 1);
+};
+
 const getSheetDepth = () => Number((window.history.state as Record<string, unknown> | null)?.[SHEET_HISTORY_KEY] ?? 0);
 
 // La página de atrás se bloquea con la primera hoja y se suelta con la última, no con cada una
@@ -56,9 +68,41 @@ export const FullSheet = ({ title, onClose, children, footer }: IFullSheetProps)
     }, [onClose]);
 
     const depth = useRef(0);
+    const sheetId = useRef<symbol | undefined>(undefined);
+
+    // Al cerrar, la hoja se queda montada mientras sale; el padre se entera (onClose) al terminar
+    const [isClosing, setIsClosing] = useState(false);
+    const isClosingRef = useRef(false);
+    const exitTimer = useRef<number | undefined>(undefined);
+
+    const finishClose = useCallback(() => {
+        window.clearTimeout(exitTimer.current);
+        onCloseRef.current();
+    }, []);
+
+    /** Lo elegido (`after`) corre enseguida: la pantalla de atrás cambia mientras la hoja se desvanece. */
+    const startClose = useCallback(
+        (after?: () => void) => {
+            if (isClosingRef.current) return;
+            isClosingRef.current = true;
+            // Ya no cuenta como abierta: si lo elegido abre otra hoja, esa toma bien su profundidad
+            if (sheetId.current) removeFromStack(sheetId.current);
+            after?.();
+            if (isMotionReduced()) {
+                finishClose();
+                return;
+            }
+            setIsClosing(true);
+            exitTimer.current = window.setTimeout(finishClose, EXIT_FALLBACK_MS);
+        },
+        [finishClose]
+    );
+
+    useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
     useEffect(() => {
         const id = Symbol(title);
+        sheetId.current = id;
         sheetStack.push(id);
         depth.current = sheetStack.length;
         // En modo estricto el efecto corre dos veces: una sola entrada en el historial por hoja
@@ -67,17 +111,16 @@ export const FullSheet = ({ title, onClose, children, footer }: IFullSheetProps)
         const onPop = () => {
             // Atrás sacó la entrada de una hoja de más arriba: esta sigue abierta
             if (getSheetDepth() >= depth.current) return;
-            onCloseRef.current();
             const after = pendingAfterClose;
             pendingAfterClose = undefined;
-            after?.();
+            startClose(after);
         };
         window.addEventListener("popstate", onPop);
         lockPageScroll();
         closeButton.current?.focus();
         return () => {
             window.removeEventListener("popstate", onPop);
-            sheetStack.splice(sheetStack.indexOf(id), 1);
+            removeFromStack(id);
             unlockPageScroll();
         };
         // Solo al abrir: el título puede cambiar mientras se escribe
@@ -86,26 +129,30 @@ export const FullSheet = ({ title, onClose, children, footer }: IFullSheetProps)
 
     const close = useCallback(
         (after?: () => void) => {
+            if (isClosingRef.current) return;
             if (getSheetDepth() === depth.current) {
                 // Primero se saca la entrada de esta hoja; lo elegido va después
                 pendingAfterClose = after;
                 window.history.back();
                 return;
             }
-            onClose();
-            after?.();
+            startClose(after);
         },
-        [onClose]
+        [startClose]
     );
 
     return (
         <div
-            className="fsheet"
+            className={`fsheet${isClosing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-label={title}
             onKeyDown={(event) => {
                 if (event.key === "Escape") close();
+            }}
+            onAnimationEnd={(event) => {
+                // Las animaciones de adentro (esqueletos, precios) también avisan: solo cuenta la salida de la hoja
+                if (event.target === event.currentTarget && event.animationName === "fsheet-out") finishClose();
             }}
         >
             <div className="fsheet__head">

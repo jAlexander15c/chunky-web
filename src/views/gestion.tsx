@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { AnimatePresence } from "motion/react";
 
 import {
     COLLABORATOR_ROLES,
@@ -459,7 +460,10 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                 </main>
             </div>
 
-            {kitchen.toast ? <KitchenToast order={kitchen.toast} /> : null}
+            {/* popLayout: si llega otro pedido con el aviso abierto, el viejo sale mientras el nuevo entra */}
+            <AnimatePresence mode="popLayout">
+                {kitchen.toast ? <KitchenToast key={kitchen.toast.id} order={kitchen.toast} /> : null}
+            </AnimatePresence>
         </div>
     );
 };
