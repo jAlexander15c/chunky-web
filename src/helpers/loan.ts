@@ -1,0 +1,211 @@
+import { getAdminAuthHeaders } from "./admin-headers";
+import { formatMoney } from "./admin";
+import { httpGet } from "./getHttp";
+
+/* ============ Préstamo de Chunky (PayAdmin) ============
+   Copia a mano del contrato v1 de PayAdmin (chunky-api/src/modules/loan/loan.client.ts).
+   Todo en centavos de dólar. PayAdmin calcula; aquí solo se muestra y se suma lo que llega. */
+
+/** Entero en centavos de dólar. */
+export type Cents = number;
+/** AAAA-MM-DD en Panamá: un día, no un instante. */
+export type CivilDate = string;
+/** AAAA-MM. */
+export type Period = string;
+
+export interface ILoanReceipt {
+    date: CivilDate;
+    period: Period;
+    amount: Cents;
+}
+
+export interface ILoanBankPayment {
+    date: CivilDate;
+    period: Period;
+    amount: Cents;
+    principal: Cents;
+    interest: Cents;
+    feci: Cents;
+    other: Cents;
+}
+
+export interface ILoanInstallment {
+    period: Period;
+    half: 1 | 2;
+    expected: Cents;
+    received: Cents;
+    pending: Cents;
+}
+
+export interface IChunkyLoan {
+    asOf: CivilDate;
+    currency: "USD";
+    unit: "cents";
+    terms: {
+        initialPrincipal: Cents;
+        monthlyPayment: Cents;
+        /** Fracción anual en texto: "0.095" es 9.5 %. */
+        annualInterest: string;
+        annualFeci: string;
+        deadline: CivilDate;
+    };
+    balance: {
+        principal: Cents;
+        principalPaid: Cents;
+        pendingInterest: Cents;
+        pendingFeci: Cents;
+        pendingOther: Cents;
+        total: Cents;
+    };
+    reimbursementsPending: Cents;
+    lastReceipt: ILoanReceipt | null;
+    lastBankPayment: ILoanBankPayment | null;
+    /** Del más reciente al más antiguo. */
+    receipts: ILoanReceipt[];
+    bankPayments: ILoanBankPayment[];
+    installments: ILoanInstallment[];
+}
+
+/** Solo admin. Un 503 significa "Préstamo no disponible": nunca se reemplaza por ceros. */
+export const fetchAdminLoan = (token: string, signal?: AbortSignal) =>
+    httpGet<IChunkyLoan>("/admin/loan", { signal, headers: getAdminAuthHeaders(token) });
+
+/* ============ Formato ============ */
+
+const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+
+/** B/. con dos decimales a partir de centavos. */
+export const formatCents = (value: Cents) => `B/. ${formatMoney(value / 100)}`;
+
+/** "16 oct 2026". Se arma del texto para que el día no se corra con la zona horaria. */
+export const formatCivilDate = (value: CivilDate) => {
+    const [year, month, day] = value.split("-").map(Number);
+    return `${day} ${MONTHS[month - 1]} ${year}`;
+};
+
+/** "oct 2026". */
+export const formatPeriod = (value: Period) => {
+    const [year, month] = value.split("-").map(Number);
+    return `${MONTHS[month - 1]} ${year}`;
+};
+
+/** "Oct 2026 · 1.ª quincena". */
+export const formatInstallment = ({ period, half }: Pick<ILoanInstallment, "period" | "half">) => {
+    const text = formatPeriod(period);
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)} · ${half === 1 ? "1.ª" : "2.ª"} quincena`;
+};
+
+/** "9.50 %" a partir de "0.095". Se redondea solo para mostrar. */
+export const formatRate = (value: string) => `${(Number(value) * 100).toFixed(2)} %`;
+
+/** Meses completos entre dos fechas civiles (el día del mes cuenta). */
+export const getMonthsBetween = (from: CivilDate, to: CivilDate) => {
+    const [fromYear, fromMonth, fromDay] = from.split("-").map(Number);
+    const [toYear, toMonth, toDay] = to.split("-").map(Number);
+    const months = (toYear - fromYear) * 12 + (toMonth - fromMonth) - (toDay < fromDay ? 1 : 0);
+    return Math.max(0, months);
+};
+
+/** "4 años y 8 meses", "8 meses", "1 año". */
+export const formatMonths = (months: number) => {
+    const years = Math.floor(months / 12);
+    const rest = months % 12;
+    const yearsText = years > 0 ? `${years} ${years === 1 ? "año" : "años"}` : "";
+    const monthsText = rest > 0 ? `${rest} ${rest === 1 ? "mes" : "meses"}` : "";
+    return [yearsText, monthsText].filter(Boolean).join(" y ") || "menos de un mes";
+};
+
+/* ============ Sumas de lo que entrega PayAdmin ============ */
+
+export interface ILoanPaidTotals {
+    /** Lo aplicado al préstamo desde la consolidación, por concepto. */
+    amount: Cents;
+    principal: Cents;
+    interest: Cents;
+    feci: Cents;
+    other: Cents;
+    /** Cuántos abonos se sumaron. */
+    payments: number;
+}
+
+/**
+ * Total pagado al banco desde la consolidación, sumando los abonos de PayAdmin. No calcula
+ * intereses: solo junta los montos que ya vienen repartidos en cada abono.
+ */
+export const getLoanPaidTotals = (payments: ILoanBankPayment[]): ILoanPaidTotals =>
+    payments.reduce<ILoanPaidTotals>(
+        (totals, payment) => ({
+            amount: totals.amount + payment.amount,
+            principal: totals.principal + payment.principal,
+            interest: totals.interest + payment.interest,
+            feci: totals.feci + payment.feci,
+            other: totals.other + payment.other,
+            payments: totals.payments + 1,
+        }),
+        { amount: 0, principal: 0, interest: 0, feci: 0, other: 0, payments: 0 }
+    );
+
+/** Total que Chunky ha transferido desde la consolidación. */
+export const getLoanReceivedTotal = (receipts: ILoanReceipt[]) => receipts.reduce((sum, receipt) => sum + receipt.amount, 0);
+
+const clamp = (value: number) => Math.min(1, Math.max(0, value));
+
+/**
+ * Avance del préstamo con el banco: qué parte del capital inicial ya se pagó (0 a 1). El banco cobra
+ * siempre, por descuento directo al salario de quien tiene el préstamo: no depende de Chunky.
+ */
+export const getLoanPaidShare = (loan: IChunkyLoan) =>
+    loan.terms.initialPrincipal > 0 ? clamp(loan.balance.principalPaid / loan.terms.initialPrincipal) : 0;
+
+export interface IReimbursementStatus {
+    /** Lo que se le descontó a esa persona en las quincenas confirmadas: lo que Chunky le debe cubrir. */
+    expected: Cents;
+    /** Lo que Chunky ya le transfirió por esas quincenas. */
+    received: Cents;
+    /** Lo que falta transferir (el total de PayAdmin, no una resta nuestra). */
+    pending: Cents;
+    /** 0 a 1: parte cubierta. 1 si no hay quincenas confirmadas. */
+    share: number;
+    /** Quincenas confirmadas y cuántas tienen saldo. */
+    installments: number;
+    withBalance: number;
+}
+
+/**
+ * El reembolso va aparte del préstamo: Chunky le devuelve a esa persona lo que le descontaron. No
+ * cambia la deuda con el banco. Suma lo que PayAdmin entrega por quincena.
+ */
+export const getReimbursementStatus = (loan: IChunkyLoan): IReimbursementStatus => {
+    const expected = loan.installments.reduce((sum, entry) => sum + entry.expected, 0);
+    const received = loan.installments.reduce((sum, entry) => sum + entry.received, 0);
+    return {
+        expected,
+        received,
+        pending: loan.reimbursementsPending,
+        share: expected > 0 ? clamp(received / expected) : 1,
+        installments: loan.installments.length,
+        withBalance: loan.installments.filter((entry) => entry.pending > 0).length,
+    };
+};
+
+/* ============ Cocina, para el Resumen ============ */
+
+export type KitchenSummaryStep = "por-confirmar" | "nuevo" | "preparando" | "listo" | "en-camino";
+
+export interface IKitchenSummary {
+    counts: { awaiting: number; new: number; preparing: number; ready: number; out: number };
+    orders: {
+        id: string;
+        code: string | null;
+        customerName: string;
+        channel: "web" | "mesa";
+        isDelivery: boolean;
+        lines: { name: string; quantity: number }[];
+        step: KitchenSummaryStep;
+        since: string;
+    }[];
+    serverTime: string;
+}
+
+export const fetchKitchenSummary = (token: string, signal?: AbortSignal) =>
+    httpGet<IKitchenSummary>("/admin/kitchen-summary", { signal, headers: getAdminAuthHeaders(token) });

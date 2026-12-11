@@ -1,0 +1,66 @@
+/* Resumen: próximas entregas y por comprar / por preparar. Tokens de ops.css y admin.css. */
+
+.ovw-rows { list-style: none; margin: 0; padding: 0; }
+
+.ovw-row {
+    display: grid;
+    grid-template-columns: 6.2rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.3rem 0.8rem;
+    padding: 0.6rem 0.1rem;
+    border-top: 1px solid var(--adm-line);
+    font-size: 0.86rem;
+}
+
+.ovw-row:first-child { border-top: 0; }
+.ovw-row small { display: block; font-size: 0.72rem; font-weight: 500; color: var(--adm-text-2); }
+.ovw-row__when { font-weight: 800; white-space: nowrap; }
+.ovw-row__what { min-width: 0; overflow-wrap: anywhere; }
+.ovw-row .adm-attention__tag { justify-self: end; white-space: nowrap; }
+
+.ovw-kind {
+    margin-right: 0.4rem;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--adm-text-3);
+}
+
+.ovw-more { margin: 0.4rem 0 0; padding-top: 0.4rem; font-size: 0.75rem; color: var(--adm-text-3); list-style: none; }
+
+.ovw-restock + .ovw-restock { margin-top: 0.7rem; }
+.ovw-restock ul { list-style: none; margin: 0; padding: 0; }
+
+.ovw-restock__head {
+    margin: 0.2rem 0 0.1rem;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--adm-text-3);
+}
+
+.ovw-restock__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.1rem;
+    border-top: 1px solid var(--adm-line);
+    font-size: 0.86rem;
+}
+
+.ovw-restock__item:first-child { border-top: 0; }
+.ovw-restock__item small { display: block; font-size: 0.72rem; color: var(--adm-text-2); }
+.ovw-restock__badge { font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
+.ovw-restock__badge.is-crit { color: var(--adm-crit); }
+.ovw-restock__badge.is-warn { color: var(--adm-warn); }
+
+/* El préstamo va en su propia banda al final */
+.adm-band--loan { margin-top: 1.4rem; }
+
+@media (max-width: 560px) {
+    .ovw-row { grid-template-columns: 5.4rem minmax(0, 1fr); }
+    .ovw-row .adm-attention__tag { grid-column: 2; justify-self: start; }
+}

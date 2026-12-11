@@ -36,4 +36,5 @@ export * from "./pedidosya";
 export * from "./promos";
 export * from "./combos";
 export * from "./analytics";
+export * from "./loan";
 export * from "./motion";

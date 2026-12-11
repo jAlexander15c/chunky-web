@@ -5,16 +5,22 @@ import {
     HttpError,
     addDays,
     fetchAdminCredits,
+    fetchAdminLoan,
     fetchFinance,
+    fetchKitchenSummary,
     fetchProducts,
     fetchWebReport,
     formatMoney,
     getDelta,
     getPanamaTodayText,
 } from "@/helpers";
-import type { ICreditTicket, IDashboard, IFinanceReport, IProductStatus, ISupplyStatus, IWebReport } from "@/helpers";
+import type { ICreditTicket, IDashboard, IFinanceReport, IKitchenSummary, IProductStatus, ISupplyStatus, IWebReport } from "@/helpers";
 
 import { StatTile } from "./admin/stat-tile";
+import { LoanCard } from "./admin/loan-card";
+import type { LoanState } from "./admin/loan-card";
+import { RestockCard, UpcomingOrders } from "./admin/overview-blocks";
+import { getKitchenPending, getOldestWaiting } from "./admin/overview-helpers";
 import { HourChart } from "./admin-hour-chart";
 import type { AdminSection } from "./admin-sections";
 import { OpsEmpty } from "@/components";
@@ -206,6 +212,8 @@ interface IOverviewData {
     today: IFinanceReport;
     average: IFinanceReport;
     web: IWebReport | null;
+    /** null si la cocina no respondió: el resumen se muestra igual sin ese bloque. */
+    kitchen: IKitchenSummary | null;
     /** La hora de Panamá en que se cargó: su barra se pinta como "en curso". */
     hour: number;
 }
@@ -213,13 +221,15 @@ interface IOverviewData {
 /** Todo lo que el resumen pide además del tablero: productos, créditos y la venta de hoy contra el promedio. */
 const fetchOverview = async (token: string, signal?: AbortSignal): Promise<IOverviewData> => {
     const today = getPanamaTodayText();
-    const [productData, creditData, todayReport, averageReport, webReport] = await Promise.all([
+    const [productData, creditData, todayReport, averageReport, webReport, kitchen] = await Promise.all([
         fetchProducts(token, signal),
         fetchAdminCredits(token, signal),
         fetchFinance(token, today, today, signal),
         fetchFinance(token, addDays(today, -AVERAGE_DAYS), addDays(today, -1), signal),
         // Si las estadísticas de la web fallan, el resumen se muestra igual sin esa cifra
         fetchWebReport(token, today, today, signal).catch(() => null),
+        // Igual con la cocina: su bloque dice que no cargó y el resto sigue
+        fetchKitchenSummary(token, signal).catch(() => null),
     ]);
 
     return {
@@ -228,6 +238,7 @@ const fetchOverview = async (token: string, signal?: AbortSignal): Promise<IOver
         today: todayReport,
         average: averageReport,
         web: webReport,
+        kitchen,
         hour: Number(new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(11, 13)),
     };
 };
@@ -235,6 +246,30 @@ const fetchOverview = async (token: string, signal?: AbortSignal): Promise<IOver
 export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, supplies, openIncidents, onOpen }: IAdminOverviewProps) => {
     const [day, setDay] = useState<IOverviewData | null>(null);
     const [error, setError] = useState("");
+    const [loan, setLoan] = useState<LoanState>(null);
+
+    // El préstamo va aparte y sin el refresco de cada minuto: cambia por quincena, no por minuto
+    const loadLoan = useCallback(
+        async (signal?: AbortSignal) => {
+            setLoan(null);
+            try {
+                setLoan(await fetchAdminLoan(token, signal));
+            } catch (requestError) {
+                if (signal?.aborted) return;
+                if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
+                setLoan("error");
+            }
+        },
+        [token, onSessionExpired]
+    );
+
+    useEffect(() => {
+        const controller = new AbortController();
+        // loadLoan solo pone el esqueleto y luego espera la respuesta: no hay render en cascada
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        void loadLoan(controller.signal);
+        return () => controller.abort();
+    }, [loadLoan, refreshKey]);
 
     const load = useCallback(
         async (signal?: AbortSignal) => {
@@ -270,6 +305,8 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
     const recentTotals = sales ? [...sales.days].sort((a, b) => a.date.localeCompare(b.date)).map((entry) => entry.total) : [];
     const webShare = sales && sales.today.total > 0 ? Math.round((sales.today.web / sales.today.total) * 100) : 0;
     const topToday = day?.today.topProducts?.slice(0, TOP_TODAY) ?? [];
+    const kitchen = day?.kitchen ?? null;
+    const oldestWaiting = kitchen ? getOldestWaiting(kitchen) : null;
 
     return (
         <>
@@ -291,13 +328,19 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                         deltaLabel="vs mismo día la semana pasada"
                         spark={recentTotals}
                         split={{ left: sales?.today.mostrador ?? 0, right: sales?.today.web ?? 0 }}
+                        detail={`${sales?.today.tickets ?? 0} tickets · promedio B/. ${formatMoney(sales?.today.averageTicket ?? 0)}`}
                     />
                     <StatTile
-                        label="Tickets"
-                        value={String(sales?.today.tickets ?? 0)}
-                        delta={lastWeek ? getDelta(sales?.today.tickets ?? 0, lastWeek.tickets) : null}
-                        deltaLabel="vs mismo día la semana pasada"
-                        detail={`ticket promedio B/. ${formatMoney(sales?.today.averageTicket ?? 0)}`}
+                        label="Pedidos por preparar"
+                        value={kitchen ? String(getKitchenPending(kitchen)) : "—"}
+                        detail={
+                            !kitchen
+                                ? day ? "sin datos de la cocina" : ""
+                                : `${kitchen.counts.new} ${kitchen.counts.new === 1 ? "nuevo" : "nuevos"} · ${kitchen.counts.preparing} preparando${
+                                      oldestWaiting !== null ? ` · el más viejo espera ${oldestWaiting} min` : ""
+                                  }${kitchen.counts.awaiting > 0 ? ` · ${kitchen.counts.awaiting} por confirmar` : ""}`
+                        }
+                        isAlert={oldestWaiting !== null && oldestWaiting >= 20}
                     />
                     <StatTile
                         label="Parte web"
@@ -314,6 +357,11 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                         }
                         action={{ label: "Ver la web", onClick: () => onOpen("web") }}
                     />
+                </div>
+
+                <div className="adm-overview-grid">
+                    <UpcomingOrders summary={day ? (day.kitchen ?? "error") : null} />
+                    <RestockCard supplies={supplies} products={day?.products ?? []} />
                 </div>
 
                 <div className="adm-overview-grid">
@@ -361,6 +409,14 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                         )}
                     </div>
                 </div>
+            </section>
+
+            <section className="adm-band adm-band--loan">
+                <div className="adm-band__head">
+                    <h2 className="script">Préstamo de Chunky</h2>
+                    <span className="adm-band__sub">Lo calcula PayAdmin; aquí solo se consulta</span>
+                </div>
+                <LoanCard loan={loan} onRetry={() => void loadLoan()} />
             </section>
         </>
     );
