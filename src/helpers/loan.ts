@@ -177,35 +177,64 @@ const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export const getLoanPaidShare = (loan: IChunkyLoan) =>
     loan.terms.initialPrincipal > 0 ? clamp(loan.balance.principalPaid / loan.terms.initialPrincipal) : 0;
 
+export interface ILoanCapitalProgress {
+    /** Capital ya pagado en el tramo medido. */
+    paid: Cents;
+    /** Capital con el que empezó el tramo. */
+    base: Cents;
+    share: number;
+    /** true: desde el desembolso original; false: solo desde la consolidación. */
+    fromOrigin: boolean;
+}
+
+/**
+ * Capital pagado del préstamo. Con lifetime se mide desde el desembolso original: capital original
+ * menos el capital que queda hoy (ambos de PayAdmin). Sin lifetime, solo desde la consolidación.
+ */
+export const getLoanCapitalProgress = (loan: IChunkyLoan): ILoanCapitalProgress => {
+    if (!loan.lifetime) {
+        return { paid: loan.balance.principalPaid, base: loan.terms.initialPrincipal, share: getLoanPaidShare(loan), fromOrigin: false };
+    }
+    const base = loan.lifetime.originalPrincipal;
+    const paid = Math.max(0, base - loan.balance.principal);
+    return { paid, base, share: base > 0 ? clamp(paid / base) : 0, fromOrigin: true };
+};
+
 export interface IReimbursementStatus {
-    /** Lo que se le descontó a esa persona en las quincenas confirmadas: lo que Chunky le debe cubrir. */
+    /** Lo descontado a esa persona en el tramo medido: lo que Chunky le debe cubrir. */
     expected: Cents;
-    /** Lo que Chunky ya le transfirió por esas quincenas. */
+    /** Lo que Chunky ya le cubrió. */
     received: Cents;
     /** Lo que falta transferir (el total de PayAdmin, no una resta nuestra). */
     pending: Cents;
-    /** 0 a 1: parte cubierta. 1 si no hay quincenas confirmadas. */
+    /** 0 a 1: parte cubierta. 1 si no hay nada descontado. */
     share: number;
     /** Quincenas confirmadas y cuántas tienen saldo. */
     installments: number;
     withBalance: number;
+    /** true: desde el desembolso original, dando por cubierto todo salvo lo pendiente. */
+    fromOrigin: boolean;
 }
 
 /**
  * El reembolso va aparte del préstamo: Chunky le devuelve a esa persona lo que le descontaron. No
- * cambia la deuda con el banco. Suma lo que PayAdmin entrega por quincena.
+ * cambia la deuda con el banco.
+ * Con lifetime: lo descontado es todo lo pagado al banco desde el inicio y se da por cubierto todo
+ * salvo lo que PayAdmin marca pendiente (decisión del dueño, 2026-12-11: lo anterior a las quincenas
+ * pendientes ya se reembolsó aunque PayAdmin no tenga esas transferencias). Sin lifetime, por quincena.
  */
 export const getReimbursementStatus = (loan: IChunkyLoan): IReimbursementStatus => {
+    const installments = loan.installments.length;
+    const withBalance = loan.installments.filter((entry) => entry.pending > 0).length;
+    const pending = loan.reimbursementsPending;
+    if (loan.lifetime) {
+        const expected = loan.lifetime.totalPaid;
+        const received = Math.max(0, expected - pending);
+        return { expected, received, pending, share: expected > 0 ? clamp(received / expected) : 1, installments, withBalance, fromOrigin: true };
+    }
     const expected = loan.installments.reduce((sum, entry) => sum + entry.expected, 0);
     const received = loan.installments.reduce((sum, entry) => sum + entry.received, 0);
-    return {
-        expected,
-        received,
-        pending: loan.reimbursementsPending,
-        share: expected > 0 ? clamp(received / expected) : 1,
-        installments: loan.installments.length,
-        withBalance: loan.installments.filter((entry) => entry.pending > 0).length,
-    };
+    return { expected, received, pending, share: expected > 0 ? clamp(received / expected) : 1, installments, withBalance, fromOrigin: false };
 };
 
 /** Una fila del historial de abonos: hitos, cuotas mensuales antiguas y abonos con desglose. */

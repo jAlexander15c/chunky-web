@@ -14,6 +14,7 @@ import {
     getMonthsBetween,
     getLoanTimeline,
     formatPeriodTitle,
+    getLoanCapitalProgress,
 } from "./loan";
 import type { IChunkyLoan } from "./loan";
 
@@ -99,12 +100,12 @@ describe("préstamo y reembolso, por separado", () => {
                 { period: "2026-10", half: 2, expected: 8562, received: 8562, pending: 0 },
             ],
         });
-        expect(status).toEqual({ expected: 17124, received: 12562, pending: 4562, share: 12562 / 17124, installments: 2, withBalance: 1 });
+        expect(status).toEqual({ expected: 17124, received: 12562, pending: 4562, share: 12562 / 17124, installments: 2, withBalance: 1, fromOrigin: false });
     });
 
     it("sin quincenas confirmadas no hay nada que reembolsar", () => {
         expect(getReimbursementStatus({ ...LOAN, reimbursementsPending: 0, installments: [] })).toEqual({
-            expected: 0, received: 0, pending: 0, share: 1, installments: 0, withBalance: 0,
+            expected: 0, received: 0, pending: 0, share: 1, installments: 0, withBalance: 0, fromOrigin: false,
         });
     });
 });
@@ -148,5 +149,46 @@ describe("historial desde el inicio", () => {
         const timeline = getLoanTimeline({ ...LOAN, lifetime: LIFETIME });
         expect(timeline).toContainEqual({ kind: "cuota", period: "2026-01", amount: 0 });
         expect(formatPeriodTitle("2026-01")).toBe("Ene 2026");
+    });
+});
+
+describe("desde el inicio, con las cifras reales del 11 dic 2026", () => {
+    const REAL: IChunkyLoan = {
+        ...LOAN,
+        balance: { ...LOAN.balance, principal: 673478, principalPaid: 22171, pendingInterest: 0, pendingFeci: 0, pendingOther: 0, total: 673478 },
+        reimbursementsPending: 34248,
+        installments: [
+            { period: "2026-11", half: 2, expected: 8562, received: 0, pending: 8562 },
+            { period: "2026-11", half: 1, expected: 8562, received: 0, pending: 8562 },
+            { period: "2026-10", half: 2, expected: 8562, received: 0, pending: 8562 },
+            { period: "2026-10", half: 1, expected: 8562, received: 0, pending: 8562 },
+        ],
+        lifetime: {
+            originDate: "2025-11-19",
+            originalPrincipal: 780000,
+            consolidation: { date: "2026-09-07", openingPrincipal: 695649 },
+            historicalPayments: [],
+            paidBeforeConsolidation: 151296,
+            paidSinceConsolidation: 34248,
+            totalPaid: 185544,
+        },
+    };
+
+    it("el capital pagado se mide desde el desembolso: 7,800.00 − 6,734.78", () => {
+        const progress = getLoanCapitalProgress(REAL);
+        expect(progress).toMatchObject({ paid: 106522, base: 780000, fromOrigin: true });
+        expect(progress.share).toBeCloseTo(0.1366, 3);
+    });
+
+    it("sin lifetime sigue midiendo desde la consolidación (el 3 %)", () => {
+        const progress = getLoanCapitalProgress({ ...REAL, lifetime: undefined });
+        expect(progress).toMatchObject({ paid: 22171, base: 695649, fromOrigin: false });
+        expect(progress.share).toBeCloseTo(0.0319, 3);
+    });
+
+    it("el reembolso da por cubierto todo salvo las 4 quincenas pendientes", () => {
+        const status = getReimbursementStatus(REAL);
+        expect(status).toMatchObject({ expected: 185544, received: 151296, pending: 34248, withBalance: 4, fromOrigin: true });
+        expect(status.share).toBeCloseTo(0.8154, 3);
     });
 });

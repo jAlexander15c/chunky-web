@@ -10,6 +10,7 @@ import {
     formatPeriodTitle,
     formatRate,
     getLoanPaidTotals,
+    getLoanCapitalProgress,
     getLoanPaidShare,
     getLoanReceivedTotal,
     getLoanTimeline,
@@ -132,7 +133,22 @@ const LoanSheet = ({ loan, onClose }: { loan: IChunkyLoan; onClose: () => void }
                             ) : (
                                 <LoanFact label="Abonado al banco" value={formatCents(paid.amount)} note={`${paid.payments} ${paid.payments === 1 ? "abono" : "abonos"}`} />
                             )}
-                            <LoanFact label="Transferido por Chunky" value={formatCents(received)} note={`${loan.receipts.length} ${loan.receipts.length === 1 ? "transferencia" : "transferencias"}`} />
+                            {lifetime ? (
+                                <LoanFact
+                                    label="Reembolsado por Chunky"
+                                    value={formatCents(Math.max(0, lifetime.totalPaid - loan.reimbursementsPending))}
+                                    note={`Todo menos lo pendiente · ${loan.receipts.length} ${loan.receipts.length === 1 ? "transferencia registrada" : "transferencias registradas"} en PayAdmin (${formatCents(received)})`}
+                                />
+                            ) : (
+                                <LoanFact label="Transferido por Chunky" value={formatCents(received)} note={`${loan.receipts.length} ${loan.receipts.length === 1 ? "transferencia" : "transferencias"}`} />
+                            )}
+                            {lifetime ? (
+                                <LoanFact
+                                    label="Capital pagado desde el inicio"
+                                    value={formatCents(Math.max(0, lifetime.originalPrincipal - loan.balance.principal))}
+                                    note={`de ${formatCents(lifetime.originalPrincipal)} · quedan ${formatCents(loan.balance.principal)}`}
+                                />
+                            ) : null}
                             <LoanFact label="Capital amortizado desde la consolidación" value={formatCents(loan.balance.principalPaid)} note={`de ${formatCents(loan.terms.initialPrincipal)}`} />
                         </div>
                         <p className="loan-box__sub">Lo abonado desde la consolidación, por concepto</p>
@@ -261,7 +277,7 @@ export const LoanCard = ({ loan, onRetry }: { loan: LoanState; onRetry: () => vo
         );
     }
 
-    const paidShare = getLoanPaidShare(loan);
+    const capital = getLoanCapitalProgress(loan);
     const reimbursement = getReimbursementStatus(loan);
     const monthsLeft = getMonthsBetween(loan.asOf, loan.terms.deadline);
     const pendingCharges = loan.balance.pendingInterest + loan.balance.pendingFeci + loan.balance.pendingOther;
@@ -288,13 +304,21 @@ export const LoanCard = ({ loan, onRetry }: { loan: LoanState; onRetry: () => vo
                     </div>
 
                     <div className="loan-progress">
-                        <span className="loan-progress__track" role="img" aria-label={`Capital amortizado desde la consolidación: ${toPercent(paidShare)}`}>
-                            <i className="is-paid" style={{ width: toWidth(paidShare) }} />
+                        <span className="loan-progress__track" role="img" aria-label={`Capital pagado: ${toPercent(capital.share)}`}>
+                            <i className="is-paid" style={{ width: toWidth(capital.share) }} />
                         </span>
                         <span className="loan-progress__meta">
-                            <span>Capital amortizado desde la consolidación: {formatCents(loan.balance.principalPaid)} de {formatCents(loan.terms.initialPrincipal)}</span>
-                            <span className="ops-num">{toPercent(paidShare)}</span>
+                            <span>
+                                Capital pagado {capital.fromOrigin ? "desde el inicio" : "desde la consolidación"}: {formatCents(capital.paid)} de {formatCents(capital.base)}
+                            </span>
+                            <span className="ops-num">{toPercent(capital.share)}</span>
                         </span>
+                        {capital.fromOrigin ? (
+                            <span className="loan-progress__meta">
+                                <span>Desde la consolidación: {formatCents(loan.balance.principalPaid)} de {formatCents(loan.terms.initialPrincipal)}</span>
+                                <span className="ops-num">{toPercent(getLoanPaidShare(loan))}</span>
+                            </span>
+                        ) : null}
                         <span className="loan-progress__meta">
                             <span>Se paga por descuento directo · hasta el {formatCivilDate(loan.terms.deadline)}</span>
                             <span>quedan {formatMonths(monthsLeft)}</span>
@@ -311,7 +335,9 @@ export const LoanCard = ({ loan, onRetry }: { loan: LoanState; onRetry: () => vo
                         </span>
                         <span className="loan-progress__meta">
                             <span>
-                                {reimbursement.installments === 0
+                                {reimbursement.fromOrigin
+                                    ? `Cubrió ${formatCents(reimbursement.received)} de ${formatCents(reimbursement.expected)} descontados desde el inicio`
+                                    : reimbursement.installments === 0
                                     ? "Todavía no hay quincenas confirmadas."
                                     : `Transfirió ${formatCents(reimbursement.received)} de ${formatCents(reimbursement.expected)} descontados en ${reimbursement.installments} ${reimbursement.installments === 1 ? "quincena" : "quincenas"}`}
                             </span>
