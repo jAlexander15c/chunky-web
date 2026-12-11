@@ -12,6 +12,8 @@ import {
     getLoanPaidShare,
     getReimbursementStatus,
     getMonthsBetween,
+    getLoanTimeline,
+    formatPeriodTitle,
 } from "./loan";
 import type { IChunkyLoan } from "./loan";
 
@@ -104,5 +106,47 @@ describe("préstamo y reembolso, por separado", () => {
         expect(getReimbursementStatus({ ...LOAN, reimbursementsPending: 0, installments: [] })).toEqual({
             expected: 0, received: 0, pending: 0, share: 1, installments: 0, withBalance: 0,
         });
+    });
+});
+
+describe("historial desde el inicio", () => {
+    const LIFETIME = {
+        originDate: "2025-11-19",
+        originalPrincipal: 780000,
+        consolidation: { date: "2026-09-07", openingPrincipal: 695649 },
+        historicalPayments: [
+            { period: "2025-11", amount: 5742 },
+            { period: "2026-01", amount: 0 },
+            { period: "2026-09", amount: 17124 },
+        ],
+        paidBeforeConsolidation: 22866,
+        paidSinceConsolidation: 6086,
+        totalPaid: 28952,
+    };
+
+    it("sin lifetime son solo los abonos, en el orden de PayAdmin", () => {
+        const timeline = getLoanTimeline(LOAN);
+        expect(timeline.every((entry) => entry.kind === "abono")).toBe(true);
+        expect(timeline).toHaveLength(LOAN.bankPayments.length);
+    });
+
+    it("con lifetime: abonos recientes, el hito, las cuotas de la más nueva a la más vieja y el desembolso al final", () => {
+        const timeline = getLoanTimeline({ ...LOAN, lifetime: LIFETIME });
+        const labels = timeline.map((entry) => (entry.kind === "cuota" ? entry.period : entry.kind));
+        expect(labels).toEqual([
+            ...LOAN.bankPayments.map(() => "abono"),
+            "consolidacion",
+            "2026-09",
+            "2026-01",
+            "2025-11",
+            "desembolso",
+        ]);
+        expect(timeline.at(-1)).toEqual({ kind: "desembolso", date: "2025-11-19", amount: 780000 });
+    });
+
+    it("un mes sin abono sigue siendo una fila (el cero es un dato)", () => {
+        const timeline = getLoanTimeline({ ...LOAN, lifetime: LIFETIME });
+        expect(timeline).toContainEqual({ kind: "cuota", period: "2026-01", amount: 0 });
+        expect(formatPeriodTitle("2026-01")).toBe("Ene 2026");
     });
 });

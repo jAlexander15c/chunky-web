@@ -37,6 +37,19 @@ export interface ILoanInstallment {
     pending: Cents;
 }
 
+/** Historia desde el desembolso original. PayAdmin la manda desde su PR #3; antes no viene. */
+export interface ILoanLifetime {
+    originDate: CivilDate;
+    originalPrincipal: Cents;
+    consolidation: { date: CivilDate; openingPrincipal: Cents };
+    /** Del mes más antiguo al más reciente. Solo el monto: sin desglose entre capital y cargos. */
+    historicalPayments: { period: Period; amount: Cents }[];
+    paidBeforeConsolidation: Cents;
+    paidSinceConsolidation: Cents;
+    /** Lo efectivamente pagado al banco en los dos tramos. Lo calcula PayAdmin. */
+    totalPaid: Cents;
+}
+
 export interface IChunkyLoan {
     asOf: CivilDate;
     currency: "USD";
@@ -64,6 +77,8 @@ export interface IChunkyLoan {
     receipts: ILoanReceipt[];
     bankPayments: ILoanBankPayment[];
     installments: ILoanInstallment[];
+    /** Puede faltar mientras PayAdmin se despliega: entonces se ve solo desde la consolidación. */
+    lifetime?: ILoanLifetime;
 }
 
 /** Solo admin. Un 503 significa "Préstamo no disponible": nunca se reemplaza por ceros. */
@@ -89,10 +104,15 @@ export const formatPeriod = (value: Period) => {
     return `${MONTHS[month - 1]} ${year}`;
 };
 
+/** "Oct 2026": el mes con mayúscula para encabezar una fila. */
+export const formatPeriodTitle = (value: Period) => {
+    const text = formatPeriod(value);
+    return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+};
+
 /** "Oct 2026 · 1.ª quincena". */
 export const formatInstallment = ({ period, half }: Pick<ILoanInstallment, "period" | "half">) => {
-    const text = formatPeriod(period);
-    return `${text.charAt(0).toUpperCase()}${text.slice(1)} · ${half === 1 ? "1.ª" : "2.ª"} quincena`;
+    return `${formatPeriodTitle(period)} · ${half === 1 ? "1.ª" : "2.ª"} quincena`;
 };
 
 /** "9.50 %" a partir de "0.095". Se redondea solo para mostrar. */
@@ -186,6 +206,29 @@ export const getReimbursementStatus = (loan: IChunkyLoan): IReimbursementStatus 
         installments: loan.installments.length,
         withBalance: loan.installments.filter((entry) => entry.pending > 0).length,
     };
+};
+
+/** Una fila del historial de abonos: hitos, cuotas mensuales antiguas y abonos con desglose. */
+export type LoanTimelineEntry =
+    | { kind: "desembolso"; date: CivilDate; amount: Cents }
+    | { kind: "cuota"; period: Period; amount: Cents }
+    | { kind: "consolidacion"; date: CivilDate; principal: Cents }
+    | { kind: "abono"; payment: ILoanBankPayment };
+
+/**
+ * Un solo historial, del más reciente al más antiguo: abonos desde la consolidación, el hito de la
+ * consolidación, las cuotas mensuales del préstamo original y el desembolso. Sin lifetime, solo los abonos.
+ */
+export const getLoanTimeline = (loan: IChunkyLoan): LoanTimelineEntry[] => {
+    const payments = loan.bankPayments.map((payment): LoanTimelineEntry => ({ kind: "abono", payment }));
+    if (!loan.lifetime) return payments;
+    const { lifetime } = loan;
+    const before: LoanTimelineEntry[] = [
+        { kind: "desembolso", date: lifetime.originDate, amount: lifetime.originalPrincipal },
+        ...lifetime.historicalPayments.map((entry): LoanTimelineEntry => ({ kind: "cuota", period: entry.period, amount: entry.amount })),
+        { kind: "consolidacion", date: lifetime.consolidation.date, principal: lifetime.consolidation.openingPrincipal },
+    ];
+    return [...payments, ...before.reverse()];
 };
 
 /* ============ Cocina, para el Resumen ============ */

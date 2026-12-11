@@ -7,14 +7,16 @@ import {
     formatInstallment,
     formatMonths,
     formatPeriod,
+    formatPeriodTitle,
     formatRate,
     getLoanPaidTotals,
     getLoanPaidShare,
     getLoanReceivedTotal,
+    getLoanTimeline,
     getMonthsBetween,
     getReimbursementStatus,
 } from "@/helpers";
-import type { IChunkyLoan, ILoanBankPayment } from "@/helpers";
+import type { IChunkyLoan, ILoanBankPayment, LoanTimelineEntry } from "@/helpers";
 
 import "./loan.css";
 
@@ -55,12 +57,50 @@ const PaymentSplit = ({ payment }: { payment: Pick<ILoanBankPayment, "principal"
     </dl>
 );
 
+/** Una fila del historial de abonos. Los hitos usan la misma fila, solo marcada. */
+const TimelineRow = ({ entry }: { entry: LoanTimelineEntry }) => {
+    if (entry.kind === "abono") {
+        return (
+            <li className="loan-item">
+                <div className="loan-item__top">
+                    <span>
+                        <b>{formatCivilDate(entry.payment.date)}</b>
+                        <small>Para {formatPeriod(entry.payment.period)}</small>
+                    </span>
+                    <b className="ops-num">{formatCents(entry.payment.amount)}</b>
+                </div>
+                <PaymentSplit payment={entry.payment} />
+            </li>
+        );
+    }
+    if (entry.kind === "cuota") {
+        return (
+            <li className="loan-item loan-item--row">
+                <b>{formatPeriodTitle(entry.period)}</b>
+                <b className="ops-num">{formatCents(entry.amount)}</b>
+            </li>
+        );
+    }
+    const isOrigin = entry.kind === "desembolso";
+    return (
+        <li className="loan-item loan-item--row loan-item--milestone">
+            <span>
+                <b>{isOrigin ? "Desembolso" : "Consolidación"}</b>
+                <small>{formatCivilDate(entry.date)}</small>
+            </span>
+            <b className="ops-num">{isOrigin ? formatCents(entry.amount) : `Saldo ${formatCents(entry.principal)}`}</b>
+        </li>
+    );
+};
+
 /* ============ Hoja con todo el detalle ============ */
 
 const LoanSheet = ({ loan, onClose }: { loan: IChunkyLoan; onClose: () => void }) => {
     const [tab, setTab] = useState<LoanTab>("quincenas");
     const paid = getLoanPaidTotals(loan.bankPayments);
     const received = getLoanReceivedTotal(loan.receipts);
+    const { lifetime } = loan;
+    const timeline = getLoanTimeline(loan);
 
     return (
         <FullSheet title="Préstamo de Chunky" onClose={onClose}>
@@ -81,20 +121,35 @@ const LoanSheet = ({ loan, onClose }: { loan: IChunkyLoan; onClose: () => void }
                     </section>
 
                     <section className="loan-box">
-                        <h4>Pagado desde la consolidación</h4>
+                        <h4>{lifetime ? "Pagado desde el inicio" : "Pagado desde la consolidación"}</h4>
                         <div className="loan-facts">
-                            <LoanFact label="Abonado al banco" value={formatCents(paid.amount)} note={`${paid.payments} ${paid.payments === 1 ? "abono" : "abonos"}`} />
+                            {lifetime ? (
+                                <>
+                                    <LoanFact label="Pagado al banco" value={formatCents(lifetime.totalPaid)} note={`Desde el ${formatCivilDate(lifetime.originDate)}`} />
+                                    <LoanFact label="Antes de la consolidación" value={formatCents(lifetime.paidBeforeConsolidation)} note={`${lifetime.historicalPayments.length} meses · sin desglose`} />
+                                    <LoanFact label="Desde la consolidación" value={formatCents(lifetime.paidSinceConsolidation)} note={`${paid.payments} ${paid.payments === 1 ? "abono" : "abonos"}`} />
+                                </>
+                            ) : (
+                                <LoanFact label="Abonado al banco" value={formatCents(paid.amount)} note={`${paid.payments} ${paid.payments === 1 ? "abono" : "abonos"}`} />
+                            )}
                             <LoanFact label="Transferido por Chunky" value={formatCents(received)} note={`${loan.receipts.length} ${loan.receipts.length === 1 ? "transferencia" : "transferencias"}`} />
-                            <LoanFact label="Capital amortizado" value={formatCents(loan.balance.principalPaid)} note={`de ${formatCents(loan.terms.initialPrincipal)}`} />
+                            <LoanFact label="Capital amortizado desde la consolidación" value={formatCents(loan.balance.principalPaid)} note={`de ${formatCents(loan.terms.initialPrincipal)}`} />
                         </div>
-                        <p className="loan-box__sub">Lo abonado al banco, por concepto</p>
+                        <p className="loan-box__sub">Lo abonado desde la consolidación, por concepto</p>
                         <PaymentSplit payment={paid} />
                     </section>
 
                     <section className="loan-box">
                         <h4>Condiciones</h4>
                         <div className="loan-facts">
-                            <LoanFact label="Capital inicial" value={formatCents(loan.terms.initialPrincipal)} />
+                            {lifetime ? (
+                                <LoanFact label="Desembolso original" value={formatCents(lifetime.originalPrincipal)} note={formatCivilDate(lifetime.originDate)} />
+                            ) : null}
+                            <LoanFact
+                                label={lifetime ? "Capital al consolidar" : "Capital inicial"}
+                                value={formatCents(loan.terms.initialPrincipal)}
+                                note={lifetime ? formatCivilDate(lifetime.consolidation.date) : undefined}
+                            />
                             <LoanFact label="Cuota mensual" value={formatCents(loan.terms.monthlyPayment)} />
                             <LoanFact label="Interés anual" value={formatRate(loan.terms.annualInterest)} />
                             <LoanFact label="FECI anual" value={formatRate(loan.terms.annualFeci)} />
@@ -162,21 +217,12 @@ const LoanSheet = ({ loan, onClose }: { loan: IChunkyLoan; onClose: () => void }
                     ) : null}
 
                     {tab === "abonos" ? (
-                        loan.bankPayments.length === 0 ? (
+                        timeline.length === 0 ? (
                             <p className="adm-empty">Todavía no hay abonos aplicados al préstamo.</p>
                         ) : (
                             <ul className="loan-list">
-                                {loan.bankPayments.map((entry, index) => (
-                                    <li key={`${entry.date}-${index}`} className="loan-item">
-                                        <div className="loan-item__top">
-                                            <span>
-                                                <b>{formatCivilDate(entry.date)}</b>
-                                                <small>Para {formatPeriod(entry.period)}</small>
-                                            </span>
-                                            <b className="ops-num">{formatCents(entry.amount)}</b>
-                                        </div>
-                                        <PaymentSplit payment={entry} />
-                                    </li>
+                                {timeline.map((entry, index) => (
+                                    <TimelineRow key={`${entry.kind}-${index}`} entry={entry} />
                                 ))}
                             </ul>
                         )
@@ -224,18 +270,29 @@ export const LoanCard = ({ loan, onRetry }: { loan: LoanState; onRetry: () => vo
         <section className="adm-card loan-card">
             <div className="loan-card__grid">
                 <div>
-                    <span className="adm-tile__label">Saldo del préstamo</span>
-                    <b className="loan-card__total ops-num">{formatCents(loan.balance.total)}</b>
-                    <span className="loan-card__note">
-                        Capital {formatCents(loan.balance.principal)} + cargos pendientes {formatCents(pendingCharges)}
-                    </span>
+                    <div className="loan-card__totals">
+                        <div>
+                            <span className="adm-tile__label">{loan.lifetime ? "Saldo actual" : "Saldo del préstamo"}</span>
+                            <b className="loan-card__total ops-num">{formatCents(loan.balance.total)}</b>
+                            <span className="loan-card__note">
+                                Capital {formatCents(loan.balance.principal)} + cargos pendientes {formatCents(pendingCharges)}
+                            </span>
+                        </div>
+                        {loan.lifetime ? (
+                            <div>
+                                <span className="adm-tile__label">Pagado desde el inicio</span>
+                                <b className="loan-card__total loan-card__total--paid ops-num">{formatCents(loan.lifetime.totalPaid)}</b>
+                                <span className="loan-card__note">Desde el {formatCivilDate(loan.lifetime.originDate)}</span>
+                            </div>
+                        ) : null}
+                    </div>
 
                     <div className="loan-progress">
-                        <span className="loan-progress__track" role="img" aria-label={`Capital pagado: ${toPercent(paidShare)}`}>
+                        <span className="loan-progress__track" role="img" aria-label={`Capital amortizado desde la consolidación: ${toPercent(paidShare)}`}>
                             <i className="is-paid" style={{ width: toWidth(paidShare) }} />
                         </span>
                         <span className="loan-progress__meta">
-                            <span>Capital pagado {formatCents(loan.balance.principalPaid)} de {formatCents(loan.terms.initialPrincipal)}</span>
+                            <span>Capital amortizado desde la consolidación: {formatCents(loan.balance.principalPaid)} de {formatCents(loan.terms.initialPrincipal)}</span>
                             <span className="ops-num">{toPercent(paidShare)}</span>
                         </span>
                         <span className="loan-progress__meta">

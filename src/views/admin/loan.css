@@ -109,3 +109,10 @@
     .loan-split--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .loan-card__total { font-size: 1.8rem; }
 }
+
+/* Saldo actual y pagado desde el inicio, lado a lado */
+.loan-card__totals { display: flex; flex-wrap: wrap; gap: 0.6rem 2rem; }
+.loan-card__total--paid { color: var(--mora); }
+
+/* Hitos del historial (desembolso y consolidación): la misma fila, marcada */
+.loan-item--milestone { border-left: 4px solid var(--mora); background: var(--adm-panel-2); }
