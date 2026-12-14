@@ -1,13 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatedPrice, FullSheet, OpsSkeleton, SheetSelect } from "@/components";
 import {
     HttpError,
-    addTicketCombo,
-    addTicketLine,
     assignTicketCustomer,
     buildPastaItem,
-    changeTicketLine,
     fetchCajaCombos,
     fetchCredits,
     fetchCustomerMatches,
@@ -48,6 +45,7 @@ import { TicketTotals } from "./ticket-pricing";
 import { getAccountName, getLowerLabel, roundMoney } from "./caja/helpers";
 import { Catalog } from "./caja/catalog";
 import { TableCard } from "./caja/table-card";
+import { useTicketEdits } from "./caja/use-ticket-edits";
 import { TicketLines } from "./caja/ticket-lines";
 import { TogoDialog } from "./caja/togo-dialog";
 import { useIsCompact } from "./caja/use-is-compact";
@@ -91,7 +89,7 @@ interface IGestionCajaProps {
 
 export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialView = "mesas", initialSheet = null }: IGestionCajaProps) => {
     const [tables, setTables] = useState<ITableSummary[]>([]);
-    const [ticket, setTicket] = useState<ITicket | null>(null);
+    const [isWorking, setIsWorking] = useState(false);
     const [shift, setShift] = useState<IShiftDetail | null>(null);
     const hasShift = Boolean(shift);
     const [view, setView] = useState<CajaView>(initialView);
@@ -113,7 +111,21 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
     const [moving, setMoving] = useState<ITicketLine | null>(null);
     const [noting, setNoting] = useState<ITicketLine | null>(null);
     const [error, setError] = useState("");
+    const [tablesError, setTablesError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const { ticket, setTicket, addProduct, addCombo, changeQuantity, lastEdit, target, isSaving } =
+        useTicketEdits(token, onSessionExpired, setError);
+    const bar = useRef<HTMLButtonElement>(null);
+    useLayoutEffect(() => {
+        if (!lastEdit || !bar.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        bar.current.animate?.([
+            { scale: "0.96", backgroundColor: "var(--sky)" },
+            { scale: "1.02", offset: 0.45 },
+            { scale: "1", backgroundColor: "transparent" },
+        ], { duration: 290, easing: "ease-out" });
+    }, [lastEdit]);
+    const hasTicket = Boolean(ticket);
+    const isLocked = isSaving || isWorking || isReleasing;
 
     const findCustomers = useCallback(
         async (name: string, signal: AbortSignal) => (await fetchCustomerMatches(token, name, signal)).matches,
@@ -186,10 +198,11 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                 const data = await fetchTables(token, signal);
                 setTables(data.tables);
                 handleShiftChange(data.shift);
-                setError("");
+                setTablesError("");
             } catch (requestError) {
                 if (signal?.aborted) return;
-                handleError(requestError, "No pudimos cargar las mesas.");
+                if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
+                setTablesError(requestError instanceof HttpError ? requestError.message : "No pudimos cargar las mesas.");
             } finally {
                 setIsLoading(false);
             }
@@ -200,27 +213,32 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                 if (requestError instanceof HttpError && requestError.status === 401) onSessionExpired();
             }
         },
-        [token, handleError, handleShiftChange, onSessionExpired]
+        [token, handleShiftChange, onSessionExpired]
     );
 
-    // Solo se relee el mapa: con una cuenta abierta manda lo que responde el servidor
+    // Con la cuenta abierta, los cambios del ticket no requieren volver a pedir todas las mesas.
     useEffect(() => {
+        if (hasTicket) return;
         const controller = new AbortController();
         void loadTables(controller.signal);
-
-        const timer = window.setInterval(() => {
-            if (!ticket) void loadTables();
-        }, TABLES_REFRESH_MS);
+        const timer = window.setInterval(() => void loadTables(controller.signal), TABLES_REFRESH_MS);
 
         return () => {
             controller.abort();
             window.clearInterval(timer);
         };
-    }, [loadTables, ticket]);
+    }, [loadTables, hasTicket]);
 
     const run = async (action: () => Promise<{ ticket: ITicket }>, fallback: string) => {
+        if (isLocked) return null;
+        setIsWorking(true);
         try {
             const data = await action();
+            if (!hasTicket) {
+                setOptions(null);
+                setComboToAdd(null);
+                setIsTicketOpen(false);
+            }
             setTicket(data.ticket);
             setIsConfirmingRelease(false);
             setError("");
@@ -228,6 +246,8 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
         } catch (requestError) {
             handleError(requestError, fallback);
             return null;
+        } finally {
+            setIsWorking(false);
         }
     };
 
@@ -297,7 +317,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                     <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsRegisteringExit(true)}>Salida sin venta</button>
                 </div>
 
-                {error ? <p className="ges-error" role="alert">{error}</p> : null}
+                {error || tablesError ? <p className="ges-error" role="alert">{error || tablesError}</p> : null}
                 {!hasShift && !isLoading && view !== "creditos" ? (
                     <p className="ges-warning">
                         No hay turno abierto. Ábrelo arriba para tomar pedidos y cobrar.
@@ -360,7 +380,6 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             return;
         }
         setTicket(null);
-        await loadTables();
     };
 
     // Vacía se cierra al tocar; con productos sin enviar pide un segundo toque para no perderlos
@@ -383,7 +402,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
         }
     };
 
-    const addItem = async (item: IItem) => {
+    const addItem = (item: IItem) => {
         const variantId = item.variants?.[0]?.variant_id;
         if (!variantId) return;
 
@@ -391,7 +410,8 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             setOptions(item);
             return;
         }
-        await run(() => addTicketLine(token, ticket.id, { variantId, quantity: 1 }), "No pudimos agregar el producto.");
+        setIsConfirmingRelease(false);
+        addProduct(item);
     };
 
     const ticketTitle = tableNumber !== null ? `Mesa ${tableNumber}` : `Cuenta de ${getLowerLabel(label)}`;
@@ -409,7 +429,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
           : `Cobrar ${formatCash(ticket.total)}`;
 
     const openAccount = (id: number) => {
-        if (id === ticket.id) return;
+        if (isLocked || id === ticket.id) return;
         void run(() => fetchTicket(token, id), "No pudimos abrir esa cuenta.");
     };
 
@@ -426,7 +446,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                         count: formatCash(one.id === ticket.id ? ticket.total : one.total),
                     }))}
                     onChange={openAccount}
-                    action={{ label: "+ Cuenta", disabled: !hasShift, onSelect: () => setIsOpeningAccount(true) }}
+                    action={{ label: "+ Cuenta", disabled: isLocked || !hasShift, onSelect: () => setIsOpeningAccount(true) }}
                 />
             ) : null}
 
@@ -438,6 +458,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                             type="button"
                             className="ges-account-chip"
                             aria-pressed={one.id === ticket.id}
+                            disabled={isLocked}
                             onClick={() => openAccount(one.id)}
                         >
                             <b>{getAccountName(one)}</b>
@@ -447,7 +468,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                     <button
                         type="button"
                         className="ges-account-chip is-add"
-                        disabled={!hasShift}
+                        disabled={isLocked || !hasShift}
                         onClick={() => setIsOpeningAccount(true)}
                     >
                         + Cuenta
@@ -465,9 +486,14 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             sent={sent}
             isDelivered={isDelivered}
             tableNumber={tableNumber}
-            onChangeQuantity={(lineId, quantity) =>
-                void run(() => changeTicketLine(token, ticket.id, lineId, quantity), "No se pudo cambiar.")
-            }
+            isLocked={isLocked}
+            isWorking={isWorking || isReleasing}
+            target={target}
+            lastEdit={lastEdit}
+            onChangeQuantity={(id, quantity) => {
+                setIsConfirmingRelease(false);
+                changeQuantity(id, quantity);
+            }}
             onMove={(line) => afterClose(() => setMoving(line))}
             onNote={(line) => afterClose(() => setNoting(line))}
         />
@@ -496,7 +522,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
         <button
             type="button"
             className="ges-btn ges-btn--block"
-            disabled={pending.length === 0 || !hasShift}
+            disabled={isLocked || pending.length === 0 || !hasShift}
             onClick={() => void run(() => sendTicketToKitchen(token, ticket.id), "No pudimos enviar a cocina.")}
         >
             {pending.length > 0 ? `Enviar ${pending.length} a cocina` : isDelivered ? "Todo entregado" : "Todo está en cocina"}
@@ -507,10 +533,10 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
         <button
             type="button"
             className="ges-btn ges-btn--solid ges-btn--block"
-            disabled={ticket.lines.length === 0 || !hasShift}
+            disabled={isLocked || ticket.lines.length === 0 || !hasShift}
             onClick={onPay}
         >
-            {payLabel}
+            {isSaving ? "Actualizando…" : payLabel}
         </button>
     );
 
@@ -520,7 +546,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             <button
                 type="button"
                 className="ges-btn ges-btn--sm ges-btn--block"
-                disabled={isReleasing}
+                disabled={isLocked}
                 // El primer toque con productos solo pide confirmar: la hoja sigue abierta hasta el segundo
                 onClick={() => (pending.length > 0 && !isConfirmingRelease ? void release() : afterClose(() => void release()))}
             >
@@ -536,6 +562,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             <button
                 type="button"
                 className="ges-btn ges-btn--sm ges-btn--block"
+                disabled={isLocked}
                 onClick={() => afterClose(() => setIsVoiding(true))}
             >
                 Anular la cuenta
@@ -550,7 +577,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             {isCompact ? (
                 <div className="ges-ticket__head ges-ticket__head--compact">
                     <h2>{ticketTitle}</h2>
-                    <button type="button" className="ges-btn ges-btn--sm" onClick={showTables}>
+                    <button type="button" className="ges-btn ges-btn--sm" disabled={isLocked} onClick={showTables}>
                         Ver mesas
                     </button>
                 </div>
@@ -569,14 +596,15 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                     modifiers={modifiers}
                     onCategoryChange={setCategoryId}
                     onPickCombo={setComboToAdd}
-                    onAddItem={(item) => void addItem(item)}
+                    isWorking={isWorking || isReleasing}
+                    onAddItem={addItem}
                 />
 
                 {!isCompact ? (
                     <aside className="ges-ticket">
                         <div className="ges-ticket__head">
                             <h2>{ticketTitle}</h2>
-                            <button type="button" className="ges-btn ges-btn--sm" onClick={showTables}>
+                            <button type="button" className="ges-btn ges-btn--sm" disabled={isLocked} onClick={showTables}>
                                 Ver mesas
                             </button>
                         </div>
@@ -597,7 +625,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
 
             {hasBar ? (
                 <div className="ges-accountbar">
-                    <button type="button" className="ges-accountbar__sum" aria-haspopup="dialog" onClick={() => setIsTicketOpen(true)}>
+                    <button type="button" ref={bar} className="ges-accountbar__sum" aria-haspopup="dialog" onClick={() => setIsTicketOpen(true)}>
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" />
                             <path d="M9 8h6M9 12h6" />
@@ -612,10 +640,10 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"
-                        disabled={!hasShift}
+                        disabled={isLocked || !hasShift}
                         onClick={() => setIsPaying(true)}
                     >
-                        {hasShift ? "Cobrar" : "Sin turno"}
+                        {isSaving ? "Guardando" : hasShift ? "Cobrar" : "Sin turno"}
                     </button>
                 </div>
             ) : null}
@@ -637,6 +665,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                     {(close) => (
                         <div className="ges-ticketsheet">
                             {renderAccountPicker()}
+                            {error ? <p className="ges-error" role="alert">{error}</p> : null}
                             {renderLines(close)}
                             <div className="ges-ticketsheet__totals">{renderTotals()}</div>
                             {renderSendButton()}
@@ -651,14 +680,9 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                     item={items.find((item) => item.id === options.id) ?? menuSearch.matches.find((item) => item.id === options.id) ?? options}
                     isEveryGroupRequired={options.id === pastaItem?.id}
                     onClose={() => setOptions(null)}
-                    onAdd={async (modifierOptionIds, note) => {
-                        const variantId = options.variants?.[0]?.variant_id;
-                        if (variantId) {
-                            await run(
-                                () => addTicketLine(token, ticket.id, { variantId, quantity: 1, modifierOptionIds, note }),
-                                "No pudimos agregar el producto."
-                            );
-                        }
+                    onAdd={(chosen, note) => {
+                        setIsConfirmingRelease(false);
+                        addProduct(options, chosen, note);
                         setOptions(null);
                     }}
                 />
@@ -668,19 +692,9 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                 <ComboDialog
                     combo={comboToAdd}
                     onClose={() => setComboToAdd(null)}
-                    onAdd={async (choices, note) => {
-                        await run(
-                            () => addTicketCombo(token, ticket.id, {
-                                comboId: comboToAdd.id,
-                                quantity: 1,
-                                choices: choices.map((choice) => ({
-                                    variantId: choice.item.variants[0].variant_id,
-                                    modifierOptionIds: choice.modifiers.map((one) => one.modifierOptionId),
-                                })),
-                                note,
-                            }),
-                            "No pudimos agregar el combo."
-                        );
+                    onAdd={(choices, note) => {
+                        setIsConfirmingRelease(false);
+                        addCombo(comboToAdd, choices, note);
                         setComboToAdd(null);
                     }}
                 />

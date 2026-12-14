@@ -143,6 +143,12 @@
     cursor: pointer;
 }
 
+.ges-prod, .ges-tl button { touch-action: manipulation; }
+@media (prefers-reduced-motion: no-preference) {
+    .ges-prod { transition: scale 140ms ease-out; }
+    .ges-prod:active:not(:disabled) { scale: 0.965; transition-duration: 60ms; }
+}
+
 /* Misma proporción para todas: las fotos del menu vienen de cualquier tamaño */
 .ges-prod__img {
     display: block;

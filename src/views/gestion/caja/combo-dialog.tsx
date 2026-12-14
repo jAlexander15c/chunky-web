@@ -62,7 +62,7 @@ const ComboSlotPicker = ({ slot, items, choice, onChange }: IComboSlotPickerProp
 
 interface IComboDialogProps {
     combo: IPublicCombo;
-    onAdd: (choices: IComboChoice[], note: string | null) => Promise<void>;
+    onAdd: (choices: IComboChoice[], note: string | null) => void;
     onClose: () => void;
 }
 
@@ -70,7 +70,6 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
     const { items, isLoading } = useComboItems(true);
     const [picked, setPicked] = useState<(IComboChoice | null)[]>(() => combo.slots.map(() => null));
     const [note, setNote] = useState("");
-    const [isSending, setIsSending] = useState(false);
 
     // Un hueco con un solo producto ya viene elegido, si se puede vender
     const choices = combo.slots.map((slot, index) => {
@@ -83,7 +82,7 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
     const pricing = getComboPricing(combo, choices, items);
 
     const dialog = useRef<HTMLDivElement>(null);
-    useModalLock(dialog, isSending ? undefined : onClose);
+    useModalLock(dialog, onClose);
 
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Combo ${combo.name}`}>
@@ -116,15 +115,12 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
                     <p className="ges-note">Falta elegir: {missing.map((slot) => slot.label).join(", ")}</p>
                 ) : null}
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="ges-btn" onClick={onClose}>Cancelar</button>
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"
-                        disabled={isSending || isLoading || missing.length > 0}
-                        onClick={async () => {
-                            setIsSending(true);
-                            await onAdd(ready, note.trim() || null);
-                        }}
+                        disabled={isLoading || missing.length > 0}
+                        onClick={() => onAdd(ready, note.trim() || null)}
                     >
                         Agregar · {formatCash(pricing.unit)}
                     </button>

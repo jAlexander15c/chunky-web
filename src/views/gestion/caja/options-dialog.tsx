@@ -11,7 +11,7 @@ interface IOptionsDialogProps {
     item: IItem;
     /** La pasta exige una opcion de cada grupo (pasta, salsa y proteina); lo demas es opcional. */
     isEveryGroupRequired?: boolean;
-    onAdd: (modifierOptionIds: string[], note: string | null) => Promise<void>;
+    onAdd: (chosen: ICartModifier[], note: string | null) => void;
     onClose: () => void;
 }
 
@@ -23,7 +23,6 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
         optionIds: chosen.map((entry) => entry.modifierOptionId),
     });
     const [note, setNote] = useState("");
-    const [isSending, setIsSending] = useState(false);
 
     const unavailable = !hasItemAvailableForSale(item) || hasSoldOutSelection(chosen, modifiers);
     const itemModifiers = getItemModifiers(item, modifiers, chosen.map((entry) => entry.modifierOptionId));
@@ -32,7 +31,7 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
         : [];
 
     const dialog = useRef<HTMLDivElement>(null);
-    useModalLock(dialog, isSending ? undefined : onClose);
+    useModalLock(dialog, onClose);
 
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Opciones de ${item.item_name}`}>
@@ -56,15 +55,12 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
                     <p className="ges-note">Falta elegir: {missingGroups.map((modifier) => modifier.name).join(", ")}</p>
                 ) : null}
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="ges-btn" onClick={onClose}>Cancelar</button>
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"
-                        disabled={isSending || unavailable || missingGroups.length > 0}
-                        onClick={async () => {
-                            setIsSending(true);
-                            await onAdd(chosen.map((one) => one.modifierOptionId), note.trim() || null);
-                        }}
+                        disabled={unavailable || missingGroups.length > 0}
+                        onClick={() => onAdd(chosen, note.trim() || null)}
                     >
                         Agregar
                     </button>

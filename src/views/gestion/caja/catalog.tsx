@@ -9,6 +9,7 @@ interface ICatalogProps {
     currentCategory: string | undefined;
     error: string;
     hasShift: boolean;
+    isWorking: boolean;
     search: string;
     onSearchChange: (text: string) => void;
     /** Los combos y productos que se ven ahora: los de la pestaña o, si se busca, los que coinciden. */
@@ -26,6 +27,7 @@ export const Catalog = ({
     currentCategory,
     error,
     hasShift,
+    isWorking,
     search,
     onSearchChange,
     combos,
@@ -85,7 +87,7 @@ export const Catalog = ({
                         key={combo.id}
                         type="button"
                         className="ges-prod"
-                        disabled={!hasShift}
+                        disabled={!hasShift || isWorking}
                         onClick={() => onPickCombo(combo)}
                     >
                         <span className="ges-prod__img ges-prod__img--none ges-prod__img--combo" aria-hidden="true">
@@ -103,7 +105,7 @@ export const Catalog = ({
                         key={item.id}
                         type="button"
                         className="ges-prod"
-                        disabled={!hasShift}
+                        disabled={!hasShift || isWorking}
                         onClick={() => onAddItem(item)}
                     >
                         {item.image_url ? (

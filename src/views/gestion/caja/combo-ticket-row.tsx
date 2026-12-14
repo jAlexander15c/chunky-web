@@ -6,13 +6,15 @@ interface IComboTicketRowProps {
     lines: ITicketLine[];
     isSent: boolean;
     canMove: boolean;
+    isLocked: boolean;
+    isWorking?: boolean;
     onQuantity: (quantity: number) => void;
     onMove: () => void;
     onNote: (line: ITicketLine) => void;
 }
 
 /** Un combo en la cuenta: la cantidad, quitar y pasar a otra cuenta van por el grupo entero. */
-export const ComboTicketRow = ({ combo, lines, isSent, canMove, onQuantity, onMove, onNote }: IComboTicketRowProps) => {
+export const ComboTicketRow = ({ combo, lines, isSent, canMove, isLocked, isWorking, onQuantity, onMove, onNote }: IComboTicketRowProps) => {
     const quantity = lines[0].quantity;
     const total = lines.reduce((sum, line) => sum + getTicketLineTotal(line), 0);
 
@@ -27,7 +29,7 @@ export const ComboTicketRow = ({ combo, lines, isSent, canMove, onQuantity, onMo
                         {line.modifiers.length > 0 ? ` · ${formatModifierOptions(line.modifiers)}` : ""}
                         {line.note ? <em> · Nota: {line.note}</em> : null}
                         {!isSent ? (
-                            <button type="button" className={`ges-tl__part-note${line.note ? " has-note" : ""}`} onClick={() => onNote(line)}>
+                            <button type="button" className={`ges-tl__part-note${line.note ? " has-note" : ""}`} disabled={isLocked} onClick={() => onNote(line)}>
                                 Nota
                             </button>
                         ) : null}
@@ -37,11 +39,11 @@ export const ComboTicketRow = ({ combo, lines, isSent, canMove, onQuantity, onMo
             <small>
                 {!isSent ? (
                     <>
-                        <button type="button" aria-label={`Quitar un combo ${combo.comboName}`} onClick={() => onQuantity(quantity - 1)}>
+                        <button type="button" aria-label={`Quitar un combo ${combo.comboName}`} disabled={isWorking || lines[0].id < 0} onClick={() => onQuantity(quantity - 1)}>
                             −
                         </button>
                         <em>{formatQuantity(quantity)}</em>
-                        <button type="button" aria-label={`Agregar un combo ${combo.comboName}`} onClick={() => onQuantity(quantity + 1)}>
+                        <button type="button" aria-label={`Agregar un combo ${combo.comboName}`} disabled={isWorking || lines[0].id < 0} onClick={() => onQuantity(quantity + 1)}>
                             +
                         </button>
                     </>
@@ -50,7 +52,7 @@ export const ComboTicketRow = ({ combo, lines, isSent, canMove, onQuantity, onMo
                 )}
                 × {formatCash(combo.comboPrice)}
                 {canMove ? (
-                    <button type="button" className="ges-tl__move" onClick={onMove}>
+                    <button type="button" className="ges-tl__move" disabled={isLocked} onClick={onMove}>
                         Pasar a…
                     </button>
                 ) : null}
