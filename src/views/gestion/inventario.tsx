@@ -189,7 +189,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 ]);
 
                 // Las galletas y postres por lotes se manejan en Productos, no como insumos
-                setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT"));
+                setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT" && supply.preparationMode !== "MADE_TO_ORDER"));
                 setProducts(productsData.products);
                 setMovements(movementsData.movements);
                 setExpiredLots(expiredData.lots);
@@ -323,7 +323,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     </QuickIcon>
                     <span>
                         <b>Preparé</b>
-                        <small>Salsas, masas, rellenos</small>
+                        <small>Una vez por tanda guardada</small>
                     </span>
                 </button>
                 <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "pick", action: "count" })}>
@@ -333,7 +333,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     </QuickIcon>
                     <span>
                         <b>Conté</b>
-                        <small>Lo que hay ahora</small>
+                        <small>Total físico · calculamos la diferencia</small>
                     </span>
                 </button>
                 <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "product-waste" })}>
@@ -413,7 +413,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                             {isBatch
                                 ? "Por lotes · " + (product.nextExpiration ? expirationLabel(product.nextExpiration) : "sin vencimiento") + (product.shelfLifeDays ? " · dura " + product.shelfLifeDays + " días" : "")
                                 : isMadeToOrder
-                                  ? "Se prepara al momento · descuenta su receta"
+                                  ? "Al vender se descuentan los ingredientes"
                                   : "Producidos hoy: " + formatQuantity(product.producedToday)}
                         </div>
                         {isBatch && expiredUnits > 0 ? (
@@ -581,6 +581,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
 
                     {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
+                    {isProducts ? <p className="ropt-hint">Aquí ves productos con registro de inventario. En Recetas está todo el menú. Las ventas descuentan lo usado al procesar el recibo.</p> : null}
                     {isLoading ? (
                         <OpsSkeleton label="Cargando…" />
                     ) : listLength === 0 ? (
@@ -590,7 +591,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                 : isProducts
                                   ? "Ningún producto lleva stock todavía. Toca «Llegó un lote» para registrar el primero."
                                   : view === "elaborados"
-                                    ? "Todavía no hay elaborados. Créalos en Recetas → Elaborados."
+                                    ? "Todavía no hay elaborados. Créalos en Recetas → Preparaciones."
                                     : `Todavía no hay insumos de ${SUPPLY_CATEGORY_LABEL[category].toLowerCase()}. El administrador los da de alta desde el tablero.`}
                         />
                     ) : isProducts ? (
@@ -627,7 +628,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
             {content}
 
             <section className="ges-mine">
-                <h2>Lo que registraste hoy</h2>
+                <h2>Tus movimientos de hoy</h2>
+                <p className="ropt-hint">Para comprobar una venta automática, busca su recibo en Admin → Inventario → Historial.</p>
                 {movements.length === 0 ? (
                     <OpsEmpty title="Nada todavía. Lo que cargues aparece aquí." />
                 ) : (
@@ -647,6 +649,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                               : MOVEMENT_LABEL[movement.type] ?? movement.type}
                                     </b>{" "}
                                     · {movement.name}{" "}
+                                    {movement.reference && movement.referenceType !== "INVENTORY_EXIT" ? <small> · {movement.reference}</small> : null}
+                                    {movement.note && movement.referenceType !== "PRODUCT_EXPIRY_EXTENDED" ? <small> · {movement.note}</small> : null}
                                     <em>
                                         {/* En un conteo importa lo que se contó, no la diferencia que corrigió */}
                                         {/* Un lote que sigue bueno no mueve unidades: lo que cuenta es la fecha nueva */}

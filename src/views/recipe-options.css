@@ -201,3 +201,18 @@
 .ropt-edit:focus-visible,
 .ropt-seg button:focus-visible,
 .ropt-add:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.recipe-preview {
+    padding: 12px 14px;
+    border: 1px solid currentColor;
+    border-radius: 14px;
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+}
+.recipe-preview summary { cursor: pointer; font-weight: 700; }
+.recipe-preview ul { padding: 0; margin: 12px 0; }
+.recipe-preview li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.recipe-preview li b { flex-shrink: 0; }
+.recipe-preview fieldset { border: 0; padding: 0; margin-top: 12px; }
+.recipe-preview label { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
+.recipe-preview input { width: 18px; height: 18px; }

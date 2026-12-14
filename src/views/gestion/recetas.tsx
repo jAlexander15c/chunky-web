@@ -4,10 +4,11 @@ import { FullSheet, OpsEmpty, OpsSkeleton } from "@/components";
 import { HttpError, fetchGestionSupplies, formatQuantity } from "@/helpers";
 import type { ISupplyStatus } from "@/helpers";
 import { getIntermediateUnitLabel } from "@/helpers/elaborados";
-import { deleteRecipe, fetchRecipe, fetchRecipeCatalog, isIntermediate, saveRecipe } from "@/helpers/inventory";
+import { RecipePreview } from "../recipe-preview";
+import { canUseInRecipe, deleteRecipe, fetchRecipe, fetchRecipeCatalog, isIntermediate, saveRecipe } from "@/helpers/inventory";
 import type { IOptionRule, IRecipeCatalog, IRecipeCatalogProduct, ProductAvailability, Recipe } from "@/helpers/inventory";
 
-import { setOptionRuleOverride } from "@/helpers/recipe-option-rules";
+import { getEffectiveOptionRules, setOptionRuleOverride } from "@/helpers/recipe-option-rules";
 
 import { RecipeOptions } from "../recipe-options";
 import { ElaboradoSheet } from "./elaborado-sheet";
@@ -43,7 +44,7 @@ const isInFilter = (product: IRecipeCatalogProduct, filter: RecipeFilter) =>
 /** La línea de estado de cada producto en la lista. */
 const getProductMeta = (product: IRecipeCatalogProduct) => {
     if (product.productionMode === "BATCH") return `Por lotes · quedan ${product.usableStock ?? 0}`;
-    if (!product.hasRecipe) return "Se vende sin controlar insumos";
+    if (!product.hasRecipe) return "Sin receta de insumos · abre para configurar cantidades";
     if (product.availabilityMode === "MANUAL_OFF") return "Apagado a mano";
     const limit = product.limitingIngredient ? ` · limita ${product.limitingIngredient}` : "";
     return product.isAvailable
@@ -79,12 +80,14 @@ interface IRecipeSheetProps {
     catalog: IRecipeCatalog;
     supplies: ISupplyStatus[];
     onRulesSaved: (optionId: string, rules: IOptionRule[]) => void;
+    onCreated: (id: number) => Promise<ISupplyStatus | undefined>;
     onChanged: () => Promise<void>;
     onClose: () => void;
 }
 
 /** La receta de un producto al momento, con lo que hace cada opción de sus modificadores. */
-const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChanged, onClose }: IRecipeSheetProps) => {
+const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChanged, onCreated, onClose }: IRecipeSheetProps) => {
+    const [creating, setCreating] = useState(false);
     const isBatch = product.productionMode === "BATCH";
     const [recipe, setRecipe] = useState<Recipe>(() => getBlankRecipe(product));
     const [availability, setAvailability] = useState<ProductAvailability | null>(null);
@@ -170,6 +173,7 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
     const ingredientCount = recipe.ingredients.length;
 
     return (
+        <>
         <FullSheet
             title={`${getFullName(product)} · Receta`}
             onClose={onClose}
@@ -188,7 +192,7 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
                               <button
                                   type="button"
                                   className="ges-btn ges-btn--solid"
-                                  disabled={busy || ingredientCount === 0 || (isSaved && !isDirty)}
+                                  disabled={busy || ingredientCount === 0 || !(Number(recipe.yieldQuantity) > 0) || recipe.ingredients.some((i) => !(Number(i.quantity) > 0)) || (isSaved && !isDirty)}
                                   onClick={save}
                               >
                                   {busy ? "Guardando…" : isSaved && !isDirty ? "Guardada" : "Guardar receta"}
@@ -199,14 +203,16 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
         >
             {() => (
                 <div className="ges-rec-sheet">
-                    {isBatch ? null : isLoading ? (
+                    {isBatch ? (
+                        <p className="ropt-hint">Al vender sale una unidad del lote y se descuentan los extras elegidos. Registra las unidades recibidas en «Llegó un lote».</p>
+                    ) : isLoading ? (
                         <OpsSkeleton label="Cargando…" />
                     ) : (
                         <>
                             <div className="ges-rec-head">
                                 <div className="ges-field ges-field--sm">
                                     <span>Preparación</span>
-                                    <p className="ges-rec-static">Al momento</p>
+                                    <p className="ges-rec-static">Al pedir</p>
                                 </div>
                                 <label className="ges-field ges-field--sm">
                                     <span>Rinde (unidades)</span>
@@ -228,11 +234,17 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
                                 onChange={(ingredients) => update({ ingredients })}
                             />
 
+                            <button type="button" className="ges-btn" onClick={() => setCreating(true)}>+ Crear preparación</button>
+                            <RecipePreview token={token} scope="gestion" draft={recipe} variantId={product.variantId}
+                                label={"Al vender 1 " + getFullName(product)}
+                                options={productModifiers.flatMap((mod) => mod.options.filter((opt) =>
+                                    getEffectiveOptionRules(catalog.rules, catalog.ruleOverrides ?? [], product.variantId, opt.id).length > 0))} />
+
                             {isSaved && availability && !isDirty ? (
                                 <p className={`ges-rec-state${availability.isAvailable ? "" : " is-off"}`}>
-                                    {availability.isAvailable
-                                        ? `Se pueden preparar ${availability.maxProducible}`
-                                        : "Apagado en la tienda y en el mostrador: no alcanza"}
+                                    {availability.availabilityMode === "AUTOMATIC"
+                                        ? `Alcanza para ${availability.maxProducible} sin extras`
+                                        : availability.isAvailable ? "Encendido manualmente" : "Apagado manualmente"}
                                     {availability.limitingIngredient ? ` · limita ${availability.limitingIngredient}` : ""}
                                 </p>
                             ) : null}
@@ -281,6 +293,9 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
                     ) : null}
 
                     <h3 className="ges-avail-group__title">Opciones</h3>
+                    {!isBatch && !isSaved && productModifiers.length ? (
+                        <p className="ropt-hint">Guarda la receta del producto para que las ventas descuenten sus opciones.</p>
+                    ) : null}
                     <RecipeOptions
                         token={token}
                         scope="gestion"
@@ -288,8 +303,7 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
                         variantId={product.variantId}
                         modifiers={productModifiers}
                         usedBy={usedBy}
-                        // Los elaborados van en la receta del producto, no en una opción
-                        supplies={supplies.filter((supply) => !isIntermediate(supply))}
+                        supplies={supplies.filter(canUseInRecipe)}
                         recipeSupplyIds={recipe.ingredients.map((entry) => entry.inventoryItemId)}
                         rules={catalog.rules}
                         ruleOverrides={catalog.ruleOverrides ?? []}
@@ -299,6 +313,16 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
                 </div>
             )}
         </FullSheet>
+        {creating ? (
+            <ElaboradoSheet token={token} supplyId={null} supplies={supplies} onClose={() => setCreating(false)}
+                onSaved={async (id) => {
+                    const created = await onCreated(id);
+                    if (created) update({ ingredients: [...recipe.ingredients, {
+                        inventoryItemId: id, name: created.name, quantity: "", unit: created.unit,
+                    }] });
+                }} />
+        ) : null}
+        </>
     );
 };
 
@@ -396,7 +420,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                     aria-selected={kind === option}
                     onClick={() => openKind(option)}
                 >
-                    {option === "productos" ? "Productos" : "Elaborados"}
+                    {option === "productos" ? "Productos" : "Preparaciones"}
                 </button>
             ))}
         </div>
@@ -421,12 +445,11 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                             onChange={(event) => setSearch(event.target.value)}
                         />
                         <button type="button" className="ges-btn ges-btn--solid" onClick={() => setOpenElaborado("new")}>
-                            + Nuevo elaborado
+                            + Crear preparación
                         </button>
                     </div>
                     <p className="ropt-hint">
-                        Lo que se hace en el local con otros insumos: salsas, masas, rellenos. No se vende directo. Al registrar
-                        «Preparé» descuenta sus ingredientes.
+                        Al pedir, la venta descuenta los ingredientes. Por tanda, registra «Preparé» cuando la guardes.
                     </p>
 
                     {error ? (
@@ -443,17 +466,18 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                         <ul className="ges-avail-list">
                             {elaborados.map((supply) => {
                                 const unit = getIntermediateUnitLabel(supply.unit);
-                                const isLow = supply.state === "comprar";
+                                const onDemand = supply.preparationMode === "MADE_TO_ORDER";
+                                const isLow = !onDemand && supply.state === "comprar";
                                 return (
                                     <li key={supply.id}>
                                         <button type="button" className="ges-avail ges-rec-row" onClick={() => setOpenElaborado(supply.id)}>
                                             <span className="ges-avail__body">
                                                 <span className="ges-avail__name">{supply.name}</span>
                                                 <span className="ges-avail__meta">
-                                                    Quedan {formatQuantity(supply.stock)} {unit} · mínimo {formatQuantity(supply.minStock)} {unit}
+                                                    {onDemand ? "Se descuenta al vender" : `Quedan ${formatQuantity(supply.stock)} ${unit} · mínimo ${formatQuantity(supply.minStock)} ${unit}`}
                                                 </span>
                                             </span>
-                                            <span className={`ges-chip ${isLow ? "is-off" : ""}`}>{isLow ? "Preparar" : "Bien"}</span>
+                                            <span className={`ges-chip ${isLow ? "is-off" : ""}`}>{onDemand ? "Al pedir" : isLow ? "Preparar" : "Por tanda"}</span>
                                         </button>
                                     </li>
                                 );
@@ -482,6 +506,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
         <>
             {kindSwitch}
             <main className="ges-main">
+                <p className="ropt-hint">Variantes del menú de la tienda, incluso las que aún no tienen registro de inventario.</p>
                 <div className="ges-avail-filters">
                     <label className="ges-sr-only" htmlFor="ges-rec-search">
                         Buscar producto
@@ -566,6 +591,12 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                                 } : current
                             )
                         }
+                        onCreated={async (id) => {
+                            const data = await fetchGestionSupplies(token);
+                            setSupplies(data.supplies);
+                            onSuppliesChanged?.();
+                            return data.supplies.find((supply) => supply.id === id);
+                        }}
                         onChanged={() => load()}
                         onClose={closeSheet}
                     />

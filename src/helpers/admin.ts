@@ -33,6 +33,8 @@ export interface ISupplySubcategory {
 }
 
 export interface ISupplyStatus {
+    preparationMode?: "BATCH" | "MADE_TO_ORDER";
+    canUseInRecipe?: boolean;
     /** null o ausente = sin tipo. Los elaborados no llevan tipo. */
     subcategoryId?: number | null; subcategoryName?: string | null;
     inventoryType?:InventoryType; baseUnit?:string; contentUnit?:string; unitsPerPurchase?:string|null; isPerishable?:boolean; shelfLifeDays?:number|null; nextExpiration?:string|null; expiredStock?:string; discardedStock?:string;
@@ -71,6 +73,8 @@ export interface IProductStatus extends Partial<ProductAvailability> {
 }
 
 export interface IMovement {
+    referenceId?: string | null;
+    batchId?: number | null;
     referenceType?: string | null;
     id: number;
     kind: "supply" | "product";

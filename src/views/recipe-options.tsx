@@ -158,7 +158,7 @@ const OptionRuleModal = ({
                 <h3>
                     {modifier.name} · {option.name}
                 </h3>
-                <p className="ropt-hint">Solo se aplica a este producto.</p>
+                <p className="ropt-hint">Los cambios que guardes aquí solo se aplican a este producto.</p>
                 <div className="ropt-seg" role="radiogroup" aria-label="Qué hace esta opción">
                     {(
                         [
@@ -187,7 +187,7 @@ const OptionRuleModal = ({
                                 <div key={index} className="ropt-row">
                                     <div className="ropt-field--grow">
                                         <SearchPicker
-                                            label="Insumo"
+                                            label="Insumo o preparación"
                                             options={pickerOptions}
                                             value={row.supplyId === "" ? null : row.supplyId}
                                             limit={5}
@@ -330,11 +330,11 @@ export const RecipeOptions = ({
     const [editing, setEditing] = useState<{ modifier: IModifier; option: IModifierOption } | null>(null);
 
     if (!modifiers.length)
-        return <p className="ropt-hint">Este producto no tiene modificadores. Se vende solo con su receta.</p>;
+        return <p className="ropt-hint">Este producto no tiene modificadores.</p>;
 
     return (
         <div className="ropt">
-            <p className="ropt-hint">Solo se aplica a este producto.</p>
+            <p className="ropt-hint">Si un extra usa inventario, entra en Editar y elige qué suma y cuánto.</p>
             {isBatch ? (
                 <p className="ropt-hint">
                     Se prepara por lotes: la receta ya se gastó al producir. Aquí solo cuentan las opciones que suman, como
@@ -357,13 +357,17 @@ export const RecipeOptions = ({
                                         <div className="ropt-opt__body">
                                             <b>{option.name}</b>
                                             <div className="ropt-opt__rules">
-                                                {optionRules.length === 0 ? <span className="ropt-chip">Sin cambios</span> : null}
+                                                {optionRules.length === 0 ? <span className="ropt-chip">Sin descuento adicional</span> : null}
+                                                {optionRules.length && !ruleOverrides?.some((entry) => entry.variantId === variantId && entry.optionId === option.id)
+                                                    ? <small>Regla compartida</small> : null}
                                                 {optionRules.map((rule) => (
                                                     <span key={rule.supplyId} className="ropt-opt__rule">
                                                         <span className={`ropt-chip ${rule.replacesSupplyId !== null ? "is-swap" : "is-add"}`}>
                                                             {rule.replacesSupplyId !== null ? "Cambia" : "Suma"}
                                                         </span>
                                                         {getRuleSummary(rule)}
+                                                        {!supplies.some((s) => s.id === rule.supplyId) ? " · Revisar ingrediente" : ""}
+                                                        {rule.replacesSupplyId !== null && (isBatch || !recipeSupplyIds.includes(rule.replacesSupplyId)) ? " · No se aplica a esta receta" : ""}
                                                     </span>
                                                 ))}
                                                 {option.isOutOfStock ? <span className="ropt-chip is-out">Agotada</span> : null}

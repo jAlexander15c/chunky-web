@@ -236,7 +236,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                 setSubcategories(typesData.subcategories);
                 setReceiptFailures(failureData.failures);
                 // El inventario de un producto por lotes se ve en Productos, no como insumo (igual que en Gestión)
-                setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT"));
+                setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT" && supply.preparationMode !== "MADE_TO_ORDER"));
                 setProducts(productsData.products);
                 setError("");
             } catch (requestError) {
@@ -462,12 +462,15 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
         <>
             {error ? <p className="adm-error">{error}</p> : null}
 
-            {receiptFailures.length > 0 ? <div className="adm-error" role="alert"><strong>{receiptFailures.length} venta(s) pendientes de conciliar inventario.</strong><p>Revisa los lotes y registra el conteo físico necesario. Se reintentará solo.</p>{receiptFailures.map(failure=><p key={failure.receiptNumber}>Recibo {failure.receiptNumber}: {failure.error}</p>)}</div> : null}
+            {receiptFailures.length > 0 ? <div className="adm-error" role="alert"><strong>{receiptFailures.length} venta(s) pendientes de conciliar inventario.</strong><p>El recibo completo queda pendiente. Revisa la receta y las entradas que falten. Se reintenta automáticamente. Evita contar lo que queda después de vender hasta que se aplique el descuento.</p>{receiptFailures.map(failure=><p key={failure.receiptNumber}>Recibo {failure.receiptNumber}: {failure.error}</p>)}</div> : null}
 
             <div className="adm-inv__head">
                 <div>
                     <h2 className="script">Inventario</h2>
-                    <span className="adm-band__sub">Entran por compra, bajan por conteo</span>
+                    <span className="adm-band__sub">{tab === "productos" ? "Variantes con registro de inventario. Recetas incluye todo el menú de la tienda."
+                        : tab === "elaborados" ? "Entran con Preparé y salen al usarlos. Las preparaciones al pedir están en Recetas."
+                        : tab === "historial" ? "Busca la venta, tanda, conteo o merma que cambió las existencias."
+                        : "Entran por compra. Las ventas y tandas descuentan lo usado. Contar ajusta al total físico."}</span>
                 </div>
                 <div className="adm-inv__actions">
                     <button type="button" className="adm-btn" onClick={() => setIsCreatingSupply(true)}>
@@ -740,7 +743,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                         <div className="adm-band__head">
                             <h2 className="script">Movimientos</h2>
                             <span className="adm-band__sub">Todo lo que entró y salió, sin importar de dónde vino</span>
-                            <span className="adm-src is-own">Postgres</span>
+                            <span className="adm-src is-own">Inventario</span>
                         </div>
 
                         <div className="adm-card">
@@ -795,6 +798,9 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                             <span className={`adm-tag is-${movement.type}`}>{movement.referenceType==="PRODUCT_RECEIPT"?"Lote":movement.referenceType==="SUPPLY_PRODUCTION"&&movement.type==="produccion"?"Preparación":MOVEMENT_LABEL[movement.type]}</span>
                                             <span className="adm-mv__what">
                                                 {movement.name}
+                                                {movement.batchId ? <small> · Lote #{movement.batchId}</small> : null}
+                                                {movement.balance !== null ? <small> · Saldo {formatQuantity(movement.balance)} {movement.unit}</small> : null}
+                                                {movement.note ? <small> · {movement.note}</small> : null}
                                                 {(movement as IWasteMovement).wasteReason ? (
                                                     <span className={`adm-tag is-waste-${(movement as IWasteMovement).wasteReason} adm-mv__reason`}>{WASTE_REASON_LABEL[(movement as IWasteMovement).wasteReason!]}</span>
                                                 ) : null}

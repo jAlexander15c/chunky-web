@@ -117,7 +117,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
                 ]);
 
                 setDashboard(dashboardData);
-                setSupplies(suppliesData.supplies);
+                setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT" && supply.preparationMode !== "MADE_TO_ORDER"));
                 setError("");
             } catch (requestError) {
                 if (signal?.aborted) return;
@@ -170,7 +170,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
     const changeAnalyticsPeriod = (next: PeriodSelection) =>
         setSearchParams((current) => writeAnalyticsFilters(current, { ...analyticsFilters, ...getSelectionRange(next) }), { replace: true });
 
-    const toBuy = supplies.filter((supply) => supply.state === "comprar");
+    const toBuy = supplies.filter((supply) => supply.inventoryType !== "INTERMEDIATE" && supply.state === "comprar");
 
     /** El número junto a la sección: insumos por comprar o descuadres sin resolver. */
     const getSectionBadge = (id: AdminSection) => {

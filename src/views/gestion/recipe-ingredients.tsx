@@ -1,6 +1,6 @@
 import { SUPPLY_CATEGORY_LABEL } from "@/helpers";
 import type { ISupplyStatus } from "@/helpers";
-import { compatibleUnits, isIntermediate } from "@/helpers/inventory";
+import { canUseInRecipe, compatibleUnits, isIntermediate } from "@/helpers/inventory";
 import { isDiscontinued } from "@/helpers/discontinued";
 import type { IPickerOption } from "@/helpers/search-picker";
 import { SearchPicker } from "@/components/search-picker";
@@ -29,11 +29,11 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
     // Lo que se puede agregar, con su grupo (categoría o "Elaborado") para buscarlo también por ahí
     const addableOptions: IPickerOption<number>[] = supplies
         // Gestión ya no recibe lo que no se usa; el filtro cubre cualquier lista que lo traiga
-        .filter((supply) => !isDiscontinued(supply) && !ingredients.some((entry) => entry.inventoryItemId === supply.id))
+        .filter((supply) => canUseInRecipe(supply) && !ingredients.some((entry) => entry.inventoryItemId === supply.id))
         .map((supply) => ({
             id: supply.id,
             label: supply.name,
-            detail: `${isIntermediate(supply) ? "Elaborado" : SUPPLY_CATEGORY_LABEL[supply.category]} · ${supply.unit === "unit" ? "u" : supply.unit}`,
+            detail: `${isIntermediate(supply) ? (supply.preparationMode === "MADE_TO_ORDER" ? "Al pedir" : "Por tanda") : SUPPLY_CATEGORY_LABEL[supply.category]} · ${supply.unit === "unit" ? "u" : supply.unit}`,
         }));
 
     return (
@@ -48,8 +48,9 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
                             <li key={ingredient.inventoryItemId} className="ges-rec-ing">
                                 <b>
                                     {name}
+                                    {!supply || !canUseInRecipe(supply) ? <small> · Revisar vínculo en Inventario</small> : null}
                                     {supply && isDiscontinued(supply) ? " (ya no se usa)" : ""}
-                                    {supply && isIntermediate(supply) ? <small className="ges-elab-tag">Elaborado</small> : null}
+                                    {supply && isIntermediate(supply) ? <small className="ges-elab-tag">{supply.preparationMode === "MADE_TO_ORDER" ? "Al pedir" : "Por tanda"}</small> : null}
                                 </b>
                                 <label className="ges-field ges-field--sm ges-rec-ing__qty">
                                     <span className="ges-sr-only">Cantidad de {name}</span>
@@ -64,7 +65,7 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
                                     <select value={ingredient.unit} onChange={(event) => update(index, { unit: event.target.value })}>
                                         {compatibleUnits(baseUnit).map((unit) => (
                                             <option key={unit} value={unit}>
-                                                {unit === "unit" ? "u" : unit}
+                                                {unit === "unit" ? "u" : unit === "portion" ? "porciones" : unit}
                                             </option>
                                         ))}
                                     </select>
@@ -90,7 +91,7 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
             ) : null}
             <SearchPicker
                 label="Agregar ingrediente"
-                placeholder="Busca el insumo (leche, harina…)"
+                placeholder="Busca un insumo o preparación"
                 options={addableOptions}
                 value={null}
                 emptyText="Ningún insumo coincide."
@@ -99,7 +100,7 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
                     if (supply)
                         onChange([
                             ...ingredients,
-                            { inventoryItemId: supply.id, name: supply.name, quantity: "1", unit: supply.unit, baseUnit: supply.unit } as T,
+                            { inventoryItemId: supply.id, name: supply.name, quantity: "", unit: supply.unit, baseUnit: supply.unit } as T,
                         ]);
                 }}
             />

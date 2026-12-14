@@ -13,12 +13,13 @@ import {
     saveRecipe,
     deleteRecipe,
     fetchOptionRules,
-    isIntermediate,
+    canUseInRecipe,
 } from "@/helpers/inventory";
-import { setOptionRuleOverride } from "@/helpers/recipe-option-rules";
+import { getEffectiveOptionRules, setOptionRuleOverride } from "@/helpers/recipe-option-rules";
 import { isDiscontinued } from "@/helpers/discontinued";
 import type { IOptionRule, IOptionRuleOverride } from "@/helpers/inventory";
 import type { IModifier } from "@/helpers/modifiers";
+import { RecipePreview } from "./recipe-preview";
 import { RecipeOptions } from "./recipe-options";
 import type { AvailabilityMode, ProductAvailability, ProductionPreview, Recipe } from "@/helpers/inventory";
 import { HttpError } from "@/helpers/getHttp";
@@ -247,8 +248,7 @@ export const RecipeDialog = ({
                             ) : null}
                         </div>
                         <p className="adm-form__note">
-                            Ingredientes necesarios para producir {recipe.yieldQuantity || "…"} unidades. Se descontarán
-                            en sus unidades de consumo.
+                            Guardar la receta no cambia las existencias. {recipe.productionMode === "BATCH" ? "Los ingredientes se descuentan al producir la tanda." : "Los ingredientes se descuentan al vender."}
                         </p>
                         <div className="adm-scroll">
                             <table className="adm-table adm-table--compact ops-stack">
@@ -265,7 +265,7 @@ export const RecipeDialog = ({
                                         <tr key={i.inventoryItemId}>
                                             <td data-label="Ingrediente">
                                                 {i.name ?? supplies.find((s) => s.id === i.inventoryItemId)?.name}
-                                                {isDiscontinued(supplies.find((s) => s.id === i.inventoryItemId) ?? {}) ? " (ya no se usa)" : ""}
+                                                {!supplies.some((s) => s.id === i.inventoryItemId && canUseInRecipe(s)) ? " · Revisar vínculo en Inventario" : ""}
                                             </td>
                                             <td data-label="Cantidad">
                                                 <input
@@ -354,7 +354,7 @@ export const RecipeDialog = ({
                                             {
                                                 inventoryItemId: s.id,
                                                 name: s.name,
-                                                quantity: "1",
+                                                quantity: "",
                                                 unit: s.unit,
                                                 baseUnit: s.unit,
                                             },
@@ -367,7 +367,7 @@ export const RecipeDialog = ({
                                 .filter(
                                     (s) =>
                                         // Lo que ya no se usa no entra en recetas nuevas
-                                        !isDiscontinued(s) &&
+                                        canUseInRecipe(s) &&
                                         s.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
                                         !recipe.ingredients.some((i) => i.inventoryItemId === s.id) &&
                                         s.id !== recipe.outputSupplyId,
@@ -378,10 +378,14 @@ export const RecipeDialog = ({
                                     </option>
                                 ))}
                         </select>
+                        <RecipePreview token={token} scope="admin" draft={recipe} batch={recipe.productionMode === "BATCH"}
+                            options={recipe.productionMode === "BATCH" ? undefined : modifiers.flatMap((mod) => mod.options.filter((opt) =>
+                                getEffectiveOptionRules(rules, ruleOverrides, variantId, opt.id).length > 0))}
+                            variantId={variantId} label={recipe.productionMode === "BATCH" ? "Al preparar 1 tanda" : "Al vender 1 " + item.name} />
                         <div className="adm-modal__actions">
                             <button
                                 className="adm-btn adm-btn--solid"
-                                disabled={busy || recipe.ingredients.length === 0}
+                                disabled={busy || !recipe.ingredients.length || !(Number(recipe.yieldQuantity) > 0) || recipe.ingredients.some((i) => !(Number(i.quantity) > 0))}
                                 onClick={() =>
                                     void run(async () => {
                                         await saveRecipe(token, variantId, recipe);
@@ -416,8 +420,7 @@ export const RecipeDialog = ({
                                     variantId={variantId}
                                     modifiers={modifiers}
                                     usedBy={usedBy}
-                                    // Los elaborados van en la receta del producto, no en una opción
-                                    supplies={supplies.filter((supply) => !isIntermediate(supply))}
+                                    supplies={supplies.filter(canUseInRecipe)}
                                     recipeSupplyIds={recipe.ingredients.map((i) => i.inventoryItemId)}
                                     rules={rules}
                                     ruleOverrides={ruleOverrides}

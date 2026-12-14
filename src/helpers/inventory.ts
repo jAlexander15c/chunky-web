@@ -329,6 +329,9 @@ export const fetchWasteReport = (token: string, from: string, to: string, signal
 
 export const INTERMEDIATE_UNITS = ["g", "kg", "ml", "l", "u", "portion"] as const;
 
+export const canUseInRecipe = (supply: ISupplyStatus) =>
+    supply.canUseInRecipe !== false && !supply.discontinuedAt && supply.inventoryType !== "PREPARED_PRODUCT";
+
 export const isIntermediate = (supply: { inventoryType?: string }) => supply.inventoryType === "INTERMEDIATE";
 
 export interface ISupplyRecipeIngredient {
@@ -341,6 +344,7 @@ export interface ISupplyRecipeIngredient {
 }
 
 export interface ISupplyRecipe {
+    preparationMode: "BATCH" | "MADE_TO_ORDER";
     supplyId: number;
     name: string;
     unit: string;
@@ -352,6 +356,7 @@ export interface ISupplyRecipe {
 }
 
 export interface IIntermediateInput {
+    preparationMode: "BATCH" | "MADE_TO_ORDER";
     name: string;
     unit: string;
     minStock: string;
@@ -390,6 +395,17 @@ export interface ISupplyProduction {
 
 const supplyPath = (supplyId: number, scope: Scope) => "/" + scope + "/supplies/" + supplyId;
 
+export const previewRecipe = (token: string, scope: Scope, draft: {
+    ingredients: IIntermediateInput["ingredients"];
+    yieldQuantity: string;
+    quantity: string;
+    variantId?: string;
+    optionIds: string[];
+}, signal: AbortSignal) =>
+    httpPost<{ consumption: { name: string; unit: string; quantity: string }[]; maximum: string; limitingIngredient: string }>(
+        "/" + scope + "/recipes/preview", draft, { ...inventoryHeaders(token, scope), signal },
+    );
+
 export const createIntermediate = (token: string, input: IIntermediateInput, scope: Scope) =>
     httpPost<{ recipe: ISupplyRecipe }>("/" + scope + "/elaborados", input, inventoryHeaders(token, scope));
 
@@ -405,6 +421,7 @@ export const saveSupplyRecipe = (token: string, supplyId: number, input: IInterm
         supplyPath(supplyId, scope) + "/recipe",
         {
             name: input.name,
+            preparationMode: input.preparationMode,
             minStock: input.minStock,
             shelfLifeDays: input.shelfLifeDays,
             yieldQuantity: input.yieldQuantity,

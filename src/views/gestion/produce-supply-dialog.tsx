@@ -6,7 +6,7 @@ import { normalizeSearchText } from "@/helpers/search-picker";
 import type { ISupplyStatus } from "@/helpers";
 import { getBatchShortcuts, getIntermediateUnitLabel, parsePositiveAmount } from "@/helpers/elaborados";
 import { fetchSupplyRecipe, previewSupplyProduction, produceSupply } from "@/helpers/inventory";
-import type { ISupplyProduction, ISupplyProductionPreview, ISupplyRecipe } from "@/helpers/inventory";
+import type { ISupplyProductionPreview, ISupplyRecipe } from "@/helpers/inventory";
 
 const PREVIEW_DELAY_MS = 300;
 
@@ -43,7 +43,7 @@ export const ProduceSupplyDialog = ({ token, elaborados, supply: initialSupply, 
                     />
                     <div className="fsheet__choices">
                         {elaborados.length === 0 ? (
-                            <p className="ges-empty">Todavía no hay elaborados. Créalos en Recetas → Elaborados.</p>
+                            <p className="ges-empty">Todavía no hay elaborados. Créalos en Recetas → Preparaciones.</p>
                         ) : matches.length === 0 ? (
                             <p className="ges-empty">Ningún elaborado coincide.</p>
                         ) : null}
@@ -77,7 +77,6 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
     const [actual, setActual] = useState("");
     // La vista previa recuerda para qué cantidad se calculó: si cambió, ya no se muestra
     const [previewFor, setPreviewFor] = useState<{ amount: number; data: ISupplyProductionPreview } | null>(null);
-    const [result, setResult] = useState<ISupplyProduction | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
     // Un toque doble no registra dos tandas; cambiar las cantidades es otra tanda
@@ -135,25 +134,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
     return (
         <FullSheet title={`Preparé · ${supply.name}`} onClose={onClose}>
             {(close) =>
-                result ? (
-                    <div className="ges-rec-sheet">
-                        <p className="ges-rec-state">
-                            Listo: entraron {quantity(result.quantity)} {unitLabel} de {supply.name}.
-                        </p>
-                        {result.shortfalls.length ? (
-                            <p className="ges-prep-warn">
-                                Quedó como faltante:{" "}
-                                {result.shortfalls.map((entry) => `${quantity(entry.missing)} ${entry.unit} de ${entry.name}`).join(", ")}.
-                                Se avisó a los admins.
-                            </p>
-                        ) : null}
-                        <div className="ges-rec-acts">
-                            <button type="button" className="ges-btn ges-btn--solid" onClick={() => close()}>
-                                Listo
-                            </button>
-                        </div>
-                    </div>
-                ) : (
+                (
                     <form
                         className="ges-rec-sheet"
                         onSubmit={(event) => {
@@ -171,10 +152,9 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                                 },
                                 "gestion"
                             )
-                                .then(async (data) => {
+                                .then(async () => {
                                     await onSaved();
-                                    if (data.shortfalls.length) setResult(data);
-                                    else close();
+                                    close();
                                 })
                                 .catch((requestError) =>
                                     setError(requestError instanceof HttpError ? requestError.message : "No pudimos registrar la tanda.")
@@ -185,7 +165,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                         {!recipe ? (
                             error ? null : <OpsSkeleton label="Cargando…" />
                         ) : !recipe.yieldQuantity || recipe.ingredients.length === 0 ? (
-                            <p className="ges-empty">Este elaborado no tiene receta. Ponla en Recetas → Elaborados.</p>
+                            <p className="ges-empty">Este elaborado no tiene receta. Ponla en Recetas → Preparaciones.</p>
                         ) : (
                             <>
                                 <label className="ges-field">
@@ -257,8 +237,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                                 )}
                                 {shortfalls.length ? (
                                     <p className="ges-prep-warn">
-                                        Según el sistema no alcanza {shortfalls.map((entry) => entry.name).join(", ")}. Se descuenta lo que hay, el
-                                        resto queda como faltante y les llega un aviso a los admins.
+                                        Según el sistema no alcanza {shortfalls.map((entry) => entry.name).join(", ")}. Revisa el conteo o registra la entrada antes de guardar la tanda.
                                     </p>
                                 ) : null}
                             </>
@@ -271,7 +250,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                         ) : null}
                         {recipe?.yieldQuantity && recipe.ingredients.length ? (
                             <div className="ges-rec-acts">
-                                <button type="submit" className="ges-btn ges-btn--solid" disabled={busy || actualAmount === null}>
+                                <button type="submit" className="ges-btn ges-btn--solid" disabled={busy || !preview?.sufficient || actualAmount === null}>
                                     {busy ? "Registrando…" : `Registrar ${actualAmount === null ? "" : `${formatQuantity(actualAmount)} ${unitLabel}`}`}
                                 </button>
                             </div>

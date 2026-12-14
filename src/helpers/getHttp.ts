@@ -41,10 +41,11 @@ const sendJson = async <T>(
     method: "POST" | "PUT" | "DELETE",
     path: string,
     body: unknown,
-    options?: { headers?: Record<string, string> }
+    options?: { headers?: Record<string, string>; signal?: AbortSignal }
 ): Promise<T> => {
     const res = await fetch(`${API_BASE}${path}`, {
         method,
+        signal: options?.signal,
         headers: {
             "Content-Type": "application/json",
             ...(API_KEY ? { "x-api-key": API_KEY } : {}),
@@ -64,7 +65,7 @@ const sendJson = async <T>(
 };
 
 /** POST JSON a chunky-api. Si falla, el HttpError trae el `message` del API cuando existe. */
-export const httpPost = <T>(path: string, body: unknown, options?: { headers?: Record<string, string> }) =>
+export const httpPost = <T>(path: string, body: unknown, options?: { headers?: Record<string, string>; signal?: AbortSignal }) =>
     sendJson<T>("POST", path, body, options);
 
 export const httpPut = <T>(path: string, body: unknown, options?: { headers?: Record<string, string> }) =>

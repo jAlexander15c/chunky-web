@@ -45,6 +45,10 @@ export const MOVEMENT_TYPES: MovementType[] = ["compra", "conteo", "produccion",
 
 export const getMovementOrigin = (movement: IMovement) => {
     const from = movement.source === "web" ? "web" : movement.source === "mostrador" ? "mostrador" : "local";
+    const id = movement.referenceId;
+    if (id && (movement.referenceType === "SUPPLY_PRODUCTION" || id.startsWith("production:")))
+        return "Tanda " + id.split(":").pop()?.slice(0, 8);
+    if (movement.referenceType === "ORDER_REJECTED") return "Anulación · " + movement.reference;
     return movement.reference ? `${movement.reference} · ${from}` : from;
 };
 
