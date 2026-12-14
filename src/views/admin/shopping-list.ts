@@ -1,6 +1,7 @@
 import { formatQuantity } from "@/helpers/admin";
 import type { ISupplyStatus } from "@/helpers/admin";
 import { getPlural } from "@/helpers/presentation";
+import { isDiscontinued } from "@/helpers/discontinued";
 
 export interface IShoppingItem {
     supply: ISupplyStatus;
@@ -48,7 +49,8 @@ export const getShoppingQuantity = (supply: ISupplyStatus) => {
  */
 export const getShoppingList = (supplies: ISupplyStatus[]): IShoppingList => {
     const candidates = supplies
-        .filter((supply) => isShoppingState(supply) && supply.inventoryType !== "PREPARED_PRODUCT")
+        // Lo que ya no se usa no se compra ni se prepara, aunque el API lo traiga en "bien"
+        .filter((supply) => isShoppingState(supply) && supply.inventoryType !== "PREPARED_PRODUCT" && !isDiscontinued(supply))
         // Lo elaborado se prepara por receta: la cantidad sugerida de compra no aplica
         .map((supply): IShoppingItem => ({
             supply,

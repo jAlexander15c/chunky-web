@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError, formatCash } from "@/helpers";
 import type { ITicket } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { TicketLinePricing } from "../ticket-pricing";
 
 interface ICreditDialogProps {
@@ -35,8 +36,11 @@ export const CreditDialog = ({ ticket, onCredit, onBack }: ICreditDialogProps) =
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onBack);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label="Dejar a crédito">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Dejar a crédito">
             <div className="ges-modal__panel">
                 <h3 className="script">Dejar a crédito</h3>
 

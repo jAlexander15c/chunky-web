@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { getLowerLabel } from "./helpers";
 
 interface IVoidDialogProps {
@@ -32,8 +33,11 @@ export const VoidDialog = ({ label, onVoid, onClose }: IVoidDialogProps) => {
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label="Anular la cuenta">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Anular la cuenta">
             <div className="ges-modal__panel">
                 <h3 className="script">Anular {getLowerLabel(label)}</h3>
                 <p className="ges-note">

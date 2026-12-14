@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
     DAY_NAMES,
@@ -12,6 +12,7 @@ import {
     useSettings,
 } from "@/helpers";
 import type { IDayHours, IWeekHours, StoreOverride } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 
 type StoreStatus = StoreOverride | "auto";
 
@@ -83,6 +84,9 @@ export const AdminStoreStatus = ({ token, onSessionExpired }: { token: string; o
 
     const summary = getStatusSummary(status, settings.openingHours);
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSaving ? undefined : () => setIsConfirmingClose(false), isConfirmingClose);
+
     return (
         <section className="adm-band adm-hours">
             <div className="adm-band__head">
@@ -116,7 +120,7 @@ export const AdminStoreStatus = ({ token, onSessionExpired }: { token: string; o
             {error ? <p className="adm-error">{error}</p> : null}
 
             {isConfirmingClose ? (
-                <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Cerrar el local hoy">
+                <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Cerrar el local hoy">
                     <div className="adm-modal__panel">
                         <h3 className="script">¿Cerrar el local hoy?</h3>
                         <ul className="adm-pasta__list">

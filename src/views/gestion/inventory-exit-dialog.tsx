@@ -8,6 +8,7 @@ import type { ICartModifier } from "@/helpers";
 import type { IItem } from "@/interfaces";
 import { INVENTORY_EXIT_LABELS, fetchInventoryExitCatalog, fetchInventoryExits, prepareInventoryExitRequest, registerInventoryExit } from "@/helpers/inventory-exits";
 import type { IInventoryExit, IInventoryExitRequest, InventoryExitReason } from "@/helpers/inventory-exits";
+import { useModalLock } from "@/hooks/useModalLock";
 
 interface IExitDraftLine { key: string; variantId: string; name: string; quantity: number; modifiers: ICartModifier[] }
 interface IInventoryExitDialogProps {
@@ -134,8 +135,11 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
         } finally { setPending(false); }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, pending ? undefined : () => (reviewing ? setReviewing(false) : onClose()));
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label="Salida sin venta">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Salida sin venta">
             <div className="ges-modal__panel">
                 <h3 className="script">Salida sin venta</h3>
                 <p className="ges-note">Descuenta inventario. No es venta ni cobro.</p>

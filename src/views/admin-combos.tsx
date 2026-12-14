@@ -25,6 +25,7 @@ import {
     updateCombo,
     uploadComboImage,
 } from "@/helpers";
+import { getPickLabel, getPickable } from "@/helpers/discontinued";
 import type { ComboChannel, IComboAdmin, IComboInput, IComboSlot, IMenuCategory, IMenuItem } from "@/helpers";
 
 import "./admin-combos.css";
@@ -189,7 +190,8 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
         const slot = slots[editingSlot];
         // Lo que no tiene categoría (pasta, cargo por servicio, delivery) no se vende como parte de un combo
         const groups = categories
-            .map((category) => ({ id: category.id, name: category.name, items: items.filter((item) => item.categoryId === category.id) }))
+            // Lo que ya no se prepara no se ofrece, salvo lo que el hueco ya tiene elegido
+            .map((category) => ({ id: category.id, name: category.name, items: getPickable(items, (item) => slot.itemIds.includes(item.id)).filter((item) => item.categoryId === category.id) }))
             .filter((group) => group.items.length > 0);
 
         return (
@@ -204,7 +206,7 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                 <ChecklistPicker
                     label="Productos del hueco"
                     placeholder="Busca el producto"
-                    options={groups.flatMap((group) => group.items.map((item) => ({ id: item.id, label: item.name, detail: group.name, hint: item.price !== null ? formatPrice(item.price) : undefined })))}
+                    options={groups.flatMap((group) => group.items.map((item) => ({ id: item.id, label: getPickLabel(item.name, item, "ya no se prepara"), detail: group.name, hint: item.price !== null ? formatPrice(item.price) : undefined })))}
                     selected={slot.itemIds}
                     onToggle={(id) => toggleSlotItem(editingSlot, id)}
                 />

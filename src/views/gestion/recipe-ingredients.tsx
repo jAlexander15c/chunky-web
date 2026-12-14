@@ -1,6 +1,7 @@
 import { SUPPLY_CATEGORY_LABEL } from "@/helpers";
 import type { ISupplyStatus } from "@/helpers";
 import { compatibleUnits, isIntermediate } from "@/helpers/inventory";
+import { isDiscontinued } from "@/helpers/discontinued";
 import type { IPickerOption } from "@/helpers/search-picker";
 import { SearchPicker } from "@/components/search-picker";
 
@@ -27,7 +28,8 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
 
     // Lo que se puede agregar, con su grupo (categoría o "Elaborado") para buscarlo también por ahí
     const addableOptions: IPickerOption<number>[] = supplies
-        .filter((supply) => !ingredients.some((entry) => entry.inventoryItemId === supply.id))
+        // Gestión ya no recibe lo que no se usa; el filtro cubre cualquier lista que lo traiga
+        .filter((supply) => !isDiscontinued(supply) && !ingredients.some((entry) => entry.inventoryItemId === supply.id))
         .map((supply) => ({
             id: supply.id,
             label: supply.name,
@@ -46,6 +48,7 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
                             <li key={ingredient.inventoryItemId} className="ges-rec-ing">
                                 <b>
                                     {name}
+                                    {supply && isDiscontinued(supply) ? " (ya no se usa)" : ""}
                                     {supply && isIntermediate(supply) ? <small className="ges-elab-tag">Elaborado</small> : null}
                                 </b>
                                 <label className="ges-field ges-field--sm ges-rec-ing__qty">

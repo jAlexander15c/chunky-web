@@ -4,6 +4,7 @@ import { HttpError, formatQuantity } from "@/helpers";
 import { discardExpiredLots, extendExpiredLots } from "@/helpers/inventory";
 import { EXTEND_DAY_OPTIONS, getExpiredAgoLabel, getExtendedUntilLabel, groupExpiredLots } from "@/helpers/product-waste";
 import type { ExtendDays, IExpiredLot } from "@/helpers/product-waste";
+import { useModalLock } from "@/hooks/useModalLock";
 
 interface IExpiredLotsDialogProps {
     token: string;
@@ -64,8 +65,11 @@ export const ExpiredLotsDialog = ({ token, lots, onDiscarded, onSessionExpired, 
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label="Revisar vencidos">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Revisar vencidos">
             <div className="ges-modal__panel">
                 <h3 className="script">Revisar vencidos</h3>
 

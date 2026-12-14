@@ -1,13 +1,13 @@
 /* ============ Piezas de filtro ============ */
 
-interface IFilterChipsProps<T extends string> {
+interface IFilterChipsProps<T extends string | number> {
     label: string;
     options: { id: T; label: string; count?: number }[];
     value: T;
     onChange: (value: T) => void;
 }
 
-export const FilterChips = <T extends string>({ label, options, value, onChange }: IFilterChipsProps<T>) => (
+export const FilterChips = <T extends string | number>({ label, options, value, onChange }: IFilterChipsProps<T>) => (
     <div className="adm-filter" role="group" aria-label={label}>
         <span className="adm-filter__label">{label}</span>
         {options.map((option) => (

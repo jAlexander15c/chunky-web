@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError, loadSettings, setPastaFullMenu, setPastaMode, useSettings } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 
 /* ============ Modo pasta ============ */
 
@@ -49,6 +50,9 @@ export const PastaModePanel = ({ token, onSessionExpired }: { token: string; onS
     // Apagar no necesita confirmacion (vuelve el menu completo); encender si
     const toggle = () => (isOn ? void change(false) : setIsConfirming(true));
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSaving ? undefined : () => setIsConfirming(false), isConfirming);
+
     return (
         <section className="adm-band adm-pasta">
             <div className="adm-band__head">
@@ -96,7 +100,7 @@ export const PastaModePanel = ({ token, onSessionExpired }: { token: string; onS
             {error ? <p className="adm-error">{error}</p> : null}
 
             {isConfirming ? (
-                <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Activar el modo pasta">
+                <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Activar el modo pasta">
                     <div className="adm-modal__panel">
                         <h3 className="script">¿Activar el modo pasta?</h3>
                         <ul className="adm-pasta__list">

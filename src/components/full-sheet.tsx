@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { useModalLock } from "@/hooks/useModalLock";
+
 import "./full-sheet.css";
 
 /** Marca de la entrada que la hoja agrega al historial: el botón atrás del teléfono la cierra. */
@@ -30,21 +32,6 @@ const removeFromStack = (id: symbol) => {
 
 const getSheetDepth = () => Number((window.history.state as Record<string, unknown> | null)?.[SHEET_HISTORY_KEY] ?? 0);
 
-// La página de atrás se bloquea con la primera hoja y se suelta con la última, no con cada una
-let lockCount = 0;
-let overflowBeforeLock = "";
-
-const lockPageScroll = () => {
-    if (lockCount++ === 0) {
-        overflowBeforeLock = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-    }
-};
-
-const unlockPageScroll = () => {
-    if (--lockCount === 0) document.body.style.overflow = overflowBeforeLock;
-};
-
 interface IFullSheetProps {
     title: string;
     onClose: () => void;
@@ -60,6 +47,12 @@ interface IFullSheetProps {
  */
 export const FullSheet = ({ title, onClose, children, footer }: IFullSheetProps) => {
     const closeButton = useRef<HTMLButtonElement>(null);
+    const sheet = useRef<HTMLDivElement>(null);
+    // Fondo quieto e inerte; Escape cierra por el historial (closeRef) aunque el foco se haya perdido,
+    // por ejemplo al borrar la fila enfocada. Va antes del efecto de abrir para que recuerde el botón
+    // que abrió la hoja y no el ✕
+    const closeRef = useRef<() => void>(() => undefined);
+    useModalLock(sheet, () => closeRef.current());
     // onClose puede llegar nuevo en cada render (flecha en línea): el efecto de abrir no debe repetirse
     // por eso, o le roba el foco al campo que se está escribiendo y sube la hoja al inicio
     const onCloseRef = useRef(onClose);
@@ -116,12 +109,10 @@ export const FullSheet = ({ title, onClose, children, footer }: IFullSheetProps)
             startClose(after);
         };
         window.addEventListener("popstate", onPop);
-        lockPageScroll();
         closeButton.current?.focus();
         return () => {
             window.removeEventListener("popstate", onPop);
             removeFromStack(id);
-            unlockPageScroll();
         };
         // Solo al abrir: el título puede cambiar mientras se escribe
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -140,16 +131,17 @@ export const FullSheet = ({ title, onClose, children, footer }: IFullSheetProps)
         },
         [startClose]
     );
+    useEffect(() => {
+        closeRef.current = () => close();
+    }, [close]);
 
     return (
         <div
+            ref={sheet}
             className={`fsheet${isClosing ? " is-closing" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            onKeyDown={(event) => {
-                if (event.key === "Escape") close();
-            }}
             onAnimationEnd={(event) => {
                 // Las animaciones de adentro (esqueletos, precios) también avisan: solo cuenta la salida de la hoja
                 if (event.target === event.currentTarget && event.animationName === "fsheet-out") finishClose();

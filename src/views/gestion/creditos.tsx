@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
     HttpError,
@@ -13,6 +13,7 @@ import {
 } from "@/helpers";
 import type { ICreditTicket, IShiftDetail, ITicketLine, PaymentMethod } from "@/helpers";
 import { OpsEmpty, OpsSkeleton } from "@/components";
+import { useModalLock } from "@/hooks/useModalLock";
 import { TicketLinePricing } from "./ticket-pricing";
 
 const PAYMENT_METHODS: PaymentMethod[] = ["efectivo", "tarjeta", "yappy"];
@@ -82,8 +83,11 @@ const CollectDialog = ({ token, credit, onPaid, onClose, onSessionExpired }: ICo
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Cobrar el crédito de ${credit.customerName ?? credit.label}`}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Cobrar el crédito de ${credit.customerName ?? credit.label}`}>
             <div className="ges-modal__panel">
                 <h3 className="script">Cobrar crédito · {credit.customerName ?? credit.label}</h3>
                 <p className="ges-field__hint">{getCreditOrigin(credit)}</p>

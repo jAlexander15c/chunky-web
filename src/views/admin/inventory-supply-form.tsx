@@ -1,9 +1,12 @@
 import { compatibleUnits } from "@/helpers/inventory";
 import type { InventoryType } from "@/helpers/inventory";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { HttpError, SUPPLY_CATEGORY_LABEL, formatQuantity, getPlural, isCountUnit, roundQuantity } from "@/helpers";
-import type { ISupplyInput, ISupplyStatus, SupplyCategory } from "@/helpers";
+import type { ISupplyInput, ISupplyStatus, ISupplySubcategory, SupplyCategory } from "@/helpers";
+import { getRecipesNotice } from "@/helpers/discontinued";
+import type { IDiscontinuedRecipeRef } from "@/helpers/discontinued";
+import { useModalLock } from "@/hooks/useModalLock";
 
 import { SUPPLY_CATEGORIES } from "./inventory-helpers";
 
@@ -29,17 +32,26 @@ interface ISupplyConversion {
 interface ISupplyFormProps {
     /** Con un insumo es edición: el formulario arranca con sus datos. */
     supply?: ISupplyStatus;
-    onSave: (supply: ISupplyInput, conversion?: ISupplyConversion) => Promise<void>;
+    /**
+     * `discontinued` solo viene si la casilla "Ya no se usa" cambió. Al descontinuar devuelve las recetas
+     * activas que lo usan: el formulario las avisa en vez de cerrarse.
+     */
+    onSave: (supply: ISupplyInput, conversion?: ISupplyConversion, discontinued?: boolean) => Promise<IDiscontinuedRecipeRef[] | void>;
     onClose: () => void;
     /** Solo al editar: el insumo se vende tal cual y pasa a lotes del producto del menú. */
     onConvertToProduct?: () => void;
+    /** Todos los tipos (de todas las categorías): el formulario muestra los de la categoría elegida. */
+    subcategories?: ISupplySubcategory[];
+    /** Abre la hoja "Administrar tipos". */
+    onManageTypes?: () => void;
 }
 
-export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }: ISupplyFormProps) => {
+export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, subcategories = [], onManageTypes }: ISupplyFormProps) => {
     const isEditing = Boolean(supply);
     const [name, setName] = useState(supply?.name ?? "");
     const [unit, setUnit] = useState(supply?.unit ?? "kg");
     const [category, setCategory] = useState<SupplyCategory>(supply?.category ?? "alimento");
+    const [subcategoryId, setSubcategoryId] = useState<number | null>(supply?.subcategoryId ?? null);
     const [minStock, setMinStock] = useState(supply ? formatQuantity(supply.minStock) : "");
     const [supplier, setSupplier] = useState(supply?.supplier ?? "");
     const [purchaseUnit, setPurchaseUnit] = useState(supply?.purchaseUnit ?? "");
@@ -48,6 +60,9 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }
     const [contentUnit,setContentUnit]=useState(supply?.contentUnit ?? supply?.unit ?? "kg");
     const [isPerishable,setIsPerishable]=useState(supply?.isPerishable ?? false);
     const [shelfLifeDays,setShelfLifeDays]=useState(supply?.shelfLifeDays ? String(supply.shelfLifeDays) : "");
+    const wasDiscontinued = Boolean(supply?.discontinuedAt);
+    const [isDiscontinuedChecked, setIsDiscontinuedChecked] = useState(wasDiscontinued);
+    const [recipesNotice, setRecipesNotice] = useState<string | null>(null);
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
 
@@ -58,6 +73,9 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }
     const isConverting = isCountUnit(unit) && !isCountUnit(contentUnit) && inventoryType !== "PREPARED_PRODUCT" && !isElaborado;
     const contentUnits = isCountUnit(unit) && inventoryType !== "PREPARED_PRODUCT" && !isElaborado ? [unit, "ml", "g"] : compatibleUnits(unit);
     const size = toNumber(purchaseSize);
+    // Los elaborados no llevan tipo
+    const categoryTypes = subcategories.filter((type) => type.category === category);
+    const hasTypes = !isElaborado && supply?.inventoryType !== "PREPARED_PRODUCT";
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -88,7 +106,7 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }
         setError("");
 
         try {
-            await onSave(
+            const recipes = await onSave(
                 {
                     name: name.trim(),
                     unit,
@@ -102,11 +120,21 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }
                     contentUnit: isConverting ? unit : contentUnit,
                     isPerishable,
                     shelfLifeDays: isPerishable && shelfLifeDays ? Number(shelfLifeDays) : null,
+                    // Un tipo que se borró mientras el formulario estaba abierto ya no vale: queda sin tipo
+                    ...(hasTypes ? { subcategoryId: categoryTypes.some((type) => type.id === subcategoryId) ? subcategoryId : null } : {}),
                 },
                 isConverting && parsedSize !== undefined
                     ? { unit: contentUnit, perUnit: String(parsedSize), presentation: purchaseUnit.trim() }
-                    : undefined
+                    : undefined,
+                isEditing && isDiscontinuedChecked !== wasDiscontinued ? isDiscontinuedChecked : undefined
             );
+            // Si lo usan recetas se avisa y el cierre queda para el "Entendido"
+            const notice = recipes ? getRecipesNotice(recipes) : null;
+            if (notice) {
+                setRecipesNotice(notice);
+                setIsSending(false);
+                return;
+            }
             onClose();
         } catch (requestError) {
             setError(
@@ -120,8 +148,11 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal" role="dialog" aria-modal="true" aria-label={isEditing ? `Editar ${supply?.name}` : "Nuevo insumo"}>
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={isEditing ? `Editar ${supply?.name}` : "Nuevo insumo"}>
             <form className="adm-modal__panel adm-modal__panel--wide" onSubmit={submit}>
                 <h3 className="script">{isEditing ? "Editar insumo" : "Nuevo insumo"}</h3>
                 <p className="adm-modal__hint">
@@ -160,13 +191,40 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }
                         <select
                             className="adm-form__input"
                             value={category}
-                            onChange={(event) => setCategory(event.target.value as SupplyCategory)}
+                            onChange={(event) => {
+                                setCategory(event.target.value as SupplyCategory);
+                                // Cada categoría tiene sus tipos: el de la anterior no aplica
+                                setSubcategoryId(null);
+                            }}
                         >
                             {SUPPLY_CATEGORIES.map((option) => (
                                 <option key={option} value={option}>{SUPPLY_CATEGORY_LABEL[option]}</option>
                             ))}
                         </select>
                     </label>
+
+                    {hasTypes ? (
+                        <div className="adm-form__row">
+                            <span id="adm-supply-type-label">{category === "alimento" ? "Tipo de alimento" : `Tipo de ${SUPPLY_CATEGORY_LABEL[category].toLowerCase()}`}</span>
+                            <select
+                                id="adm-supply-type"
+                                aria-labelledby="adm-supply-type-label"
+                                className="adm-form__input"
+                                value={categoryTypes.some((type) => type.id === subcategoryId) ? String(subcategoryId) : ""}
+                                onChange={(event) => setSubcategoryId(event.target.value ? Number(event.target.value) : null)}
+                            >
+                                <option value="">Sin tipo</option>
+                                {categoryTypes.map((type) => (
+                                    <option key={type.id} value={type.id}>{type.name}</option>
+                                ))}
+                            </select>
+                            {onManageTypes ? (
+                                <button type="button" className="adm-link adm-form__link" onClick={onManageTypes} disabled={isSending}>
+                                    Administrar tipos
+                                </button>
+                            ) : null}
+                        </div>
+                    ) : null}
 
                     <label className="adm-form__row">
                         <span>Mínimo antes de avisar</span>
@@ -241,13 +299,40 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct }
                     </p>
                 ) : null}
 
+                {isEditing ? (
+                    <label className="adm-disc-check">
+                        <input
+                            type="checkbox"
+                            checked={isDiscontinuedChecked}
+                            disabled={isSending || recipesNotice !== null}
+                            onChange={(event) => setIsDiscontinuedChecked(event.target.checked)}
+                        />
+                        <span>
+                            <b>Ya no se usa</b>
+                            <small>Sale de la lista de compras y de las alertas. Se puede volver a usar cuando quieras.</small>
+                        </span>
+                    </label>
+                ) : null}
+
                 {error ? <p className="adm-gate__error">{error}</p> : null}
 
+                {recipesNotice ? (
+                    <div className="adm-disc-notice" role="status">
+                        <p>{recipesNotice}</p>
+                    </div>
+                ) : null}
+
                 <div className="adm-modal__actions">
-                    <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
-                    <button type="submit" className="adm-btn adm-btn--solid" disabled={isSending}>
-                        {isEditing ? (isSending ? "Guardando…" : "Guardar cambios") : isSending ? "Creando…" : "Crear insumo"}
-                    </button>
+                    {recipesNotice ? (
+                        <button type="button" className="adm-btn adm-btn--solid" onClick={onClose}>Entendido</button>
+                    ) : (
+                        <>
+                            <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                            <button type="submit" className="adm-btn adm-btn--solid" disabled={isSending}>
+                                {isEditing ? (isSending ? "Guardando…" : "Guardar cambios") : isSending ? "Creando…" : "Crear insumo"}
+                            </button>
+                        </>
+                    )}
                 </div>
             </form>
         </div>

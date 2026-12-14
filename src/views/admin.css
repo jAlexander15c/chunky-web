@@ -2734,3 +2734,149 @@ span.adm-optchip { display: inline-flex; align-items: center; cursor: default; }
     background: #fffdf4;
     border-top: 1px solid rgb(58 75 142 / 0.14);
 }
+
+/* ============ Tipos de insumo ============ */
+
+/* Segunda fila de filtros: los tipos de la categoría elegida, en un recuadro suave */
+.adm-types-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem 0.8rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 14px;
+    background: var(--adm-panel-2);
+}
+.adm-types-filter .adm-link { font-size: 0.75rem; white-space: nowrap; }
+
+/* Encabezado de grupo dentro de la tabla de insumos */
+.adm-table tbody tr.adm-group-row td {
+    padding-block: 0.45rem;
+    background: var(--adm-panel-2);
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--adm-text-2);
+}
+.adm-group-row small { margin-left: 0.4rem; font-weight: 700; opacity: 0.7; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 720px) {
+    .adm-table--cards tbody tr.adm-group-row {
+        display: block;
+        padding: 0.1rem 0.2rem;
+        margin: 0.4rem 0 0.5rem;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+    }
+    .adm-table--cards tbody tr.adm-group-row td { padding: 0; background: transparent; }
+}
+
+.adm-form__link { justify-self: start; font-size: 0.75rem; }
+
+/* Hoja "Administrar tipos" */
+.adm-types { display: grid; gap: 0.7rem; align-content: start; }
+.adm-types .adm-note, .adm-types .adm-error, .adm-types .adm-empty { margin: 0; }
+.adm-types__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.adm-types__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.5rem 0.7rem;
+    border: 1px solid var(--adm-line);
+    border-radius: 14px;
+    background: #fff;
+}
+.adm-types__name { display: flex; align-items: baseline; gap: 0.5rem; min-width: 0; font-weight: 800; overflow-wrap: anywhere; }
+.adm-types__name small { font-weight: 700; color: var(--adm-text-3); font-variant-numeric: tabular-nums; }
+.adm-types__btns { display: flex; gap: 0.35rem; flex: none; }
+.adm-types__btns .adm-btn svg { width: 16px; height: 16px; }
+.adm-types__edit, .adm-types__confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; width: 100%; }
+.adm-types__edit .adm-form__input { flex: 1 1 10rem; min-width: 0; }
+.adm-types__confirm p { margin: 0; flex: 1 1 12rem; font-weight: 700; }
+.adm-types__add { display: flex; gap: 0.5rem; width: 100%; }
+.adm-types__add .adm-form__input { flex: 1 1 auto; min-width: 0; }
+.fsheet__foot > .adm-types__add { flex: 1; }
+
+/* ============ Ya no se usa / ya no se prepara ============ */
+
+/* Conmutador de la barra de herramientas: discreto, igual que un chip */
+.adm-disc-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    min-height: 36px;
+    padding: 0.25rem 0.85rem;
+    border: 2px solid var(--sky);
+    border-radius: var(--radius-pill);
+    background: var(--crema);
+    color: var(--adm-text-2);
+    cursor: pointer;
+}
+.adm-disc-toggle[aria-pressed="true"] { background: var(--sky); color: var(--mora); }
+.adm-disc-toggle:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+.adm-disc-toggle svg { flex: none; }
+.adm-disc-toggle__count { font-weight: 600; opacity: 0.75; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .adm-disc-toggle { min-height: var(--ops-tap); } }
+
+/* Lista de tarjetas suaves en lugar de la tabla */
+.adm-disc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.adm-disc-card {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.8rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: 14px;
+    background: var(--adm-panel-2);
+    border: 1px solid var(--adm-line);
+}
+.adm-disc-card__body { flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.15rem; }
+.adm-disc-card__name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--adm-text-2); }
+.adm-disc-card__line { font-size: 0.75rem; color: var(--adm-text-3); }
+.adm-disc-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--adm-line);
+    color: var(--adm-text-2);
+    white-space: nowrap;
+}
+
+/* Aviso ámbar dentro del formulario del insumo */
+.adm-disc-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    margin: 0 0 0.9rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 12px;
+    background: var(--sky);
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+.adm-disc-check input { margin-top: 0.2rem; flex: none; }
+.adm-disc-check b { display: block; }
+.adm-disc-check small { display: block; color: var(--adm-text-2); font-size: 0.72rem; }
+.adm-disc-notice {
+    margin: 0 0 0.9rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 12px;
+    background: var(--adm-warn-bg);
+    color: var(--adm-warn);
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.adm-disc-notice p { margin: 0 0 0.5rem; }
+
+/* Producto del menú que ya no se prepara: atenuado y al final de su categoría */
+.adm-menu-items li.is-discontinued .adm-menu-items__name { opacity: 0.6; }
+.adm-menu-items li.is-discontinued .adm-menu-items__thumb { opacity: 0.5; }

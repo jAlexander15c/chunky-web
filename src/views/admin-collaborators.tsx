@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import {
@@ -13,6 +13,7 @@ import {
 } from "@/helpers";
 import type { CollaboratorRole, ICollaborator } from "@/helpers";
 import { OpsEmpty } from "@/components";
+import { useModalLock } from "@/hooks/useModalLock";
 
 /** El PIN recién creado, que solo se ve una vez. */
 interface IFreshPin {
@@ -78,8 +79,11 @@ const CollaboratorDialog = ({ editing, onSave, onClose }: ICollaboratorDialogPro
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal" role="dialog" aria-modal="true" aria-label={editing ? "Editar colaborador" : "Nuevo colaborador"}>
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={editing ? "Editar colaborador" : "Nuevo colaborador"}>
             <form className="adm-modal__panel" onSubmit={submit}>
                 <h3 className="script">{editing ? editing.name : "Nuevo colaborador"}</h3>
                 <p className="adm-modal__hint">

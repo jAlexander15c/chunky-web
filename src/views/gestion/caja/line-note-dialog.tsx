@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError } from "@/helpers";
 import type { ITicketLine } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { LINE_NOTE_MAX } from "./helpers";
 
 interface ILineNoteDialogProps {
@@ -27,8 +28,11 @@ export const LineNoteDialog = ({ line, onSave, onClose }: ILineNoteDialogProps) 
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Nota para ${line.name}`}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Nota para ${line.name}`}>
             <form
                 className="ges-modal__panel"
                 onSubmit={(event) => {

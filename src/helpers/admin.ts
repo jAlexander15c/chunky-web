@@ -1,6 +1,7 @@
 import type { IPromo, IPromoAdmin, IPromoInput } from "./promos";
 import type {InventoryType,ProductAvailability} from "./inventory";
 import { getAdminAuthHeaders } from "./admin-headers";
+import type { IDiscontinuedRecipeRef } from "./discontinued";
 import { httpDelete, httpGet, httpPost, httpPostBinary, httpPut } from "./getHttp";
 import type { ICreditTicket, IShiftDetail } from "./gestion";
 import type { IWeekHours, StoreOverride } from "./hours";
@@ -22,7 +23,18 @@ export const SUPPLY_CATEGORY_LABEL: Record<SupplyCategory, string> = {
     mantenimiento: "Mantenimiento",
 };
 
+/** Tipo (subcategoría) de insumo: cada categoría tiene los suyos y los edita el admin. */
+export interface ISupplySubcategory {
+    id: number;
+    category: SupplyCategory;
+    name: string;
+    position: number;
+    supplyCount: number;
+}
+
 export interface ISupplyStatus {
+    /** null o ausente = sin tipo. Los elaborados no llevan tipo. */
+    subcategoryId?: number | null; subcategoryName?: string | null;
     inventoryType?:InventoryType; baseUnit?:string; contentUnit?:string; unitsPerPurchase?:string|null; isPerishable?:boolean; shelfLifeDays?:number|null; nextExpiration?:string|null; expiredStock?:string; discardedStock?:string;
     id: number;
     name: string;
@@ -40,9 +52,13 @@ export interface ISupplyStatus {
     countAge: number | null;
     suggestedPurchase: number | null;
     state: SupplyState;
+    /** Cuándo se marcó "Ya no se usa"; null o ausente = en uso. */
+    discontinuedAt?: string | null;
 }
 
 export interface IProductStatus extends Partial<ProductAvailability> {
+    /** Cuándo se marcó "Ya no se prepara"; null o ausente = se prepara. */
+    discontinuedAt?: string | null;
     variantId: string;
     itemId: string;
     name: string;
@@ -469,7 +485,22 @@ export interface ISupplyInput {
     supplier?: string;
     purchaseUnit?: string;
     purchaseSize?: number;
+    /** null quita el tipo; ausente lo deja como está. */
+    subcategoryId?: number | null;
 }
+
+export const fetchSupplySubcategories = (token: string, signal?: AbortSignal) =>
+    httpGet<{ subcategories: ISupplySubcategory[] }>("/admin/supply-subcategories", { signal, headers: getAdminHeaders(token) });
+
+export const createSupplySubcategory = (token: string, category: SupplyCategory, name: string) =>
+    httpPost<{ subcategory: ISupplySubcategory }>("/admin/supply-subcategories", { category, name }, { headers: getAdminHeaders(token) });
+
+export const renameSupplySubcategory = (token: string, id: number, name: string) =>
+    httpPut<{ subcategory: ISupplySubcategory }>(`/admin/supply-subcategories/${id}`, { name }, { headers: getAdminHeaders(token) });
+
+/** Sus insumos quedan sin tipo. */
+export const deleteSupplySubcategory = (token: string, id: number) =>
+    httpDelete<void>(`/admin/supply-subcategories/${id}`, { headers: getAdminHeaders(token) });
 
 export const createSupply = (token: string, supply: ISupplyInput) =>
     httpPost<{ supply: ISupplyStatus }>("/admin/supplies", supply, { headers: getAdminHeaders(token) });
@@ -477,6 +508,13 @@ export const createSupply = (token: string, supply: ISupplyInput) =>
 /** Cambia los datos del insumo. El stock no se toca: eso va por compra, conteo o merma. */
 export const updateSupply = (token: string, id: number, supply: ISupplyInput) =>
     httpPut<{ supply: ISupplyStatus }>(`/admin/supplies/${id}`, supply, { headers: getAdminHeaders(token) });
+
+/** Marca el insumo como "Ya no se usa". Devuelve las recetas activas que lo usan: solo es un aviso. */
+export const discontinueSupply = (token: string, id: number) =>
+    httpPost<{ supply: ISupplyStatus; recipes: IDiscontinuedRecipeRef[] }>(`/admin/supplies/${id}/discontinue`, {}, { headers: getAdminHeaders(token) });
+
+export const restoreSupply = (token: string, id: number) =>
+    httpPost<{ supply: ISupplyStatus }>(`/admin/supplies/${id}/restore`, {}, { headers: getAdminHeaders(token) });
 
 /* ============ Colaboradores ============ */
 
@@ -611,6 +649,8 @@ export interface IMenuItem {
     isAvailable: boolean;
     imageUrl: string | null;
     createdAt: string | null;
+    /** Cuándo se marcó "Ya no se prepara"; null o ausente = se prepara. */
+    discontinuedAt?: string | null;
 }
 
 interface IMenuItemInput {
@@ -651,6 +691,17 @@ export const deleteMenuCategory = (token: string, id: string) =>
 /** Sin precio cuando el producto tiene varias variantes: cada una conserva el suyo. */
 export const updateMenuItem = (token: string, id: string, item: Omit<IMenuItemInput, "price"> & { price?: number }) =>
     httpPut<{ item: { id: string; name: string } }>(`/admin/items/${encodeURIComponent(id)}`, item, {
+        headers: getAdminHeaders(token),
+    });
+
+/** Oculta el producto en la web, la Caja y Cocina. `id` es el del producto del menú, no el de la variante. */
+export const discontinueMenuItem = (token: string, id: string) =>
+    httpPost<{ id: string; discontinuedAt: string | null }>(`/admin/items/${encodeURIComponent(id)}/discontinue`, {}, {
+        headers: getAdminHeaders(token),
+    });
+
+export const restoreMenuItem = (token: string, id: string) =>
+    httpPost<{ id: string; discontinuedAt: null }>(`/admin/items/${encodeURIComponent(id)}/restore`, {}, {
         headers: getAdminHeaders(token),
     });
 

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { HttpError, roundQuantity, splitInPresentation } from "@/helpers";
 import type { IPresentation } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 
 import "./amount-dialog.css";
 
@@ -82,8 +83,11 @@ export const AmountDialog = ({
 
     const total = presentation ? getTotal() : null;
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="dlg" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="dlg" ref={dialog} role="dialog" aria-modal="true" aria-label={title}>
             <form className="dlg__panel" onSubmit={submit}>
                 <h3 className="script">{title}</h3>
                 <p className="dlg__hint">{hint}</p>

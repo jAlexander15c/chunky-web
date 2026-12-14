@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { HttpError } from "@/helpers";
 import type { ISaleAvailability, ISupplyStatus } from "@/helpers";
 import { convertSupplyToProduct, fetchAdminMenuProducts } from "@/helpers/inventory";
+import { useModalLock } from "@/hooks/useModalLock";
 
 /** En el teléfono se ve la lista sin tener que hacer scroll dentro del diálogo. */
 const MAX_OPTIONS = 6;
@@ -91,8 +92,11 @@ export const SupplyToProductDialog = ({
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="dlg" role="dialog" aria-modal="true" aria-label="Pasar a producto">
+        <div className="dlg" ref={dialog} role="dialog" aria-modal="true" aria-label="Pasar a producto">
             <form className="dlg__panel lot" onSubmit={submit}>
                 <h3 className="script">Pasar a producto</h3>
                 <p className="dlg__hint">{supply.name} deja de ser insumo y se maneja por lotes, como las galletas y los postres.</p>

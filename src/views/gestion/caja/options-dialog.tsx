@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { ModifierPicker } from "@/components";
 import { getItemModifiers, useModifiers } from "@/helpers";
 import type { ICartModifier } from "@/helpers";
 import type { IItem } from "@/interfaces";
+import { useModalLock } from "@/hooks/useModalLock";
 import { LINE_NOTE_MAX } from "./helpers";
 
 interface IOptionsDialogProps {
@@ -29,8 +30,11 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
         ? itemModifiers.filter((modifier) => !chosen.some((entry) => entry.modifierId === modifier.id))
         : [];
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Opciones de ${item.item_name}`}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Opciones de ${item.item_name}`}>
             <div className="ges-modal__panel">
                 <h3 className="script">{item.item_name}</h3>
                 <ModifierPicker modifiers={itemModifiers} chosen={chosen} onChange={setChosen} showSoldOutReason isEveryGroupRequired={isEveryGroupRequired} />

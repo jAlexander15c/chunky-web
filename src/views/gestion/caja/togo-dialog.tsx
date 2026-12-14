@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useModalLock } from "@/hooks/useModalLock";
 
 interface ITogoDialogProps {
     onOpen: (customerName: string) => Promise<void>;
@@ -16,8 +17,11 @@ export const TogoDialog = ({ onOpen, onClose }: ITogoDialogProps) => {
         setIsSending(false);
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label="Nuevo pedido para llevar">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Nuevo pedido para llevar">
             <form
                 className="ges-modal__panel"
                 onSubmit={(event) => {

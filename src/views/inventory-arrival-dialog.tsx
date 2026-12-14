@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { HttpError, fetchGestionAvailability } from "@/helpers";
 import type { ISaleAvailability } from "@/helpers";
 import { receiveProductBatch } from "@/helpers/inventory";
+import { useModalLock } from "@/hooks/useModalLock";
 
 /** El producto que recibe el lote. Puede venir elegido desde su fila o buscarse en el menú. */
 export interface ILotTarget {
@@ -135,8 +136,11 @@ export const ProductLotDialog = ({
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="dlg" role="dialog" aria-modal="true" aria-label="Llegó un lote">
+        <div className="dlg" ref={dialog} role="dialog" aria-modal="true" aria-label="Llegó un lote">
             <form className="dlg__panel lot" onSubmit={submit}>
                 <h3 className="script">Llegó un lote</h3>
 

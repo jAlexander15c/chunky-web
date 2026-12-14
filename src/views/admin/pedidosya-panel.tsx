@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { FullSheet } from "@/components/full-sheet";
 import { OpsSkeleton } from "@/components/ops-states";
 import { HttpError, getPedidosYaStatus, savePedidosYaConfig, setPedidosYaEnabled, testPedidosYaConnection } from "@/helpers";
 import type { IPedidosYaConfigInput, IPedidosYaStatus, PedidosYaEnvironment, PedidosYaSecretName } from "@/interfaces";
+import { useModalLock } from "@/hooks/useModalLock";
 
 import "./pedidosya-panel.css";
 
@@ -181,6 +182,8 @@ export const PedidosYaPanel = ({ token, onSessionExpired }: { token: string; onS
     }, [token, onSessionExpired]);
 
     const closeDialog = useCallback(() => setDialog(null), []);
+    const dialogPanel = useRef<HTMLDivElement>(null);
+    useModalLock(dialogPanel, closeDialog, dialog !== null && !isNarrow);
 
     /** Corre la prueba y deja su resultado en la tarjeta. */
     const runTest = async () => {
@@ -485,7 +488,7 @@ export const PedidosYaPanel = ({ token, onSessionExpired }: { token: string; onS
             ) : null}
 
             {dialogRow && !isNarrow ? (
-                <div className="adm-modal" role="dialog" aria-modal="true" aria-label={dialogRow.title}>
+                <div className="adm-modal" ref={dialogPanel} role="dialog" aria-modal="true" aria-label={dialogRow.title}>
                     <div className="adm-modal__panel">{getDialogForm(closeDialog)}</div>
                 </div>
             ) : null}

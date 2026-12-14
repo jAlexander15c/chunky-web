@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ISupplyStatus } from "@/helpers/admin";
 import { discardBatch, expirationLabel, fetchBatches } from "@/helpers/inventory";
 import type { BatchDetail } from "@/helpers/inventory";
 import { HttpError } from "@/helpers/getHttp";
 import { OpsEmpty, OpsSkeleton } from "@/components";
+import { useModalLock } from "@/hooks/useModalLock";
 const date = (v: string | null) => (v ? new Date(v).toLocaleString("es-PA", { timeZone: "America/Panama" }) : "—");
 export const InventoryBatchDialog = ({
     token,
@@ -40,9 +41,13 @@ export const InventoryBatchDialog = ({
             setBusy(false);
         }
     };
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, busy ? undefined : onClose);
+
     return (
         <div
             className="adm-modal inventory-dialog"
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-label={"Lotes de " + supply.name}

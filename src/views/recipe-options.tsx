@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError } from "@/helpers/getHttp";
 import { compatibleUnits, saveOptionRules } from "@/helpers/inventory";
@@ -8,6 +8,8 @@ import type { IModifier, IModifierOption } from "@/helpers/modifiers";
 
 import { SearchPicker } from "@/components/search-picker";
 import type { IPickerOption } from "@/helpers/search-picker";
+import { useModalLock } from "@/hooks/useModalLock";
+import { getPickLabel, getPickable } from "@/helpers/discontinued";
 
 import "./recipe-options.css";
 
@@ -16,6 +18,8 @@ export interface IRuleSupply {
     id: number;
     name: string;
     unit: string;
+    /** Con fecha, el insumo ya no se usa: no se ofrece para reglas nuevas. */
+    discontinuedAt?: string | null;
 }
 
 type RuleMode = "none" | "add" | "swap";
@@ -91,9 +95,11 @@ const OptionRuleModal = ({
     const others = supplies.filter((supply) => !recipeSupplyIds.includes(supply.id));
 
     // Para buscar el insumo: primero los de esta receta, con su grupo en el detalle
-    const pickerOptions: IPickerOption<number>[] = [...inRecipe, ...others].map((supply) => ({
+    // Lo descontinuado no se ofrece, salvo lo que esta opción ya tiene elegido
+    const chosenIds = new Set<number | "">([...adds.map((row) => row.supplyId), swap.replacesSupplyId, swap.supplyId]);
+    const pickerOptions: IPickerOption<number>[] = getPickable([...inRecipe, ...others], (supply) => chosenIds.has(supply.id)).map((supply) => ({
         id: supply.id,
-        label: supply.name,
+        label: getPickLabel(supply.name, supply),
         detail: `${recipeSupplyIds.includes(supply.id) ? "En esta receta" : "Otro insumo"} · ${supply.unit === "unit" ? "u" : supply.unit}`,
     }));
 
@@ -143,8 +149,11 @@ const OptionRuleModal = ({
 
     const swapTarget = supplyById(swap.supplyId);
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, busy ? undefined : onClose);
+
     return (
-        <div className="ropt-modal" role="dialog" aria-modal="true" aria-label={`${modifier.name} · ${option.name}`}>
+        <div className="ropt-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`${modifier.name} · ${option.name}`}>
             <div className="ropt-modal__panel">
                 <h3>
                     {modifier.name} · {option.name}

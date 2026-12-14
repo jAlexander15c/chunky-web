@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
 import { fetchRecipeView } from "@/helpers/inventory";
@@ -7,6 +7,7 @@ import type { IRecipeView } from "@/helpers/inventory";
 import { HttpError, KITCHEN_LATE_MINUTES, getFadeRise, cancelDeliveryOrder, formatModifierPhrases, formatPastaOptions, formatPhone, formatPrice, getMinutesSince, isUnpaidOrder } from "@/helpers";
 import type { IKitchenOrder, KitchenStep } from "@/helpers";
 import type { IKitchenFeed } from "@/hooks/useKitchenFeed";
+import { useModalLock } from "@/hooks/useModalLock";
 import { LiveItem, OpsEmpty, OpsSkeleton } from "@/components";
 
 import "./cocina.css";
@@ -67,8 +68,11 @@ const KitchenRecipeModal = ({ token, line, onClose }: { token: string; line: Kit
 
     const details = getLineDetails(line);
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Receta de ${line.name}`} onClick={onClose}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Receta de ${line.name}`} onClick={onClose}>
             <div className="ges-modal__panel kit-recipe" onClick={(event) => event.stopPropagation()}>
                 <h3>
                     {line.quantity}× {line.name}

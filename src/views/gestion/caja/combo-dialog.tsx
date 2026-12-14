@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { ModifierPicker } from "@/components";
 import {
@@ -12,6 +12,7 @@ import {
 } from "@/helpers";
 import type { IComboChoice, IComboSlot, IPublicCombo } from "@/helpers";
 import type { IItem } from "@/interfaces";
+import { useModalLock } from "@/hooks/useModalLock";
 import { LINE_NOTE_MAX, formatComboFrom } from "./helpers";
 
 interface IComboSlotPickerProps {
@@ -81,8 +82,11 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
     const ready = choices.filter((choice): choice is IComboChoice => Boolean(choice));
     const pricing = getComboPricing(combo, choices, items);
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Combo ${combo.name}`}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Combo ${combo.name}`}>
             <div className="ges-modal__panel">
                 <h3 className="script">{combo.name}</h3>
                 <p className="ges-combo-sub">{formatComboFrom(combo)} · {formatComboUntil(combo.timeTo).toLowerCase()}</p>

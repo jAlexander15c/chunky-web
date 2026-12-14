@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { HttpError, fetchTicket, formatCash, refundTicket } from "@/helpers";
 import type { IShiftDetail, IShiftTicket, ITicketLine, ITicketPayment, PaymentMethod } from "@/helpers";
 import { OpsSkeleton } from "@/components";
+import { useModalLock } from "@/hooks/useModalLock";
 import { TicketLinePricing } from "../ticket-pricing";
 import { roundMoney } from "./helpers";
 
@@ -67,8 +68,11 @@ export const RefundDialog = ({ token, ticket, onRefunded, onClose, onSessionExpi
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Reembolsar ${ticket.label}`}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Reembolsar ${ticket.label}`}>
             <div className="ges-modal__panel">
                 <h3 className="script">Reembolsar {ticket.label}</h3>
 

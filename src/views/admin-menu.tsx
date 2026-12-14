@@ -10,10 +10,12 @@ import {
     deleteMenuCategory,
     deleteMenuItem,
     deleteMenuModifier,
+    discontinueMenuItem,
     fetchMenu,
     formatMoney,
     getCategoryColorHex,
     isOptionAvailable,
+    restoreMenuItem,
     updateMenuCategory,
     updateMenuItem,
     updateMenuModifier,
@@ -29,6 +31,7 @@ import type { IItemDraft } from "./admin/menu-item-dialog";
 import { ModifierDialog } from "./admin/menu-modifier-dialog";
 import { OpsEmpty, OpsSkeleton } from "@/components";
 import { normalizeSearchText } from "@/helpers/search-picker";
+import { PRODUCT_DISCONTINUED_LABEL, getInUse, isDiscontinued, sortDiscontinuedLast } from "@/helpers/discontinued";
 
 /* ============ Sección ============ */
 
@@ -83,7 +86,8 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                 : NO_CATEGORY_ID;
             groups.set(key, [...(groups.get(key) ?? []), item]);
         });
-        groups.forEach((group) => group.sort((a, b) => a.name.localeCompare(b.name, "es")));
+        // Lo que ya no se prepara va al final de su categoría
+        groups.forEach((group, key) => groups.set(key, sortDiscontinuedLast(group.sort((a, b) => a.name.localeCompare(b.name, "es")))));
         return groups;
     }, [items, categories]);
 
@@ -161,6 +165,11 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
         const { item } = editing
             ? await updateMenuItem(token, editing.id, { ...fields, price: draft.price }).catch(guardSession)
             : await createMenuItem(token, { ...fields, price: draft.price ?? 0 }).catch(guardSession);
+
+        // "Ya no se prepara" tiene su propio endpoint: solo se llama si la casilla cambió
+        if (editing && draft.isDiscontinued !== isDiscontinued(editing)) {
+            await (draft.isDiscontinued ? discontinueMenuItem(token, editing.id) : restoreMenuItem(token, editing.id)).catch(guardSession);
+        }
 
         // El producto ya se guardó: si la foto falla no se deshace, solo se avisa
         let isPhotoMissing = false;
@@ -298,7 +307,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                                             <span className="adm-menu-cat__name">{category.name}</span>
                                             {recentIds.includes(category.id) ? <span className="adm-pill is-new">Recién creada</span> : null}
                                         </span>
-                                        <span className="adm-menu-cat__count">{getProductCountLabel(categoryItems.length)}</span>
+                                        <span className="adm-menu-cat__count">{getProductCountLabel(getInUse(categoryItems).length)}</span>
                                         <svg className="adm-menu-cat__chev" viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
                                     </button>
 
@@ -309,7 +318,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                                             ) : (
                                                 <ul className="adm-menu-items">
                                                     {categoryItems.map((item) => (
-                                                        <li key={item.id}>
+                                                        <li key={item.id} className={isDiscontinued(item) ? "is-discontinued" : undefined}>
                                                             {item.imageUrl ? (
                                                                 <img className="adm-menu-items__thumb" src={item.imageUrl} alt="" loading="lazy" />
                                                             ) : (
@@ -317,7 +326,9 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                                                             )}
                                                             <span className="adm-menu-items__info">
                                                                 <span className="adm-menu-items__name">{item.name}</span>
-                                                                {recentIds.includes(item.id) ? (
+                                                                {isDiscontinued(item) ? (
+                                                                    <span className="adm-disc-tag">{PRODUCT_DISCONTINUED_LABEL}</span>
+                                                                ) : recentIds.includes(item.id) ? (
                                                                     <span className="adm-pill is-new">Recién creado</span>
                                                                 ) : (
                                                                     <span className={`adm-pill is-${item.isAvailable ? "ok" : "idle"}`}>

@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useFadeOnChange } from "@/hooks/useFadeOnChange";
+import { useModalLock } from "@/hooks/useModalLock";
 
 import {
     HttpError,
@@ -82,8 +83,11 @@ const ResolveIncidentDialog = ({
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Marcar descuadre como resuelto">
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Marcar descuadre como resuelto">
             <form className="adm-modal__panel" onSubmit={submit}>
                 <h3 className="script">Marcar como resuelto</h3>
                 <p className="adm-modal__hint">

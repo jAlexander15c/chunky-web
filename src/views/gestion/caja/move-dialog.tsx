@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError, formatCash } from "@/helpers";
 import type { ITableAccount, ITicketLine } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { getAccountName } from "./helpers";
 
 /** A dónde va el plato: otra cuenta de la mesa, o una nueva con este nombre. */
@@ -39,8 +40,11 @@ export const MoveDialog = ({ line, accounts, onMove, onClose }: IMoveDialogProps
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Pasar ${line.name}`}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Pasar ${line.name}`}>
             <div className="ges-modal__panel">
                 <h3 className="script">Pasar {line.name}</h3>
 

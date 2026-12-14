@@ -5,7 +5,7 @@ import { SupplyToProductDialog } from "./supply-to-product-dialog";
 import { WASTE_REASON_LABEL } from "@/helpers/product-waste";
 import type { IWasteMovement } from "@/helpers/product-waste";
 import { isIntermediate } from "@/helpers/inventory";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { OpsEmpty, OpsSkeleton, SheetSelect } from "@/components";
 import {
@@ -15,16 +15,20 @@ import {
     fetchMovements,
     fetchProducts,
     fetchSupplies,
+    fetchSupplySubcategories,
     formatDayClock,
     formatInPresentation,
     formatQuantity,
     changeSupplyUnit,
+    discontinueSupply,
+    restoreSupply,
+    restoreMenuItem,
     getPresentation,
     getPageSlice,
     getSafePage,
     updateSupply,
 } from "@/helpers";
-import type { IMovement, IProductStatus, ISupplyStatus, MovementType, SupplyCategory } from "@/helpers";
+import type { IMovement, IProductStatus, ISupplyStatus, ISupplySubcategory, MovementType, SupplyCategory } from "@/helpers";
 import { AdminPagination } from "./admin-pagination";
 import { AdminWaste } from "./admin-waste";
 import { PurchaseDialog } from "./inventory-purchase-dialog";
@@ -46,6 +50,19 @@ import type { SupplySort } from "./admin/inventory-helpers";
 import { FilterChips, SearchInput } from "./admin/inventory-filters";
 import { CoverageRing } from "./admin/inventory-ring";
 import { SupplyFormDialog } from "./admin/inventory-supply-form";
+import { SupplyTypesSheet } from "./admin/supply-types-sheet";
+import {
+    NO_TYPE_LABEL,
+    countSuppliesByType,
+    filterSuppliesByType,
+    getGroupedPage,
+    getTypeFilterLabel,
+    groupSuppliesByType,
+} from "./admin/supply-types";
+import type { ISupplyPageGroup, SupplyTypeFilter } from "./admin/supply-types";
+import { DiscontinuedProductList, DiscontinuedSupplyList, DiscontinuedToggle } from "./admin/discontinued-list";
+import { getDiscontinuedOnly, getInUse } from "@/helpers/discontinued";
+import type { IDiscontinuedRecipeRef } from "@/helpers/discontinued";
 import { getShoppingList } from "./admin/shopping-list";
 import { ShoppingListSheet } from "./admin/shopping-list-sheet";
 
@@ -73,11 +90,14 @@ type MovementKindFilter = "supply" | "product" | "todos";
 /** Las filas de Comprados y Elaborados son las mismas; cambian el texto bajo el nombre y los filtros. */
 const SupplyTable = ({
     supplies,
+    groups,
     nameLabel,
     onEdit,
     onBatches,
 }: {
     supplies: ISupplyStatus[];
+    /** Con grupos, cada uno lleva su encabezado ("Lácteos · 9") y `supplies` no se usa. */
+    groups?: ISupplyPageGroup[];
     /** "Insumo" o "Elaborado" en la cabecera de la primera columna. */
     nameLabel: string;
     onEdit: (supply: ISupplyStatus) => void;
@@ -94,7 +114,17 @@ const SupplyTable = ({
                 </tr>
             </thead>
             <tbody>
-                {supplies.map((supply) => (
+                {(groups ?? [{ key: "todos", label: "", total: 0, supplies }]).map((group) => (
+                    <Fragment key={group.key}>
+                        {groups ? (
+                            <tr className="adm-group-row">
+                                <td colSpan={4}>
+                                    {group.label}
+                                    <small>· {group.total}</small>
+                                </td>
+                            </tr>
+                        ) : null}
+                        {group.supplies.map((supply) => (
                     <tr key={supply.id}>
                         <td className="adm-name">
                             {supply.name}
@@ -128,6 +158,8 @@ const SupplyTable = ({
                             </button>
                         </td>
                     </tr>
+                        ))}
+                    </Fragment>
                 ))}
             </tbody>
         </table>
@@ -153,10 +185,16 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
     const [isShoppingListOpen, setIsShoppingListOpen] = useState(false);
     const [tab, setTab] = useState<InventoryTab>("comprados");
     const [historyView, setHistoryView] = useState<HistoryView>("movimientos");
+    // "Ya no se usa": en lugar de la tabla, lo descontinuado de la pestaña con su botón para volver a usarlo
+    const [showDiscontinued, setShowDiscontinued] = useState(false);
+    const [restoringId, setRestoringId] = useState<string | null>(null);
 
     // Insumos (Comprados y Elaborados comparten búsqueda, orden y página)
     const [supplySearch, setSupplySearch] = useState("");
     const [supplyCategory, setSupplyCategory] = useState<SupplyCategoryFilter>("todos");
+    const [supplyType, setSupplyType] = useState<SupplyTypeFilter>("todos");
+    const [subcategories, setSubcategories] = useState<ISupplySubcategory[]>([]);
+    const [isManagingTypes, setIsManagingTypes] = useState(false);
     const [supplySort, setSupplySort] = useState<SupplySort>("urgente");
     const [supplyPage, setSupplyPage] = useState(1);
 
@@ -188,7 +226,14 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
     const loadStock = useCallback(
         async (signal?: AbortSignal) => {
             try {
-                const [suppliesData, productsData, failureData] = await Promise.all([fetchSupplies(token, signal), fetchProducts(token, signal),fetchInventoryReceiptFailures(token,signal)]);
+                const [suppliesData, productsData, failureData, typesData] = await Promise.all([
+                    fetchSupplies(token, signal),
+                    fetchProducts(token, signal),
+                    fetchInventoryReceiptFailures(token,signal),
+                    // Los tipos son un extra: si fallan, el inventario sigue funcionando sin ellos
+                    fetchSupplySubcategories(token, signal).catch(() => ({ subcategories: [] as ISupplySubcategory[] })),
+                ]);
+                setSubcategories(typesData.subcategories);
                 setReceiptFailures(failureData.failures);
                 // El inventario de un producto por lotes se ve en Productos, no como insumo (igual que en Gestión)
                 setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT"));
@@ -252,30 +297,86 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
         setMovementsVersion((version) => version + 1);
     };
 
-    const purchasedSupplies = useMemo(() => supplies.filter((supply) => !isIntermediate(supply)), [supplies]);
-    const preparedSupplies = useMemo(() => supplies.filter((supply) => isIntermediate(supply)), [supplies]);
-    const shoppingCount = useMemo(() => getShoppingList(supplies).count, [supplies]);
+    // Lo descontinuado no entra en tablas, conteos ni filtros: se ve aparte con "Ya no se usa"
+    const activeSupplies = useMemo(() => getInUse(supplies), [supplies]);
+    const purchasedSupplies = useMemo(() => activeSupplies.filter((supply) => !isIntermediate(supply)), [activeSupplies]);
+    const preparedSupplies = useMemo(() => activeSupplies.filter((supply) => isIntermediate(supply)), [activeSupplies]);
+    const discontinuedPurchased = useMemo(() => getDiscontinuedOnly(supplies).filter((supply) => !isIntermediate(supply)), [supplies]);
+    const discontinuedPrepared = useMemo(() => getDiscontinuedOnly(supplies).filter((supply) => isIntermediate(supply)), [supplies]);
+    const activeProducts = useMemo(() => getInUse(products), [products]);
+    // Un producto con varias variantes se apaga entero: una sola tarjeta por producto del menú
+    const discontinuedProducts = useMemo(
+        () => getDiscontinuedOnly(products).filter((product, index, list) => list.findIndex((other) => other.itemId === product.itemId) === index),
+        [products]
+    );
+    const shoppingCount = useMemo(() => getShoppingList(activeSupplies).count, [activeSupplies]);
 
     // Elaborados no se filtran por categoría: la categoría es de lo que se compra
+    // Los tipos son de cada categoría: solo hay filtro de tipo con una categoría elegida
+    const categorySupplies = useMemo(
+        () => (supplyCategory === "todos" ? [] : purchasedSupplies.filter((supply) => supply.category === supplyCategory)),
+        [purchasedSupplies, supplyCategory]
+    );
+    const categoryTypes = useMemo(
+        () => (supplyCategory === "todos" ? [] : subcategories.filter((type) => type.category === supplyCategory)),
+        [subcategories, supplyCategory]
+    );
+    const typeCounts = useMemo(() => countSuppliesByType(categorySupplies), [categorySupplies]);
+    // Si borraron el tipo elegido, se vuelve a "Todos"
+    const activeType: SupplyTypeFilter =
+        supplyCategory === "todos" || (typeof supplyType === "number" && !categoryTypes.some((type) => type.id === supplyType)) ? "todos" : supplyType;
+    const isTypeFilterVisible = tab === "comprados" && supplyCategory !== "todos";
+    const isGroupedByType = isTypeFilterVisible && activeType === "todos";
+
     const filteredSupplies = useMemo(() => {
         const search = getSearchKey(supplySearch);
         const source = tab === "elaborados" ? preparedSupplies : purchasedSupplies;
-        const matching = source.filter(
-            (supply) =>
-                (tab === "elaborados" || supplyCategory === "todos" || supply.category === supplyCategory) &&
-                (!search || getSearchKey(`${supply.name} ${supply.supplier ?? ""}`).includes(search))
+        const matching = filterSuppliesByType(
+            source.filter(
+                (supply) =>
+                    (tab === "elaborados" || supplyCategory === "todos" || supply.category === supplyCategory) &&
+                    (!search || getSearchKey(`${supply.name} ${supply.supplier ?? ""}`).includes(search))
+            ),
+            tab === "elaborados" ? "todos" : activeType
         );
         return getSortedSupplies(matching, supplySort);
-    }, [tab, purchasedSupplies, preparedSupplies, supplySearch, supplyCategory, supplySort]);
+    }, [tab, purchasedSupplies, preparedSupplies, supplySearch, supplyCategory, activeType, supplySort]);
+
+    const supplyGroups = useMemo(
+        () => (isGroupedByType ? groupSuppliesByType(filteredSupplies, categoryTypes) : []),
+        [isGroupedByType, filteredSupplies, categoryTypes]
+    );
 
     const filteredProducts = useMemo(() => {
         const search = getSearchKey(productSearch);
-        return products.filter((product) => !search || getSearchKey(product.name).includes(search));
-    }, [products, productSearch]);
+        return activeProducts.filter((product) => !search || getSearchKey(product.name).includes(search));
+    }, [activeProducts, productSearch]);
+
+    // Con la búsqueda escrita, la lista de lo que ya no se usa también se filtra
+    const searchedDiscontinuedSupplies = useMemo(() => {
+        const search = getSearchKey(supplySearch);
+        return (tab === "elaborados" ? discontinuedPrepared : discontinuedPurchased).filter(
+            (supply) => !search || getSearchKey(`${supply.name} ${supply.supplier ?? ""}`).includes(search)
+        );
+    }, [tab, discontinuedPrepared, discontinuedPurchased, supplySearch]);
+    const searchedDiscontinuedProducts = useMemo(() => {
+        const search = getSearchKey(productSearch);
+        return discontinuedProducts.filter((product) => !search || getSearchKey(product.name).includes(search));
+    }, [discontinuedProducts, productSearch]);
+
+    const discontinuedCount = tab === "productos" ? discontinuedProducts.length : tab === "elaborados" ? discontinuedPrepared.length : discontinuedPurchased.length;
+    // Si ya no queda nada descontinuado en esta pestaña, se vuelve a la tabla sola
+    const isShowingDiscontinued = showDiscontinued && discontinuedCount > 0;
 
     const currentSupplyPage = getSafePage(supplyPage, filteredSupplies.length, TABLE_PAGE_SIZE);
     const currentProductPage = getSafePage(productPage, filteredProducts.length, TABLE_PAGE_SIZE);
     const hasSupplyFilters = supplySearch.trim() !== "" || (tab === "comprados" && supplyCategory !== "todos");
+
+    const typeOptions: { id: SupplyTypeFilter; label: string; count: number }[] = [
+        { id: "todos", label: "Todos", count: categorySupplies.length },
+        ...categoryTypes.map((type) => ({ id: type.id as SupplyTypeFilter, label: type.name, count: typeCounts.byId.get(type.id) ?? 0 })),
+        ...(typeCounts.none > 0 ? [{ id: "sin-tipo" as SupplyTypeFilter, label: NO_TYPE_LABEL, count: typeCounts.none }] : []),
+    ];
     const hasMovementFilters = movementSearch.trim() !== "" || movementType !== "todos" || movementKind !== "todos";
 
     // Cada filtro vuelve a la primera página: la tercera de otro filtro no significa nada
@@ -292,15 +393,50 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
         setMovementPage(1);
     };
 
+    const restoreSupplyAgain = async (supply: ISupplyStatus) => {
+        setRestoringId(`insumo-${supply.id}`);
+        try {
+            await restoreSupply(token, supply.id);
+            await reloadAll();
+            setError("");
+        } catch (requestError) {
+            handleError(requestError, "No pudimos volver a usar el insumo.");
+        } finally {
+            setRestoringId(null);
+        }
+    };
+
+    const restoreProductAgain = async (product: IProductStatus) => {
+        setRestoringId(`producto-${product.itemId}`);
+        try {
+            await restoreMenuItem(token, product.itemId);
+            await reloadAll();
+            setError("");
+        } catch (requestError) {
+            handleError(requestError, "No pudimos volver a preparar el producto.");
+        } finally {
+            setRestoringId(null);
+        }
+    };
+
     const changeTab = (next: InventoryTab) => {
         setTab(next);
+        setShowDiscontinued(false);
         setSupplyPage(1);
         setProductPage(1);
+    };
+
+    // Cada categoría tiene sus tipos: al cambiarla el tipo vuelve a "Todos"
+    const changeSupplyCategory = (value: SupplyCategoryFilter) => {
+        setSupplyCategory(value);
+        setSupplyType("todos");
+        setSupplyPage(1);
     };
 
     const clearSupplyFilters = () => {
         setSupplySearch("");
         setSupplyCategory("todos");
+        setSupplyType("todos");
         setSupplyPage(1);
     };
 
@@ -316,7 +452,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
     const tabOptions: { id: InventoryTab; label: string; count?: number }[] = [
         { id: "comprados", label: "Comprados", count: purchasedSupplies.length },
         { id: "elaborados", label: "Elaborados", count: preparedSupplies.length },
-        { id: "productos", label: "Productos de menú", count: products.length },
+        { id: "productos", label: "Productos de menú", count: activeProducts.length },
         { id: "historial", label: "Historial" },
     ];
 
@@ -383,26 +519,33 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                             onChange={changeSupplyFilter(setSupplySearch)}
                             placeholder={tab === "comprados" ? "Buscar por nombre o proveedor…" : "Buscar elaborado…"}
                         />
-                        <label htmlFor="adm-supply-sort" className="adm-sr-only">Ordenar insumos</label>
-                        <select
-                            id="adm-supply-sort"
-                            className="adm-select"
-                            value={supplySort}
-                            onChange={(event) => changeSupplyFilter(setSupplySort)(event.target.value as SupplySort)}
-                        >
-                            {SUPPLY_SORTS.map((option) => (
-                                <option key={option.id} value={option.id}>{option.label}</option>
-                            ))}
-                        </select>
+                        {isShowingDiscontinued ? null : (
+                            <>
+                                <label htmlFor="adm-supply-sort" className="adm-sr-only">Ordenar insumos</label>
+                                <select
+                                    id="adm-supply-sort"
+                                    className="adm-select"
+                                    value={supplySort}
+                                    onChange={(event) => changeSupplyFilter(setSupplySort)(event.target.value as SupplySort)}
+                                >
+                                    {SUPPLY_SORTS.map((option) => (
+                                        <option key={option.id} value={option.id}>{option.label}</option>
+                                    ))}
+                                </select>
+                            </>
+                        )}
+                        {discontinuedCount > 0 ? (
+                            <DiscontinuedToggle count={discontinuedCount} pressed={isShowingDiscontinued} onToggle={() => setShowDiscontinued((value) => !value)} />
+                        ) : null}
                     </div>
 
-                    {tab === "comprados" ? (
+                    {tab === "comprados" && !isShowingDiscontinued ? (
                         <div className="adm-filters">
                             <div className="fsheet-wide">
                                 <FilterChips<SupplyCategoryFilter>
                                     label="Categoría"
                                     value={supplyCategory}
-                                    onChange={changeSupplyFilter(setSupplyCategory)}
+                                    onChange={changeSupplyCategory}
                                     options={[
                                         { id: "todos", label: "Todos", count: purchasedSupplies.length },
                                         ...SUPPLY_CATEGORIES.map((category) => ({
@@ -416,7 +559,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                             <SheetSelect<SupplyCategoryFilter>
                                 label="Categoría"
                                 value={supplyCategory}
-                                onChange={changeSupplyFilter(setSupplyCategory)}
+                                onChange={changeSupplyCategory}
                                 options={[
                                     { id: "todos", label: "Todos", count: purchasedSupplies.length },
                                     ...SUPPLY_CATEGORIES.map((category) => ({
@@ -426,10 +569,41 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                     })),
                                 ]}
                             />
+                            {isTypeFilterVisible ? (
+                                <div className="adm-types-filter">
+                                    <div className="fsheet-wide">
+                                        <FilterChips<SupplyTypeFilter>
+                                            label={getTypeFilterLabel(supplyCategory as SupplyCategory)}
+                                            value={activeType}
+                                            onChange={changeSupplyFilter(setSupplyType)}
+                                            options={typeOptions}
+                                        />
+                                    </div>
+                                    <SheetSelect<SupplyTypeFilter>
+                                        label={getTypeFilterLabel(supplyCategory as SupplyCategory)}
+                                        value={activeType}
+                                        onChange={changeSupplyFilter(setSupplyType)}
+                                        options={typeOptions}
+                                    />
+                                    <button type="button" className="adm-link" onClick={() => setIsManagingTypes(true)}>
+                                        Administrar tipos
+                                    </button>
+                                </div>
+                            ) : null}
                         </div>
                     ) : null}
 
-                    {(tab === "comprados" ? purchasedSupplies : preparedSupplies).length === 0 ? (
+                    {isShowingDiscontinued ? (
+                        searchedDiscontinuedSupplies.length === 0 ? (
+                            <p className="adm-empty">Nada con esa búsqueda.</p>
+                        ) : (
+                            <DiscontinuedSupplyList
+                                supplies={searchedDiscontinuedSupplies}
+                                busyId={restoringId?.startsWith("insumo-") ? Number(restoringId.slice(7)) : null}
+                                onRestore={(supply) => void restoreSupplyAgain(supply)}
+                            />
+                        )
+                    ) : (tab === "comprados" ? purchasedSupplies : preparedSupplies).length === 0 ? (
                         <OpsEmpty
                             title={
                                 tab === "comprados"
@@ -448,6 +622,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                         <>
                             <SupplyTable
                                 supplies={getPageSlice(filteredSupplies, currentSupplyPage, TABLE_PAGE_SIZE)}
+                                groups={isGroupedByType ? getGroupedPage(supplyGroups, currentSupplyPage, TABLE_PAGE_SIZE) : undefined}
                                 nameLabel={tab === "elaborados" ? "Elaborado" : "Insumo"}
                                 onEdit={(supply) => setPending({ kind: "edit", supply })}
                                 onBatches={(supply) => setPending({ kind: "batches", supply })}
@@ -478,9 +653,22 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                     onChange={changeProductFilter(setProductSearch)}
                                     placeholder="Buscar producto…"
                                 />
+                                {discontinuedProducts.length > 0 ? (
+                                    <DiscontinuedToggle count={discontinuedProducts.length} pressed={isShowingDiscontinued} onToggle={() => setShowDiscontinued((value) => !value)} />
+                                ) : null}
                             </div>
 
-                            {filteredProducts.length === 0 ? (
+                            {isShowingDiscontinued ? (
+                                searchedDiscontinuedProducts.length === 0 ? (
+                                    <OpsEmpty title="Nada con esa búsqueda." />
+                                ) : (
+                                    <DiscontinuedProductList
+                                        products={searchedDiscontinuedProducts}
+                                        busyId={restoringId?.startsWith("producto-") ? restoringId.slice(9) : null}
+                                        onRestore={(product) => void restoreProductAgain(product)}
+                                    />
+                                )
+                            ) : filteredProducts.length === 0 ? (
                                 <OpsEmpty title="Ningún producto con esa búsqueda." />
                             ) : (
                                 <>
@@ -635,7 +823,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
 
             {isShoppingListOpen ? (
                 <ShoppingListSheet
-                    supplies={supplies}
+                    supplies={activeSupplies}
                     onClose={() => setIsShoppingListOpen(false)}
                     onRegisterPurchase={(supply) => setPending({ kind: "purchase", supply })}
                 />
@@ -647,6 +835,8 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
 
             {isCreatingSupply ? (
                 <SupplyFormDialog
+                    subcategories={subcategories}
+                    onManageTypes={() => setIsManagingTypes(true)}
                     onSave={async (supply, conversion) => {
                         const created = await createSupply(token, supply);
                         if (conversion) await changeSupplyUnit(token, created.supply.id, conversion);
@@ -659,13 +849,32 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
             {pending?.kind === "edit" ? (
                 <SupplyFormDialog
                     supply={pending.supply}
-                    onSave={async (supply, conversion) => {
+                    subcategories={subcategories}
+                    onManageTypes={() => setIsManagingTypes(true)}
+                    onSave={async (supply, conversion, discontinued) => {
                         await updateSupply(token, pending.supply.id, supply);
                         if (conversion) await changeSupplyUnit(token, pending.supply.id, conversion);
+                        // Solo si la casilla cambió; las recetas que lo usan vuelven al formulario como aviso
+                        let recipes: IDiscontinuedRecipeRef[] = [];
+                        if (discontinued === true) recipes = (await discontinueSupply(token, pending.supply.id)).recipes;
+                        else if (discontinued === false) await restoreSupply(token, pending.supply.id);
                         await reloadAll();
+                        return recipes;
                     }}
                     onClose={() => setPending(null)}
                     onConvertToProduct={() => setPending({ kind: "to-product", supply: pending.supply })}
+                />
+            ) : null}
+
+            {isManagingTypes ? (
+                <SupplyTypesSheet
+                    token={token}
+                    category={supplyCategory === "todos" ? "alimento" : supplyCategory}
+                    onSessionExpired={onSessionExpired}
+                    onClose={() => {
+                        setIsManagingTypes(false);
+                        void loadStock();
+                    }}
                 />
             ) : null}
 

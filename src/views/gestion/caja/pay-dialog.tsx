@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError, PAYMENT_LABEL, formatCash, getTicketLabel } from "@/helpers";
 import type { ITicket, ITicketPayment, PaymentMethod } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { CustomerSuggest } from "./customer-suggest";
 import type { ICustomerSuggestProps } from "./customer-suggest";
 import { PAYMENT_METHODS, formatPaymentTime, getLowerLabel, parseAmount, roundMoney } from "./helpers";
@@ -67,6 +68,9 @@ export const PayDialog = ({
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose, !isCrediting);
+
     if (isCrediting) return <CreditDialog ticket={ticket} onCredit={onCredit} onBack={() => setIsCrediting(false)} />;
 
     // Con pagos por partes ese dinero ya está en el cajón: no hay abonos a un crédito
@@ -88,7 +92,7 @@ export const PayDialog = ({
     );
 
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label="Cobrar la cuenta">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Cobrar la cuenta">
             <div className="ges-modal__panel">
                 <h3 className="script">Cobrar {getLowerLabel(getTicketLabel(ticket))}</h3>
 

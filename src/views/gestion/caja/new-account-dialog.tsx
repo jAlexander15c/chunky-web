@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { HttpError } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { getLowerLabel } from "./helpers";
 
 interface INewAccountDialogProps {
@@ -28,8 +29,11 @@ export const NewAccountDialog = ({ tableLabel, askCurrentName, onOpen, onClose }
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={`Nueva cuenta en ${tableLabel}`}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Nueva cuenta en ${tableLabel}`}>
             <form
                 className="ges-modal__panel"
                 onSubmit={(event) => {

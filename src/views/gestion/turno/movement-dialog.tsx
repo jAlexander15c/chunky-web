@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { HttpError } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { parseAmount, roundMoney } from "./helpers";
 
 interface IMovementDialogProps {
@@ -55,8 +56,11 @@ export const MovementDialog = ({
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label={title}>
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={title}>
             <div className="ges-modal__panel">
                 <h3 className="script">{title}</h3>
                 <p className="ges-note">{note}</p>

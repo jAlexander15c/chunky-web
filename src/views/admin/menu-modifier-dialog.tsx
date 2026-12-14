@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { IMenuModifierOptionInput, IModifier } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { getErrorMessage, getProductCountLabel, parsePrice } from "./menu-helpers";
 import { DeleteConfirm, DialogActions } from "./menu-shared";
 
@@ -86,8 +87,11 @@ export const ModifierDialog = ({ editing, itemCount, onSave, onDelete, onClose }
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal adm-menu-modal" role="dialog" aria-modal="true" aria-label={editing ? "Editar modificador" : "Nuevo modificador"}>
+        <div className="adm-modal adm-menu-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={editing ? "Editar modificador" : "Nuevo modificador"}>
             <form className="adm-modal__panel adm-modal__panel--wide" onSubmit={submit}>
                 <h3 className="script">{editing ? editing.name : "Nuevo modificador"}</h3>
                 <p className="adm-modal__hint">

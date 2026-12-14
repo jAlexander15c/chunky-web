@@ -6,6 +6,7 @@ import { normalizeSearchText } from "@/helpers/search-picker";
 import { registerProductWaste } from "@/helpers/inventory";
 import { MANUAL_WASTE_CHOICES } from "@/helpers/product-waste";
 import type { IBatchProductStatus, ManualWasteReason } from "@/helpers/product-waste";
+import { useModalLock } from "@/hooks/useModalLock";
 
 interface IProductWasteDialogProps {
     token: string;
@@ -118,8 +119,11 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="ges-modal" role="dialog" aria-modal="true" aria-label="Se dañó">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Se dañó">
             <div className="ges-modal__panel">
                 <h3 className="script">Se dañó</h3>
 

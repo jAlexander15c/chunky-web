@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { IMenuCategory, IMenuItem, IModifier, IPhotoFrame } from "@/helpers";
+import { useModalLock } from "@/hooks/useModalLock";
 import { getErrorMessage, getOptionsSummary, usePhotoDraft, parsePrice } from "./menu-helpers";
 import { PhotoField, DeleteConfirm, DialogActions } from "./menu-shared";
 
@@ -17,6 +18,8 @@ export interface IItemDraft {
     photo: File | null;
     /** Cómo se recorta la foto nueva. */
     photoFrame: IPhotoFrame;
+    /** "Ya no se prepara": solo al editar; el que guarda llama a discontinue/restore si cambió. */
+    isDiscontinued: boolean;
 }
 
 interface IItemDialogProps {
@@ -38,6 +41,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
     const [price, setPrice] = useState(editing?.price != null ? editing.price.toFixed(2) : "");
     const [description, setDescription] = useState(editing?.description ?? "");
     const [isAvailable, setIsAvailable] = useState(editing?.isAvailable ?? true);
+    const [isDiscontinued, setIsDiscontinued] = useState(Boolean(editing?.discontinuedAt));
     // En el orden en que se marcan: asi los ve el cliente
     const [modifierIds, setModifierIds] = useState<string[]>(editing?.modifierIds ?? []);
     const [error, setError] = useState("");
@@ -74,6 +78,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                 modifierIds: modifierIds.filter((id) => modifiers.some((modifier) => modifier.id === id)),
                 photo,
                 photoFrame: frame,
+                isDiscontinued,
             });
         } catch (requestError) {
             setError(getErrorMessage(requestError, "No se pudo guardar el producto."));
@@ -96,8 +101,11 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
 
     const savingLabel = photo ? "Guardando y subiendo foto…" : "Guardando…";
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal adm-menu-modal" role="dialog" aria-modal="true" aria-label={editing ? "Editar producto" : "Nuevo producto"}>
+        <div className="adm-modal adm-menu-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={editing ? "Editar producto" : "Nuevo producto"}>
             <form className="adm-modal__panel adm-modal__panel--wide" onSubmit={submit}>
                 <h3 className="script">{editing ? editing.name : "Nuevo producto"}</h3>
                 <p className="adm-modal__hint">
@@ -219,6 +227,22 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                         <em>{isAvailable ? "Se ve en la web" : "Oculto en la web"}</em>
                     </span>
                 </label>
+
+                {editing ? (
+                    <label className="adm-disc-check">
+                        <input
+                            id="menu-item-discontinued"
+                            type="checkbox"
+                            checked={isDiscontinued}
+                            disabled={isSending}
+                            onChange={(event) => setIsDiscontinued(event.target.checked)}
+                        />
+                        <span>
+                            <b>Ya no se prepara</b>
+                            <small>Se oculta en la web, la Caja y Cocina. Se puede volver a preparar cuando quieras.</small>
+                        </span>
+                    </label>
+                ) : null}
 
                 {error ? <p className="adm-gate__error">{error}</p> : null}
 

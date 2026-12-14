@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useFadeOnChange } from "@/hooks/useFadeOnChange";
+import { useModalLock } from "@/hooks/useModalLock";
 
 import { StatTile } from "./admin/stat-tile";
 import { AdminPagination } from "./admin-pagination";
@@ -111,8 +112,11 @@ const EditDialog = ({ detail, onSave, onClose }: IEditDialogProps) => {
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Corregir datos del cliente">
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Corregir datos del cliente">
             <form className="adm-modal__panel" onSubmit={submit}>
                 <h3 className="script">Corregir datos</h3>
                 <p className="adm-modal__hint">Si el cliente pide corregir su nombre o su celular.</p>
@@ -192,8 +196,11 @@ const MergeDialog = ({ detail, customers, onMerge, onClose }: IMergeDialogProps)
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Unir con otro cliente">
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Unir con otro cliente">
             <form className="adm-modal__panel" onSubmit={submit}>
                 <h3 className="script">Unir a {detail.customer.name}</h3>
                 <p className="adm-modal__hint">
@@ -265,8 +272,11 @@ const DeleteDialog = ({ detail, onDelete, onClose }: IDeleteDialogProps) => {
         }
     };
 
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
     return (
-        <div className="adm-modal" role="dialog" aria-modal="true" aria-label="Borrar cliente">
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Borrar cliente">
             <div className="adm-modal__panel">
                 <h3 className="script">Borrar a {detail.customer.name}</h3>
                 <p className="adm-modal__hint">

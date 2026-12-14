@@ -47,6 +47,16 @@ describe("getShoppingList", () => {
         expect(list.toBuy.flatMap((group) => group.items.map((item) => item.supply.name))).toEqual(["A", "B"]);
     });
 
+    test("lo que ya no se usa no entra, aunque venga en comprar", () => {
+        const list = getShoppingList([
+            makeSupply({ id: 1, name: "Viejo", state: "comprar", discontinuedAt: "2026-12-02T15:00:00.000Z" }),
+            makeSupply({ id: 2, name: "Leche", state: "comprar" }),
+        ]);
+
+        expect(list.toBuy.flatMap((group) => group.items.map((item) => item.supply.name))).toEqual(["Leche"]);
+        expect(list.count).toBe(1);
+    });
+
     test("los elaborados van a preparar y los productos por lotes no entran", () => {
         const list = getShoppingList([
             makeSupply({ id: 1, name: "Compota", inventoryType: "INTERMEDIATE", supplier: "Proveedor", suggestedPurchase: 1 }),

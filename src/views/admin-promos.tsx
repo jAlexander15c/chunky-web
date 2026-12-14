@@ -4,6 +4,7 @@ import { FullSheet, SheetChevron } from "@/components/full-sheet";
 import { createPromo, deletePromo, fetchAdminPromos, fetchMenu, formatPrice, HttpError, updatePromo, getPanamaToday } from "@/helpers";
 import type { IMenuCategory, IMenuItem, IPromoAdmin, IPromoInput } from "@/helpers";
 import { formatPromoDate, getPromoLabel } from "@/helpers/promos";
+import { getInUse, getPickLabel, getPickable } from "@/helpers/discontinued";
 import "./admin-promos.css";
 import "../components/promos.css";
 
@@ -71,7 +72,7 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
         {error && <p className="adm-note" role="alert">{error}</p>}
         {loading ? <p>Cargando promos…</p> : promos.length === 0 ? <p>Todavía no hay promos. Crea la primera para consentir a tus clientes.</p> : null}
         {[...promos].sort((a, b) => Number(b.isActiveNow) - Number(a.isActiveNow) || b.id - a.id).map((promo) => {
-            const count = items.filter((item) => promo.itemIds.includes(item.id) || Boolean(item.categoryId && promo.categoryIds.includes(item.categoryId))).length;
+            const count = getInUse(items).filter((item) => promo.itemIds.includes(item.id) || Boolean(item.categoryId && promo.categoryIds.includes(item.categoryId))).length;
             const names = categories.filter((category) => promo.categoryIds.includes(category.id)).map((category) => category.name);
             const status = promo.isActiveNow ? "Activa" : promo.isEnabled && promo.startsOn && promo.startsOn > getPanamaToday() ? "Programada" : "Apagada";
             return <article className="adm-card adm-promo" key={promo.id}>
@@ -87,7 +88,7 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
         {editing !== undefined && <FullSheet title={selecting ? "Aplica a" : editing ? "Editar promo" : "Nueva promo"} onClose={closeSheet}>{(close) => selecting ? <div className="adm-promo-editor">
             <p>Elige categorías completas o productos individuales.</p>
             <h3>Categorías</h3>{categories.map((category) => <label key={category.id}><input type="checkbox" checked={draft.categoryIds.includes(category.id)} onChange={() => toggleTarget("categoryIds", category.id)} /> {category.name}</label>)}
-            <ChecklistPicker label="Productos" placeholder="Busca el producto" options={items.map((item) => ({ id: item.id, label: item.name, detail: categories.find((category) => category.id === item.categoryId)?.name }))} selected={draft.itemIds} onToggle={(id) => toggleTarget("itemIds", id)} />
+            <ChecklistPicker label="Productos" placeholder="Busca el producto" options={getPickable(items, (item) => draft.itemIds.includes(item.id)).map((item) => ({ id: item.id, label: getPickLabel(item.name, item, "ya no se prepara"), detail: categories.find((category) => category.id === item.categoryId)?.name }))} selected={draft.itemIds} onToggle={(id) => toggleTarget("itemIds", id)} />
             <div className="adm-sheet-acts"><button className="adm-btn adm-btn--solid" type="button" onClick={() => setSelecting(false)}>Listo · {draft.categoryIds.length + draft.itemIds.length} elegidos</button></div>
         </div> : <form className="adm-promo-editor" onSubmit={(event) => { event.preventDefault(); void save(close); }}>
             <label>Nombre que ve el cliente<input required maxLength={40} value={draft.name} disabled={busy} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>

@@ -35,6 +35,7 @@ import { GestionRecetas } from "./recetas";
 import { CoverageRing } from "../admin/inventory-ring";
 import { getShoppingList } from "../admin/shopping-list";
 import { ShoppingListSheet } from "../admin/shopping-list-sheet";
+import { getGroupedPage, groupSuppliesByType } from "../admin/supply-types";
 
 /** Productos de menú (lotes y producción), insumos comprados y elaborados, prender o apagar del menú, y las recetas. */
 type View = "productos" | "comprados" | "elaborados" | "disponibilidad" | "recetas";
@@ -234,6 +235,9 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
             ),
         [view, elaborados, boughtSupplies, category, search]
     );
+
+    // Los comprados van por tipo (Lácteos, Secos…) para contarlos en orden; la lista de tipos es del admin, aquí van por nombre
+    const supplyGroups = useMemo(() => (view === "comprados" ? groupSuppliesByType(visibleSupplies, []) : []), [view, visibleSupplies]);
 
     const visibleProducts = useMemo(() => products.filter((product) => matchesSearch(product.name, search)), [products, search]);
 
@@ -591,6 +595,16 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                         />
                     ) : isProducts ? (
                         getPageSlice(visibleProducts, currentPage).map(renderProduct)
+                    ) : view === "comprados" ? (
+                        getGroupedPage(supplyGroups, currentPage, PAGE_SIZE).map((group) => (
+                            <section className="ges-group" key={group.key} aria-label={group.label}>
+                                <h3 className="ges-group__title">
+                                    {group.label}
+                                    <small>· {group.total}</small>
+                                </h3>
+                                {group.supplies.map(renderSupply)}
+                            </section>
+                        ))
                     ) : (
                         getPageSlice(visibleSupplies, currentPage).map(renderSupply)
                     )}

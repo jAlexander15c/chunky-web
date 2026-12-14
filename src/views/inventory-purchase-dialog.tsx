@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { getPanamaToday } from "@/helpers/admin";
 import type { ISupplyStatus } from "@/helpers/admin";
 import { compatibleUnits, panamaDateTime, previewPurchase, purchaseInventory } from "@/helpers/inventory";
 import { HttpError } from "@/helpers/getHttp";
+import { useModalLock } from "@/hooks/useModalLock";
 export const PurchaseDialog = ({
     token,
     supply,
@@ -88,9 +89,13 @@ export const PurchaseDialog = ({
             setBusy(false);
         }
     };
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, busy ? undefined : onClose);
+
     return (
         <div
             className="adm-modal inventory-dialog"
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-label={"Compra de " + supply.name}

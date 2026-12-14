@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchSupplies, getPanamaToday } from "@/helpers/admin";
 import type { IMenuItem, ISupplyStatus } from "@/helpers/admin";
 import {
@@ -16,11 +16,13 @@ import {
     isIntermediate,
 } from "@/helpers/inventory";
 import { setOptionRuleOverride } from "@/helpers/recipe-option-rules";
+import { isDiscontinued } from "@/helpers/discontinued";
 import type { IOptionRule, IOptionRuleOverride } from "@/helpers/inventory";
 import type { IModifier } from "@/helpers/modifiers";
 import { RecipeOptions } from "./recipe-options";
 import type { AvailabilityMode, ProductAvailability, ProductionPreview, Recipe } from "@/helpers/inventory";
 import { HttpError } from "@/helpers/getHttp";
+import { useModalLock } from "@/hooks/useModalLock";
 const blank = (item: IMenuItem, variantId: string): Recipe => ({
     variantId,
     itemId: item.id,
@@ -119,9 +121,13 @@ export const RecipeDialog = ({
         setSaved(Boolean(r.recipe));
         await onChanged();
     };
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, busy ? undefined : onClose);
+
     return (
         <div
             className="adm-modal inventory-dialog"
+            ref={dialog}
             role="dialog"
             aria-modal="true"
             aria-label={"Receta de " + item.name}
@@ -257,7 +263,10 @@ export const RecipeDialog = ({
                                 <tbody>
                                     {recipe.ingredients.map((i, index) => (
                                         <tr key={i.inventoryItemId}>
-                                            <td data-label="Ingrediente">{i.name ?? supplies.find((s) => s.id === i.inventoryItemId)?.name}</td>
+                                            <td data-label="Ingrediente">
+                                                {i.name ?? supplies.find((s) => s.id === i.inventoryItemId)?.name}
+                                                {isDiscontinued(supplies.find((s) => s.id === i.inventoryItemId) ?? {}) ? " (ya no se usa)" : ""}
+                                            </td>
                                             <td data-label="Cantidad">
                                                 <input
                                                     aria-label={"Cantidad de " + i.name}
@@ -357,6 +366,8 @@ export const RecipeDialog = ({
                             {supplies
                                 .filter(
                                     (s) =>
+                                        // Lo que ya no se usa no entra en recetas nuevas
+                                        !isDiscontinued(s) &&
                                         s.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
                                         !recipe.ingredients.some((i) => i.inventoryItemId === s.id) &&
                                         s.id !== recipe.outputSupplyId,
@@ -458,7 +469,9 @@ export const RecipeDialog = ({
                                         ) : null}
                                     </p>
                                 ) : null}
-                                {recipe.productionMode === "BATCH" ? (
+                                {recipe.productionMode === "BATCH" && isDiscontinued(item) ? (
+                                    <p className="adm-note">Este producto ya no se prepara: no se pueden producir lotes. Vuelve a prepararlo desde Editar.</p>
+                                ) : recipe.productionMode === "BATCH" ? (
                                     <>
                                         <h4>Producir lote</h4>
                                         <div className="adm-form">
