@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -46,6 +47,7 @@ const getSpecialStock = (items: Awaited<ReturnType<typeof fetchItemsByCategoryCa
  * Una categoria sin entrada todavia esta cargando; si fallo, su entrada trae failed.
  */
 export const useCategoryStock = (categories: ICategory[], scope: ReturnType<typeof getCatalogScope>, pastaItemId?: string) => {
+    const revision = useInventoryRevision(categories.length > 0);
     const [stock, setStock] = useState<Record<string, ISpecialStock>>({});
 
     useEffect(() => {
@@ -63,7 +65,7 @@ export const useCategoryStock = (categories: ICategory[], scope: ReturnType<type
         return () => {
             cancelled = true;
         };
-    }, [categories, scope, pastaItemId]);
+    }, [categories, scope, pastaItemId, revision]);
 
     return stock;
 };

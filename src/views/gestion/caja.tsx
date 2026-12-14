@@ -648,7 +648,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
 
             {options ? (
                 <OptionsDialog
-                    item={options}
+                    item={items.find((item) => item.id === options.id) ?? menuSearch.matches.find((item) => item.id === options.id) ?? options}
                     isEveryGroupRequired={options.id === pastaItem?.id}
                     onClose={() => setOptions(null)}
                     onAdd={async (modifierOptionIds, note) => {

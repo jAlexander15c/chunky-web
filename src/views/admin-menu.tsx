@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { RecipeDialog } from "./inventory-recipe-dialog";
 import { availabilityLabel, expirationLabel } from "@/helpers/inventory";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -52,6 +53,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
     // Lo creado en esta visita se marca para encontrarlo en la lista
     const [recentIds, setRecentIds] = useState<string[]>([]);
 
+    const revision = useInventoryRevision();
     const load = useCallback(
         async (signal?: AbortSignal) => {
             try {
@@ -76,7 +78,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
         void load(controller.signal);
         const timer=window.setInterval(()=>void load(controller.signal),60000);
         return () => {controller.abort();window.clearInterval(timer);};
-    }, [load]);
+    }, [load, revision]);
 
     const itemsByCategory = useMemo(() => {
         const groups = new Map<string, IMenuItem[]>();

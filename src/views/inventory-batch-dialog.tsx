@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useRef, useState } from "react";
 import type { ISupplyStatus } from "@/helpers/admin";
 import { discardBatch, expirationLabel, fetchBatches } from "@/helpers/inventory";
@@ -17,6 +18,7 @@ export const InventoryBatchDialog = ({
     onClose: () => void;
     onChanged: () => Promise<void>;
 }) => {
+    const revision = useInventoryRevision();
     const [detail, setDetail] = useState<BatchDetail | null>(null),
         [error, setError] = useState(""),
         [busy, setBusy] = useState(false);
@@ -28,7 +30,7 @@ export const InventoryBatchDialog = ({
                 if (!c.signal.aborted) setError(e instanceof HttpError ? e.message : "No pudimos cargar los lotes");
             });
         return () => c.abort();
-    }, [token, supply.id]);
+    }, [token, supply.id, revision]);
     const discard = async (id: number) => {
         setBusy(true);
         setError("");

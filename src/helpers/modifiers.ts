@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
+import { getInventoryRevision, useInventoryRevision } from "./inventory-live";
 import { httpGet } from "./getHttp";
 import { keepIfSame, useLiveRefresh } from "./live-refresh";
 
@@ -38,28 +39,31 @@ export interface ICartModifier {
 /** Cada tanto se vuelve a pedir: asi una opcion que se agota se ve sin recargar la pagina. */
 const MODIFIERS_TTL_MS = 2 * 60 * 1000;
 
-type ModifierCacheEntry = { modifiers: IModifier[]; savedAt: number };
+type ModifierCacheEntry = { revision: number; modifiers: IModifier[]; savedAt: number };
 const modifiersCache = new Map<string, ModifierCacheEntry>();
 const modifiersRequests = new Map<string, Promise<IModifier[]>>();
 
 /** Cada variante tiene su disponibilidad y su cache; la global sigue sirviendo al catálogo. */
-const fetchModifiersCached = (force = false, variantId?: string, options = "") => {
+export const fetchModifiersCached = (force = false, variantId?: string, options = ""): Promise<IModifier[]> => {
+    const revision = getInventoryRevision();
     const key = JSON.stringify([variantId ?? "", options]);
     const cached = modifiersCache.get(key);
-    if (!force && cached && Date.now() - cached.savedAt < MODIFIERS_TTL_MS) return Promise.resolve(cached.modifiers);
-    let request = modifiersRequests.get(key);
+    if (!force && cached?.revision === revision && Date.now() - cached.savedAt < MODIFIERS_TTL_MS) return Promise.resolve(cached.modifiers);
+    const requestId = revision + key;
+    let request = modifiersRequests.get(requestId);
     if (!request) {
         request = httpGet<{ modifiers: IModifier[] }>("/modifiers" + (variantId ? "?variantId=" + encodeURIComponent(variantId) + (options ? "&options=" + encodeURIComponent(options) : "") : ""))
             .then(({ modifiers }) => {
-                modifiersCache.set(key, { modifiers, savedAt: Date.now() });
+                if (revision !== getInventoryRevision()) return fetchModifiersCached(false, variantId, options);
+                modifiersCache.set(key, { revision, modifiers, savedAt: Date.now() });
                 return modifiers;
             })
             .catch((error) => {
                 console.error("[modificadores] error:", error?.status, error?.message);
                 return modifiersCache.get(key)?.modifiers ?? [];
             })
-            .finally(() => { modifiersRequests.delete(key); });
-        modifiersRequests.set(key, request);
+            .finally(() => { modifiersRequests.delete(requestId); });
+        modifiersRequests.set(requestId, request);
     }
     return request;
 };
@@ -68,6 +72,7 @@ const fetchModifiersCached = (force = false, variantId?: string, options = "") =
 export const useModifiers = ({ live = false, variantId, optionIds = [] }: { live?: boolean; variantId?: string; optionIds?: string[] } = {}) => {
     const options = [...new Set(optionIds)].sort().join(",");
     const key = JSON.stringify([variantId ?? "", options]);
+    const revision = useInventoryRevision();
     const latestKey = useRef(key);
     useEffect(() => { latestKey.current = key; }, [key]);
     const [state, setState] = useState<{ variantId?: string; modifiers: IModifier[] }>(() => ({ variantId, modifiers: modifiersCache.get(key)?.modifiers ?? [] }));
@@ -82,7 +87,7 @@ export const useModifiers = ({ live = false, variantId, optionIds = [] }: { live
             if (!cancelled && latestKey.current === key) setState({ variantId, modifiers: next });
         });
         return () => { cancelled = true; };
-    }, [key, variantId, options]);
+    }, [key, variantId, options, revision]);
     // Conserva los controles mientras cambia la selección, sin compartir estados entre variantes.
     return state.variantId === variantId ? state.modifiers : modifiersCache.get(key)?.modifiers ?? [];
 };
@@ -97,6 +102,10 @@ export const getItemModifiers = (item: IItem, modifiers: IModifier[], selectedOp
         .filter((modifier): modifier is IModifier => Boolean(modifier))
         // Con todas sus opciones agotadas, el modificador no se ofrece
         .filter((modifier) => modifier.options.some((option) => isOptionAvailable(option) || selectedOptionIds.includes(option.id)));
+
+export const hasSoldOutSelection = (chosen: ICartModifier[], modifiers: IModifier[]) =>
+    chosen.some((choice) => modifiers.some((modifier) => modifier.id === choice.modifierId &&
+        modifier.options.some((option) => option.id === choice.modifierOptionId && !isOptionAvailable(option))));
 
 export const hasItemModifiers = (item: IItem, modifiers: IModifier[]) => getItemModifiers(item, modifiers).length > 0;
 

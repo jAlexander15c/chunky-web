@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { useInventoryRevision } from "@/helpers/inventory-live";
+import { fetchItemsByCategoryCached } from "@/helpers/catalog";
+import { keepIfSame } from "@/helpers/live-refresh";
 import { CartContext } from "./use-cart";
 
 import { COMBO_LIMITS, getCartCount, getComboLineKey, getComboPricing, getPromoCart, usePromos, getLineKey, getLineMax, trackEvent } from "@/helpers";
@@ -25,6 +28,44 @@ const readStoredLines = (): ICartLine[] => {
 
 export const CartProvider = ({ children }: { children: ReactNode }) => {
     const [lines, setLines] = useState<ICartLine[]>(readStoredLines);
+    const revision = useInventoryRevision(lines.length > 0);
+    const categoriesKey = JSON.stringify([...new Set(lines.flatMap((line) =>
+        line.combo ? line.combo.choices.map((choice) => choice.item.category_id) : [line.item.category_id]))].sort());
+    useEffect(() => {
+        if (categoriesKey === "[]") return;
+        let cancelled = false;
+        const categories: string[] = JSON.parse(categoriesKey).filter(Boolean);
+        void Promise.all(categories.map((id) => fetchItemsByCategoryCached(id))).then((lists) => {
+            if (cancelled) return;
+            const byId = new Map(lists.flat().map((item) => [item.id, item]));
+            // La disponibilidad cambia, pero las cantidades, precios y opciones elegidos se conservan.
+            const updateItem = (item: IItem) => {
+                if (!item.variants?.length || !item.category_id || !categories.includes(item.category_id)) return item;
+                const fresh = byId.get(item.id);
+                const variants = item.variants.map((variant) => {
+                    const next = fresh?.variants.find((v) => v.variant_id === variant.variant_id);
+                    return {
+                        ...variant,
+                        inventoryAvailability: next?.inventoryAvailability,
+                        stores: (variant.stores ?? []).map((store) => ({
+                            ...store,
+                            available_for_sale: next?.stores?.find((s) => s.store_id === store.store_id)?.available_for_sale ?? false,
+                        })),
+                    };
+                });
+                return { ...item, variants };
+            };
+            setLines((current) => keepIfSame(current, current.map((line) => ({
+                ...line,
+                item: updateItem(line.item),
+                combo: line.combo && {
+                    ...line.combo,
+                    choices: line.combo.choices.map((choice) => ({ ...choice, item: updateItem(choice.item) })),
+                },
+            }))));
+        }).catch(() => undefined);
+        return () => { cancelled = true; };
+    }, [categoriesKey, revision]);
     const { promos } = usePromos();
     const pricing = useMemo(() => getPromoCart(lines, promos), [lines, promos]);
     // Lo que ahorra el cliente con el descuento de sus combos frente a comprar los productos por separado (solo informativo)
@@ -89,7 +130,7 @@ export const CartProvider = ({ children }: { children: ReactNode }) => {
             : current.map((line) => {
                 if (line.lineKey !== lineKey) return line;
                 const max = line.combo ? COMBO_LIMITS.quantityMax : getLineMax(current, line.item, lineKey);
-                return { ...line, quantity: Math.min(max, quantity) };
+                return { ...line, quantity: quantity < line.quantity ? quantity : Math.min(max, quantity) };
             }));
     }, []);
 

@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -43,6 +44,7 @@ const toLotTarget = (product: ISaleAvailability): ILotTarget => ({
 
 /** Cualquier producto del menú que no se prepare al momento con receta puede llegar por lotes. */
 const useLotCandidates = (token: string, isEnabled: boolean) => {
+    const revision = useInventoryRevision(isEnabled);
     const [products, setProducts] = useState<ISaleAvailability[]>([]);
     const [isLoading, setIsLoading] = useState(isEnabled);
 
@@ -54,7 +56,7 @@ const useLotCandidates = (token: string, isEnabled: boolean) => {
             .catch(() => undefined)
             .finally(() => setIsLoading(false));
         return () => controller.abort();
-    }, [token, isEnabled]);
+    }, [token, isEnabled, revision]);
 
     return { products, isLoading };
 };

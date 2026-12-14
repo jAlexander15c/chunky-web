@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
 import { ModifierPicker } from "@/components";
-import { getItemModifiers, useModifiers } from "@/helpers";
+import { hasItemAvailableForSale, hasSoldOutSelection, getItemModifiers, useModifiers } from "@/helpers";
 import type { ICartModifier } from "@/helpers";
 import type { IItem } from "@/interfaces";
 import { useModalLock } from "@/hooks/useModalLock";
@@ -25,6 +25,7 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
     const [note, setNote] = useState("");
     const [isSending, setIsSending] = useState(false);
 
+    const unavailable = !hasItemAvailableForSale(item) || hasSoldOutSelection(chosen, modifiers);
     const itemModifiers = getItemModifiers(item, modifiers, chosen.map((entry) => entry.modifierOptionId));
     const missingGroups = isEveryGroupRequired
         ? itemModifiers.filter((modifier) => !chosen.some((entry) => entry.modifierId === modifier.id))
@@ -50,6 +51,7 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
                         onChange={(event) => setNote(event.target.value)}
                     />
                 </label>
+                {unavailable ? <p className="ges-note">Se agotó el producto o una opción elegida.</p> : null}
                 {missingGroups.length > 0 ? (
                     <p className="ges-note">Falta elegir: {missingGroups.map((modifier) => modifier.name).join(", ")}</p>
                 ) : null}
@@ -58,7 +60,7 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"
-                        disabled={isSending || missingGroups.length > 0}
+                        disabled={isSending || unavailable || missingGroups.length > 0}
                         onClick={async () => {
                             setIsSending(true);
                             await onAdd(chosen.map((one) => one.modifierOptionId), note.trim() || null);

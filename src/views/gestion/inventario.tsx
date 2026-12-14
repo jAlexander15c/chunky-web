@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import {ProductLotDialog} from "../inventory-arrival-dialog";
 import {expirationLabel, fetchExpiredLots, isIntermediate} from "@/helpers/inventory";
 import {WASTE_REASON_LABEL, getExpiredAgoLabel, getExpiredLotsTitle, getExpiredUnits, groupExpiredLots} from "@/helpers/product-waste";
@@ -177,6 +178,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     const [page, setPage] = useState(1);
     const [minePage, setMinePage] = useState(1);
 
+    const revision = useInventoryRevision();
     const loadAll = useCallback(
         async (signal?: AbortSignal) => {
             try {
@@ -188,6 +190,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     fetchExpiredLots(token, signal).catch(() => ({ lots: [] as IExpiredLot[] })),
                 ]);
 
+                if (signal?.aborted) return;
                 // Las galletas y postres por lotes se manejan en Productos, no como insumos
                 setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT" && supply.preparationMode !== "MADE_TO_ORDER"));
                 setProducts(productsData.products);
@@ -211,7 +214,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         const controller = new AbortController();
         void loadAll(controller.signal);
         return () => controller.abort();
-    }, [loadAll]);
+    }, [loadAll, revision]);
 
     // Comprados y elaborados son vistas aparte: lo que se prepara en el local no se compra
     const boughtSupplies = useMemo(() => supplies.filter((supply) => !isIntermediate(supply)), [supplies]);

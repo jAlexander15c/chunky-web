@@ -37,6 +37,13 @@ if (!API_BASE) {
 /** URL completa de una ruta del API, para lo que pide el navegador por su cuenta (ej. un <img>). */
 export const getApiUrl = (path: string) => `${API_BASE}${path}`;
 
+export const openInventoryStream = (signal: AbortSignal) =>
+    fetch(getApiUrl("/inventory/changes"), {
+        headers: { Accept: "text/event-stream", ...(API_KEY ? { "x-api-key": API_KEY } : {}) },
+        cache: "no-store",
+        signal,
+    });
+
 const sendJson = async <T>(
     method: "POST" | "PUT" | "DELETE",
     path: string,

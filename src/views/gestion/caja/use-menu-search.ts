@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useMemo, useState } from "react";
 
 import { fetchItemsByCategoryCached } from "@/helpers";
@@ -20,6 +21,7 @@ export const isNameMatch = (name: string, query: string) => {
 export const useMenuSearch = (categories: { id: string }[], extraItems: IItem[]) => {
     const [query, setQuery] = useState("");
     const [pool, setPool] = useState<IItem[]>([]);
+    const revision = useInventoryRevision(Boolean(query));
     const isSearching = normalizeSearchText(query).length > 0;
 
     useEffect(() => {
@@ -35,7 +37,7 @@ export const useMenuSearch = (categories: { id: string }[], extraItems: IItem[])
         return () => {
             cancelled = true;
         };
-    }, [isSearching, categories]);
+    }, [isSearching, categories, revision]);
 
     const matches = useMemo(() => {
         if (!isSearching) return [];

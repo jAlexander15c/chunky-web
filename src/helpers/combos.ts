@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useState } from "react";
 
 import { getAdminAuthHeaders } from "./admin-headers";
@@ -370,6 +371,7 @@ export const useCombos = () => {
 export const useComboItems = (enabled: boolean) => {
     const { categories } = useCategories();
     const { settings } = useSettings();
+    const revision = useInventoryRevision(enabled);
     const [items, setItems] = useState<Map<string, IItem>>(new Map());
     const [isLoading, setIsLoading] = useState(true);
     const scope = getCatalogScope(settings.pastaMode, settings.pastaFullMenu);
@@ -383,7 +385,7 @@ export const useComboItems = (enabled: boolean) => {
             setIsLoading(false);
         });
         return () => { cancelled = true; };
-    }, [enabled, categories, scope]);
+    }, [enabled, categories, scope, revision]);
 
     return { items, isLoading };
 };

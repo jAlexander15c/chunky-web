@@ -7,6 +7,8 @@ import { ResponsiveSheet, ResponsiveSheetBody, ResponsiveSheetClose, ResponsiveS
 import { Link } from "react-router";
 import { PiArrowLeftBold, PiXBold } from "react-icons/pi";
 
+import { useInventoryRevision } from "@/helpers/inventory-live";
+import { fetchModifiersCached, hasSoldOutSelection } from "@/helpers/modifiers";
 import { CartCheckout } from "./cart-checkout";
 import type { CartStep } from "./cart-checkout";
 import { ComboPhoto } from "./combo-photo";
@@ -17,7 +19,7 @@ import { Mascot } from "./mascot";
 import { QuantityStepper } from "./quantity-stepper";
 import { Stamp } from "./stamp";
 
-import { COMBO_LIMITS, formatCartLineDetails, formatPrice, getAvailableQuantity, getPromoLabel, getItemCartQuantity, getLineMax, getStockNote, isAcceptingOrders, isPastaOnlyNow, useCombos, useSettings } from "@/helpers";
+import { hasItemAvailableForSale, COMBO_LIMITS, formatCartLineDetails, formatPrice, getAvailableQuantity, getPromoLabel, getItemCartQuantity, getLineMax, getStockNote, isAcceptingOrders, isPastaOnlyNow, useCombos, useSettings } from "@/helpers";
 import type { ICartLine, IPublicSettings } from "@/helpers";
 
 /**
@@ -33,8 +35,33 @@ const getUnavailableLines = (lines: ICartLine[], settings: IPublicSettings) => {
     return lines.filter((line) => !line.combo && !line.options && line.item.category_id !== settings.beveragesCategoryId);
 };
 
+// La misma opción puede tener una receta distinta en cada bebida, incluso dentro de un combo.
+const useSoldOutOptions = (lines: ICartLine[], isOpen: boolean) => {
+    const revision = useInventoryRevision(isOpen && lines.length > 0);
+    const [soldOut, setSoldOut] = useState<Map<string, string>>(new Map());
+    useEffect(() => {
+        if (!isOpen || !lines.length) return;
+        let cancelled = false;
+        const checks = lines.flatMap((line) => (line.combo?.choices ?? [line]).flatMap(({ item, modifiers }) => {
+            const variantId = item.variants?.[0]?.variant_id;
+            if (!modifiers?.length || !variantId) return [];
+            const options = [...new Set(modifiers.map((choice) => choice.modifierOptionId))].sort().join(",");
+            return fetchModifiersCached(false, variantId, options).then((available) => {
+                const missing = modifiers.find((choice) => hasSoldOutSelection([choice], available));
+                return missing ? [line.lineKey, missing.option] as const : null;
+            });
+        }));
+        void Promise.all(checks).then((results) => {
+            if (!cancelled) setSoldOut(new Map(results.filter((result) => result !== null)));
+        });
+        return () => { cancelled = true; };
+    }, [lines, isOpen, revision]);
+    return soldOut;
+};
+
 export const Cart = () => {
     const { lines, prices, isOpen, setIsOpen, setQuantity, removeUnavailable, removedNames, cartNotice, dismissRemoved } = useCart();
+    const soldOutOptions = useSoldOutOptions(lines, isOpen);
     const { combos, isReady: areCombosReady } = useCombos();
     const { open: openPastaBuilder } = usePastaBuilder();
     const { settings, isReady } = useSettings();
@@ -131,6 +158,10 @@ export const Cart = () => {
                         {[...lines].reverse().map((line, index) => {
                             const liveCombo = line.combo ? combos.find((combo) => combo.id === line.combo!.comboId) : undefined;
                             // Sin la primera consulta no se sabe: no se marca como "ya no está" lo que aún no cargó
+                            const missingOption = soldOutOptions.get(line.lineKey);
+                            const soldOut = line.combo
+                                ? line.combo.choices.some((choice) => !hasItemAvailableForSale(choice.item))
+                                : !hasItemAvailableForSale(line.item);
                             const isComboGone = Boolean(line.combo) && areCombosReady && !liveCombo;
                             return (
                             <LiveItem as="li" surface="web" key={line.lineKey} className="carrito__line">
@@ -152,9 +183,9 @@ export const Cart = () => {
                                     )}
                                     {prices[line.lineKey]?.promo && <small className="promo-note">{getPromoLabel(prices[line.lineKey].promo!)} · {prices[line.lineKey].promo!.name}</small>}
                                     {prices[line.lineKey]?.hasOddUnit && <small className="promo-note">Agrega otra {line.item.item_name} y te sale gratis</small>}
-                                    {isComboGone ? (
+                                    {isComboGone || soldOut || missingOption ? (
                                         <>
-                                            <span className="carrito__gone" role="status">Ya no está a la venta a esta hora</span>
+                                            <span className="carrito__gone" role="status">{soldOut ? "Agotado" : missingOption ? missingOption + " · Agotado" : "Ya no está a la venta a esta hora"}</span>
                                             <button type="button" className="carrito__remove" onClick={() => setQuantity(line.lineKey, 0)}>Quitar</button>
                                         </>
                                     ) : line.combo ? (

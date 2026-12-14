@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useRef, useState } from "react";
 
 import { FullSheet, OpsSkeleton } from "@/components";
@@ -97,6 +98,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
     }, [token, supply.id]);
 
     const preparedAmount = parsePositiveAmount(prepared);
+    const revision = useInventoryRevision();
     const canPreview = Boolean(recipe?.yieldQuantity && recipe.ingredients.length);
 
     useEffect(() => {
@@ -116,7 +118,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
             isCurrent = false;
             window.clearTimeout(timer);
         };
-    }, [token, supply.id, canPreview, preparedAmount]);
+    }, [token, supply.id, canPreview, preparedAmount, revision]);
 
     const preview = previewFor && previewFor.amount === preparedAmount ? previewFor.data : null;
 

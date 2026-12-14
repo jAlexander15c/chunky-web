@@ -71,7 +71,7 @@ export const ModifierPicker = ({ modifiers, chosen, onChange, showSoldOutReason 
             {modifier.options.map((option) => {
                 const count = getRepeatCount(modifier, option);
                 const isSoldOut = !isOptionAvailable(option);
-                const canAdd = count < MAX_MODIFIER_REPEAT && !(isSoldOut && count === 0);
+                const canAdd = count < MAX_MODIFIER_REPEAT && !isSoldOut;
                 const priceLabel = isMatcha ? getMatchaPriceLabel(option) : getExtraLabel(option);
                 return (
                     <div key={option.id} className={isMatcha ? "mx-sweet" : `modifier-count ${count > 0 ? "modifier-count--on" : ""}`}>

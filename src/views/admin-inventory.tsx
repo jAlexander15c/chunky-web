@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { fetchInventoryReceiptFailures } from "@/helpers/inventory";
 import type { InventoryReceiptFailure } from "@/helpers/inventory";
 import { InventoryBatchDialog } from "./inventory-batch-dialog";
@@ -223,6 +224,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
         [onSessionExpired]
     );
 
+    const revision = useInventoryRevision();
     const loadStock = useCallback(
         async (signal?: AbortSignal) => {
             try {
@@ -233,6 +235,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                     // Los tipos son un extra: si fallan, el inventario sigue funcionando sin ellos
                     fetchSupplySubcategories(token, signal).catch(() => ({ subcategories: [] as ISupplySubcategory[] })),
                 ]);
+                if (signal?.aborted) return;
                 setSubcategories(typesData.subcategories);
                 setReceiptFailures(failureData.failures);
                 // El inventario de un producto por lotes se ve en Productos, no como insumo (igual que en Gestión)
@@ -261,7 +264,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
             controller.abort();
             window.clearInterval(timer);
         };
-    }, [loadStock, refreshKey]);
+    }, [loadStock, refreshKey, revision]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -278,6 +281,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
             controller.signal
         )
             .then((data) => {
+                if (controller.signal.aborted) return;
                 setMovements(data.movements);
                 setMovementsTotal(data.total);
                 // Si entraron o salieron movimientos, la página pedida puede ya no existir
@@ -289,7 +293,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
             });
 
         return () => controller.abort();
-    }, [token, movementPage, movementType, movementKind, debouncedMovementSearch, movementsVersion, refreshKey, handleError]);
+    }, [token, movementPage, movementType, movementKind, debouncedMovementSearch, movementsVersion, refreshKey, handleError, revision]);
 
     /** Después de registrar algo cambian el stock y los movimientos. */
     const reloadAll = async () => {
@@ -737,7 +741,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                     </div>
 
                     {historyView === "merma" ? (
-                        <AdminWaste token={token} onSessionExpired={onSessionExpired} refreshKey={refreshKey} from={from} to={to} />
+                        <AdminWaste token={token} onSessionExpired={onSessionExpired} refreshKey={refreshKey + revision} from={from} to={to} />
                     ) : (
                     <section className="adm-band">
                         <div className="adm-band__head">

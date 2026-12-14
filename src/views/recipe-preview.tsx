@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useState } from "react";
 import { HttpError } from "@/helpers/getHttp";
 import { previewRecipe, type IIntermediateInput } from "@/helpers/inventory";
@@ -14,6 +15,7 @@ interface IPreviewProps {
 }
 
 export const RecipePreview = ({ token, scope, draft, label, batch, variantId, options }: IPreviewProps) => {
+    const revision = useInventoryRevision();
     const [optionIds, setOptionIds] = useState<string[]>([]);
     const [result, setResult] = useState<Awaited<ReturnType<typeof previewRecipe>> | null>(null);
     const [error, setError] = useState("");
@@ -34,7 +36,7 @@ export const RecipePreview = ({ token, scope, draft, label, batch, variantId, op
                 });
         }, 250);
         return () => { window.clearTimeout(timer); controller.abort(); };
-    }, [token, scope, ready, ingredients, yieldQuantity, batch, variantId, optionIds, options]);
+    }, [token, scope, ready, ingredients, yieldQuantity, batch, variantId, optionIds, options, revision]);
     if (!ready) return <p className="ropt-hint">Completa el rendimiento y las cantidades para ver el descuento.</p>;
     return (
         <details className="recipe-preview">

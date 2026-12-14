@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useCallback, useEffect, useState } from "react";
 
 import {
@@ -31,6 +32,7 @@ export const GestionOpciones = ({ token, onSessionExpired, onSoldOutCountChange 
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
 
+    const revision = useInventoryRevision();
     const handleRequestError = useCallback(
         (requestError: unknown, fallback: string) => {
             if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
@@ -57,7 +59,7 @@ export const GestionOpciones = ({ token, onSessionExpired, onSoldOutCountChange 
 
         void loadModifiers();
         return () => controller.abort();
-    }, [token, handleRequestError]);
+    }, [token, handleRequestError, revision]);
 
     useEffect(() => {
         onSoldOutCountChange?.(countSoldOut(modifiers));

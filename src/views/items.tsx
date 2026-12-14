@@ -308,7 +308,7 @@ export const Items = () => {
                 )}
 
                 <ProductOptions
-                    item={optionsItem}
+                    item={optionsItem ? items.find((item) => item.id === optionsItem.id) ?? optionsItem : null}
                     modifiers={optionsItem ? getItemModifiers(optionsItem, modifiers) : []}
                     onClose={() => setOptionsItem(null)}
                 />

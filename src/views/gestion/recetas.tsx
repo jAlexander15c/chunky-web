@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { FullSheet, OpsEmpty, OpsSkeleton } from "@/components";
@@ -112,7 +113,7 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
     );
 
     useEffect(() => {
-        if (isBatch) return;
+        if (isBatch || isDirty) return;
         const controller = new AbortController();
         load(controller.signal)
             .catch((requestError) => {
@@ -121,7 +122,7 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
             })
             .finally(() => setIsLoading(false));
         return () => controller.abort();
-    }, [isBatch, load]);
+    }, [isBatch, isDirty, load]);
 
     const run = async (work: () => Promise<void>) => {
         setBusy(true);
@@ -335,6 +336,7 @@ interface IGestionRecetasProps {
 
 /** Gestión → Inventario → Recetas: lo que se prepara en el local y lo que hace cada opción. */
 export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: IGestionRecetasProps) => {
+    const revision = useInventoryRevision();
     const [catalog, setCatalog] = useState<IRecipeCatalog | null>(null);
     const [supplies, setSupplies] = useState<ISupplyStatus[]>([]);
     const [search, setSearch] = useState("");
@@ -354,6 +356,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                     fetchRecipeCatalog(token, "gestion", signal),
                     fetchGestionSupplies(token, signal),
                 ]);
+                if (signal?.aborted) return;
                 setCatalog(catalogData);
                 setSupplies(suppliesData.supplies);
                 setError("");
@@ -372,7 +375,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
         const controller = new AbortController();
         void load(controller.signal);
         return () => controller.abort();
-    }, [load]);
+    }, [load, revision]);
 
     const products = useMemo(() => catalog?.products ?? [], [catalog]);
 

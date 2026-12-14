@@ -9,7 +9,7 @@ import { ModifierPicker } from "./modifier-picker";
 import { Stamp } from "./stamp";
 import { useCart } from "./use-cart";
 
-import { formatCartModifiers, formatModifierOptions, formatPrice, getAvailableQuantity, getItemCartQuantity, getItemPrice, getLineMax, getModifiersPrice, getStockNote, getItemModifiers, isMatchaLatteName, loadMatchaFont, sortMatchaModifiers, useModifiers } from "@/helpers";
+import { hasItemAvailableForSale, hasSoldOutSelection, formatCartModifiers, formatModifierOptions, formatPrice, getAvailableQuantity, getItemCartQuantity, getItemPrice, getLineMax, getModifiersPrice, getStockNote, getItemModifiers, isMatchaLatteName, loadMatchaFont, sortMatchaModifiers, useModifiers } from "@/helpers";
 import type { ICartModifier, IModifier } from "@/helpers";
 import type { IItem } from "@/interfaces";
 
@@ -63,8 +63,10 @@ const ProductOptionsForm = ({ item, modifiers, onClose, isMatcha = false }: { it
     const [quantity, setQuantity] = useState(1);
     // Por lotes: lo que ya está en el carrito sale del mismo stock
     const room = getLineMax(lines, item, "");
-    const max = Math.min(MAX_QUANTITY, room);
-    const note = getStockNote(getAvailableQuantity(item), getItemCartQuantity(lines, item) + quantity);
+    const soldOut = !hasItemAvailableForSale(item);
+    const unavailable = hasSoldOutSelection(chosen, contextualModifiers.length ? contextualModifiers : modifiers);
+    const max = soldOut || unavailable ? 0 : Math.min(MAX_QUANTITY, room);
+    const note = soldOut ? "Agotado" : unavailable ? "Cambia la opción agotada para continuar." : getStockNote(getAvailableQuantity(item), getItemCartQuantity(lines, item) + quantity);
 
     const unitPrice = getItemPrice(item) + getModifiersPrice(chosen);
 
@@ -92,7 +94,7 @@ const ProductOptionsForm = ({ item, modifiers, onClose, isMatcha = false }: { it
 
                 <div className="mx-foot">
                     <p className="mx-summary" aria-live="polite">{orderedChosen.length ? formatModifierOptions(orderedChosen, " · ") : `${item.item_name} solo`}</p>
-                    <button type="button" className="mx-add" onClick={addToCart} disabled={max <= 0}>
+                    <button type="button" className="mx-add" onClick={addToCart} disabled={quantity > max}>
                         Agregar al carrito <strong>{formatPrice(unitPrice)}</strong>
                     </button>
                     {note && <p className="mx-hint" role="status">{note}</p>}
@@ -142,7 +144,7 @@ const ProductOptionsForm = ({ item, modifiers, onClose, isMatcha = false }: { it
                         <PiPlusBold aria-hidden />
                     </button>
                 </div>
-                <button type="button" className="button button--primary opts__add" onClick={addToCart} disabled={max <= 0}>
+                <button type="button" className="button button--primary opts__add" onClick={addToCart} disabled={quantity > max}>
                     Agregar · <AnimatedPrice value={unitPrice * quantity} live={false} />
                 </button>
             </div>

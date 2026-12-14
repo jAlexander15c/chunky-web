@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
@@ -100,6 +101,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
     // La sección va en la dirección: al recargar o compartir el enlace se abre la misma
     const [searchParams, setSearchParams] = useSearchParams();
     const section = getSectionFromParam(searchParams.get(SECTION_PARAM));
+    const inventoryRevision = useInventoryRevision(section === "resumen");
     const sectionInfo = ADMIN_SECTIONS.find((one) => one.id === section) ?? ADMIN_SECTIONS[0];
     // Ventas tiene la pestaña Cierres, que no usa el período
     const [salesTab] = useSalesTab();
@@ -142,7 +144,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
             controller.abort();
             window.clearInterval(timer);
         };
-    }, [loadSummary]);
+    }, [loadSummary, inventoryRevision]);
 
     /** Abre una sección. Con anchor, además baja hasta ese bloque (los descuadres viven en el resumen). */
     const openSection = (next: AdminSection, anchor?: string) => {

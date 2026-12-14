@@ -1,3 +1,4 @@
+import { useInventoryRevision } from "@/helpers/inventory-live";
 import {availabilityLabel,expirationLabel} from "@/helpers/inventory";
 import type {ProductAvailability} from "@/helpers/inventory";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -48,6 +49,7 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
 
+    const revision = useInventoryRevision();
     const handleRequestError = useCallback(
         (requestError: unknown, fallback: string) => {
             if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
@@ -74,7 +76,7 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
 
         void loadProducts();
         return () => controller.abort();
-    }, [token, handleRequestError]);
+    }, [token, handleRequestError, revision]);
 
     const categories = useMemo(() => {
         const byId = new Map<string, { id: string; name: string; count: number }>();

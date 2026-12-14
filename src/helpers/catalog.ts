@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { getCategories } from "./getCategories";
 import { getApiUrl } from "./getHttp";
+import { getInventoryRevision, useInventoryRevision } from "./inventory-live";
 import { getItems } from "./getItems";
 import { getNextOpeningLabel, getOpeningStatusLabel, isWithinOperatingHours } from "./hours";
 import type { IWeekHours, StoreOverride } from "./hours";
@@ -118,6 +119,37 @@ const getItemsCacheKey = (categoryId: string, scope: CatalogScope) => `${scope}:
 
 const itemsCache = new Map<string, ICacheEntry<IItem[]>>();
 const itemRequests = new Map<string, Promise<IItem[]>>();
+let cachedRevision = 0;
+let batch: { categories: Set<string>; request: Promise<IItem[]> } | undefined;
+
+const checkRevision = () => {
+    if (cachedRevision === getInventoryRevision()) return;
+    cachedRevision = getInventoryRevision();
+    itemsCache.clear();
+    itemRequests.clear();
+    batch = undefined;
+    try {
+        for (const key of Object.keys(window.sessionStorage))
+            if (key.startsWith(ITEMS_CACHE_PREFIX)) window.sessionStorage.removeItem(key);
+    } catch {
+        // La memoria sigue funcionando sin permisos de almacenamiento.
+    }
+};
+
+// Especiales, combos y búsqueda piden varias categorías juntas. Una sola lectura por actualización.
+const getLiveItems = (categoryId: string) => {
+    if (!batch) {
+        const categories = new Set<string>();
+        const request = Promise.resolve().then(async () => {
+            if (batch?.categories === categories) batch = undefined;
+            const response = await getItems(categories.size === 1 ? { categoryId } : undefined);
+            return Array.isArray(response) ? response : response.items ?? [];
+        });
+        batch = { categories, request };
+    }
+    batch.categories.add(categoryId);
+    return batch.request.then((items) => items.filter((item) => item.category_id === categoryId));
+};
 
 /** Categorias en cache si siguen vigentes. */
 const getFreshCategories = () => (isCacheFresh(categoriesCache) ? categoriesCache!.value : null);
@@ -157,6 +189,7 @@ const hasExpiredInventory = (items:IItem[]) => items.some(item=>item.variants?.s
 }));
 
 function readCachedItems(categoryId: string, scope: CatalogScope) {
+    checkRevision();
     const cacheKey = getItemsCacheKey(categoryId, scope);
     const memoryEntry = itemsCache.get(cacheKey);
     if (isCacheFresh(memoryEntry) && !hasExpiredInventory(memoryEntry!.value)) return memoryEntry!.value;
@@ -174,8 +207,9 @@ function readCachedItems(categoryId: string, scope: CatalogScope) {
     return undefined;
 }
 
-export async function fetchItemsByCategoryCached(categoryId: string, scope: CatalogScope = "normal", force = false) {
+export async function fetchItemsByCategoryCached(categoryId: string, scope: CatalogScope = "normal", force = false): Promise<IItem[]> {
     if (!categoryId) return [];
+    checkRevision();
 
     const cacheKey = getItemsCacheKey(categoryId, scope);
     const cached = force ? undefined : readCachedItems(categoryId, scope);
@@ -184,13 +218,15 @@ export async function fetchItemsByCategoryCached(categoryId: string, scope: Cata
     let request = itemRequests.get(cacheKey);
 
     if (!request) {
-        request = getItems({ categoryId })
+        const revision = getInventoryRevision();
+        request = (revision && !force ? getLiveItems(categoryId) : getItems({ categoryId }))
             .then((response) => {
                 // `getItems` may return either an array of items or an object with `items`.
                 const nextItems: IItem[] = Array.isArray(response)
                     ? response
                     : (response?.items ?? []);
 
+                if (revision !== getInventoryRevision()) return fetchItemsByCategoryCached(categoryId, scope);
                 const entry = { value: nextItems, savedAt: Date.now() };
                 itemsCache.set(cacheKey, entry);
                 writeSessionEntry(`${ITEMS_CACHE_PREFIX}${cacheKey}`, entry);
@@ -201,7 +237,7 @@ export async function fetchItemsByCategoryCached(categoryId: string, scope: Cata
                 throw error;
             })
             .finally(() => {
-                itemRequests.delete(cacheKey);
+                if (itemRequests.get(cacheKey) === request) itemRequests.delete(cacheKey);
             });
 
         itemRequests.set(cacheKey, request);
@@ -265,6 +301,8 @@ export function useCategories({ live = false }: ICatalogHookOptions = {}) {
 }
 
 export function useItems(categoryId?: string, scope: CatalogScope = "normal", { live = false }: ICatalogHookOptions = {}) {
+    const revision = useInventoryRevision(Boolean(categoryId));
+    const lastRevision = useRef(revision);
     const initialItems = useMemo(() => (categoryId ? readCachedItems(categoryId, scope) ?? [] : []), [categoryId, scope]);
     const [items, setItems] = useState<IItem[]>(initialItems);
     const [loading, setLoading] = useState(Boolean(categoryId) && initialItems.length === 0);
@@ -289,6 +327,8 @@ export function useItems(categoryId?: string, scope: CatalogScope = "normal", { 
     useEffect(() => {
         let cancelled = false;
 
+        const background = lastRevision.current !== revision;
+        lastRevision.current = revision;
         if (!categoryId) {
             setItems([]);
             setLoading(false);
@@ -306,28 +346,22 @@ export function useItems(categoryId?: string, scope: CatalogScope = "normal", { 
 
         (async () => {
             try {
-                setLoading(true);
+                if (!background) setLoading(true);
                 setError("");
                 const nextItems = await fetchItemsByCategoryCached(categoryId, scope);
 
                 if (!cancelled) {
-                    setItems(nextItems);
+                    setItems((current) => keepIfSame(current, nextItems));
                 }
             } catch (e) {
-                if (!cancelled) {
-                    setError(e instanceof Error ? e.message : "Error");
-                }
+                if (!cancelled && !background) setError(e instanceof Error ? e.message : "Error");
             } finally {
-                if (!cancelled) {
-                    setLoading(false);
-                }
+                if (!cancelled) setLoading(false);
             }
         })();
 
-        return () => {
-            cancelled = true;
-        };
-    }, [categoryId, scope]);
+        return () => { cancelled = true; };
+    }, [categoryId, scope, revision]);
 
     useEffect(()=>{
         if(!categoryId) return;
