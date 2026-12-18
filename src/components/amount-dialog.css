@@ -298,6 +298,47 @@
 .lot__summary--list li { display: flex; gap: 0.45rem; }
 .lot__summary--list li::before { content: "✓"; font-weight: 800; }
 
+/* Activación rápida: opciones, atajos y lo que se registra por insumo */
+.qa__options { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.qa__options .lot__day { padding: 0 1rem; }
+.qa__presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.5rem; }
+
+.qa__lines {
+    list-style: none;
+    margin: 0.4rem 0 0.8rem;
+    padding: 0;
+    display: grid;
+    gap: 0.4rem;
+}
+
+.qa__lines li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    padding: 0.65rem 0.8rem;
+    border-radius: 14px;
+    background: #fff;
+    border: 1px solid #e4dec6;
+}
+
+.qa__lines li span { display: grid; min-width: 0; }
+.qa__lines small { font-size: 0.78rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+
+.qa__tag {
+    flex-shrink: 0;
+    font-style: normal;
+    font-weight: 800;
+    font-size: 0.8rem;
+    padding: 0.25rem 0.6rem;
+    border-radius: var(--radius-pill);
+    background: #dfeee4;
+    color: #2f6f4c;
+    font-variant-numeric: tabular-nums;
+}
+
+.qa__tag--add { background: #fbefcf; color: #7a4f00; }
+
 @media (prefers-reduced-motion: reduce) {
     .lot__step, .lot__day { transition: none; }
 }

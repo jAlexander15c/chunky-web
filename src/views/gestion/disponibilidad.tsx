@@ -14,6 +14,7 @@ import type { ISaleAvailability } from "@/helpers";
 import { OpsEmpty, OpsSkeleton, SheetSelect } from "@/components";
 
 import { GestionPager } from "./pager";
+import { QuickActivationDialog } from "../quick-activation-dialog";
 
 type StateFilter = "todos" | "disponibles" | "apagados";
 
@@ -30,6 +31,10 @@ const PAGE_SIZE = 20;
 /** Sin tildes ni mayúsculas: "pina" encuentra "Piña". */
 const getSearchKey = (value: string) =>
     value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+/** Apagado por falta de insumo (no a mano) y con receta al momento: se puede activar rápido. */
+const canQuickActivate = (product: ISaleAvailability) =>
+    !product.isAvailable && product.productionMode === "MADE_TO_ORDER" && product.availabilityMode === "AUTOMATIC";
 
 const isInStateFilter = (product: ISaleAvailability, filter: StateFilter) =>
     filter === "todos" || (filter === "disponibles" ? product.isAvailable : !product.isAvailable);
@@ -48,6 +53,8 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
     const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const [activating, setActivating] = useState<ISaleAvailability | null>(null);
+    const [reloadKey, setReloadKey] = useState(0);
 
     const revision = useInventoryRevision();
     const handleRequestError = useCallback(
@@ -76,7 +83,7 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
 
         void loadProducts();
         return () => controller.abort();
-    }, [token, handleRequestError, revision]);
+    }, [token, handleRequestError, revision, reloadKey]);
 
     const categories = useMemo(() => {
         const byId = new Map<string, { id: string; name: string; count: number }>();
@@ -248,6 +255,11 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
                                         {product.categoryName}
                                         {product.price !== null ? ` · ${formatCash(product.price)}` : ""}
                                     </div>
+                                    {canQuickActivate(product) ? (
+                                        <button type="button" className="ges-btn ges-btn--solid ges-avail__quick" onClick={() => setActivating(product)}>
+                                            Activar rápido
+                                        </button>
+                                    ) : null}
                                 </div>
                                 <label className={`ges-check${isPending ? " is-busy" : ""}`}>
                                     <span className="ges-check__label">
@@ -269,6 +281,16 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
             )}
 
             <GestionPager page={currentPage} pageCount={pageCount} onChange={setPage} />
+
+            {activating ? (
+                <QuickActivationDialog
+                    token={token}
+                    product={{ variantId: activating.variantId, name: activating.variantName ? `${activating.name} · ${activating.variantName}` : activating.name }}
+                    limitingIngredient={activating.limitingIngredient}
+                    onSaved={() => setReloadKey((key) => key + 1)}
+                    onClose={() => setActivating(null)}
+                />
+            ) : null}
         </main>
     );
 };

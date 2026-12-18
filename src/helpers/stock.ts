@@ -3,14 +3,23 @@ import type { ICartLine } from "./order";
 import type { IItem } from "@/interfaces";
 
 /**
- * Unidades que existen de un producto por lotes (galletas, postres). null si no tiene tope:
- * se prepara al momento, no lleva control o alguien lo prendió a mano.
+ * Unidades que se pueden vender de un producto, para el tope del contador ("Solo quedan N"):
+ * - Por lotes (galletas, postres): las que existen.
+ * - Al momento y sin opciones: las que alcanzan los insumos de la receta.
+ * null si no tiene tope: lleva opciones (una leche distinta cambia la receta), no lleva control
+ * o alguien lo prendió a mano. Lo que se ve se vende; el recibo descuenta lo que exceda como faltante.
  */
 export const getAvailableQuantity = (item: IItem): number | null => {
     const availability = item.variants?.[0]?.inventoryAvailability;
-    if (availability?.productionMode !== "BATCH" || availability.availabilityMode !== "AUTOMATIC") return null;
-    const stock = Number(availability.usableStock);
-    return Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : null;
+    if (availability?.availabilityMode !== "AUTOMATIC") return null;
+    if (availability.productionMode === "BATCH") {
+        const stock = Number(availability.usableStock);
+        return Number.isFinite(stock) ? Math.max(0, Math.floor(stock)) : null;
+    }
+    if (item.modifier_ids?.length) return null;
+    const producible = Math.floor(Number(availability.maxProducible));
+    // En cero el producto ya no aparece; el tope solo aplica mientras se ve
+    return Number.isFinite(producible) && producible > 0 ? producible : null;
 };
 
 /** Todas las que lleva el cliente de un producto, sumando sus líneas. */

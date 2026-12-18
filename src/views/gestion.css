@@ -546,6 +546,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-avail__name { font-weight: 800; font-size: 0.95rem; line-height: 1.25; }
 .ges-avail__name em { font-style: normal; font-weight: 600; color: var(--ges-text-2); }
 .ges-avail.is-off .ges-avail__name { color: var(--ges-text-3); }
+.ges-avail__quick { margin-top: 0.5rem; }
 
 .ges-avail__meta {
     font-size: 0.75rem;

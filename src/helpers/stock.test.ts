@@ -20,6 +20,16 @@ describe("stock de productos por lotes", () => {
         expect(getAvailableQuantity(getItem({ productionMode: "MADE_TO_ORDER", availabilityMode: "AUTOMATIC", usableStock: "0" }))).toBeNull();
     });
 
+    test("al momento sin opciones, el tope son las que alcanzan los insumos", () => {
+        const madeToOrder = (maxProducible: string, availabilityMode = "AUTOMATIC") =>
+            ({ productionMode: "MADE_TO_ORDER", availabilityMode, usableStock: "0", maxProducible });
+        expect(getAvailableQuantity(getItem(madeToOrder("4.6")))).toBe(4);
+        expect(getAvailableQuantity(getItem(madeToOrder("0")))).toBeNull();
+        expect(getAvailableQuantity(getItem(madeToOrder("4", "MANUAL_ON")))).toBeNull();
+        const withOptions = { ...getItem(madeToOrder("2")), modifier_ids: ["mod-leche"] } as IItem;
+        expect(getAvailableQuantity(withOptions)).toBeNull();
+    });
+
     test("las líneas del mismo producto comparten el lote", () => {
         const item = getItem(lot("5"));
         const lines = [getLine(item, "bites-avena", 2), getLine(item, "bites", 1)];

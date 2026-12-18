@@ -285,6 +285,39 @@ export const receiveProductBatch = (
         inventoryHeaders(token, scope),
     );
 
+/* ============ Activación rápida: lo justo para vender N ============ */
+
+export interface IQuickActivationLine {
+    supplyId: number;
+    name: string;
+    unit: string;
+    available: string;
+    needed: string;
+    /** Lo que se registraría como ajuste; "0" si ya alcanza. */
+    added: string;
+}
+
+/** Una opción que cambia la receta del producto (ej. otra leche). */
+export interface IQuickActivationOption {
+    id: string;
+    name: string;
+    modifierName: string;
+}
+
+export const previewQuickActivation = (token: string, variantId: string, units: number, optionIds: string[], scope: "admin" | "gestion" = "gestion", signal?: AbortSignal) =>
+    httpPost<{ lines: IQuickActivationLine[]; options: IQuickActivationOption[] }>(
+        "/" + scope + "/products/" + encodeURIComponent(variantId) + "/quick-activation/preview",
+        { units, optionIds },
+        { ...inventoryHeaders(token, scope), signal },
+    );
+
+export const quickActivateProduct = (token: string, variantId: string, units: number, optionIds: string[], requestId: string, scope: "admin" | "gestion" = "gestion") =>
+    httpPost<{ alreadyApplied: boolean; lines: IQuickActivationLine[]; availability: ProductAvailability | null }>(
+        "/" + scope + "/products/" + encodeURIComponent(variantId) + "/quick-activation",
+        { units, optionIds, requestId },
+        inventoryHeaders(token, scope),
+    );
+
 /* ============ Merma de productos por lotes ============ */
 
 export const fetchExpiredLots = (token: string, signal?: AbortSignal) =>
