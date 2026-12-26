@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 
@@ -90,7 +91,7 @@ export const AdminWaste = ({ token, onSessionExpired, refreshKey, from, to }: IA
             </div>
 
             <div className="adm-card adm-waste">
-                {error ? <p className="adm-error">{error}</p> : null}
+                {error ? <FormError className="adm-error">{error}</FormError> : null}
 
                 {!report ? (
                     isLoading ? <OpsSkeleton label="Cargando la merma…" /> : null

@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useState } from "react";
 import { ChecklistPicker } from "@/components/checklist-picker";
 import { FullSheet, SheetChevron } from "@/components/full-sheet";
@@ -20,6 +21,8 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
     const [error, setError] = useState("");
     const [editing, setEditing] = useState<IPromoAdmin | null | undefined>(undefined);
     const [draft, setDraft] = useState<IPromoInput>(EMPTY_PROMO);
+    const [initialDraft, setInitialDraft] = useState<IPromoInput>(EMPTY_PROMO);
+    const hasChanges = JSON.stringify(draft) !== JSON.stringify(initialDraft);
     const [sheetError, setSheetError] = useState("");
     const [busy, setBusy] = useState(false);
     const [busyId, setBusyId] = useState<number | null>(null);
@@ -41,22 +44,23 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
     useEffect(() => { const controller = new AbortController(); void load(controller.signal); return () => controller.abort(); }, [load]);
     const closeSheet = useCallback(() => setEditing(undefined), []);
     const openEditor = (promo: IPromoAdmin | null) => {
-        setEditing(promo); setDraft(promo ? getPromoInput(promo) : { ...EMPTY_PROMO, itemIds: [], categoryIds: [] });
+        const initial = promo ? getPromoInput(promo) : { ...EMPTY_PROMO, itemIds: [], categoryIds: [] };
+        setEditing(promo); setDraft(initial); setInitialDraft(initial);
         setSheetError(""); setConfirmDelete(false); setSelecting(false);
     };
-    const save = async (close: () => void) => {
+    const save = async () => {
         if (busy) return;
         setBusy(true); setSheetError("");
         try {
             if (editing) await updatePromo(token, editing.id, draft); else await createPromo(token, draft);
-            await load(); close();
+            await load(); closeSheet();
         } catch (requestError) { setSheetError(showError(requestError)); }
         finally { setBusy(false); }
     };
-    const remove = async (close: () => void) => {
+    const remove = async () => {
         if (!editing) return;
         setBusy(true); setSheetError("");
-        try { await deletePromo(token, editing.id); await load(); close(); }
+        try { await deletePromo(token, editing.id); await load(); closeSheet(); }
         catch (requestError) { setSheetError(showError(requestError)); }
         finally { setBusy(false); }
     };
@@ -69,7 +73,7 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
     const toggleTarget = (field: "itemIds" | "categoryIds", id: string) => setDraft((current) => ({ ...current, [field]: current[field].includes(id) ? current[field].filter((value) => value !== id) : [...current[field], id] }));
     return <section className="adm-promos">
         <button className="adm-btn adm-btn--solid" type="button" disabled={loading} onClick={() => openEditor(null)}>+ Nueva promo</button>
-        {error && <p className="adm-note" role="alert">{error}</p>}
+        {error && <FormError className="adm-note">{error}</FormError>}
         {loading ? <p>Cargando promos…</p> : promos.length === 0 ? <p>Todavía no hay promos. Crea la primera para consentir a tus clientes.</p> : null}
         {[...promos].sort((a, b) => Number(b.isActiveNow) - Number(a.isActiveNow) || b.id - a.id).map((promo) => {
             const count = getInUse(items).filter((item) => promo.itemIds.includes(item.id) || Boolean(item.categoryId && promo.categoryIds.includes(item.categoryId))).length;
@@ -85,12 +89,12 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
             </article>;
         })}
         <p className="adm-note">Si un producto entra en dos promos activas, se aplica la que más le descuenta al cliente.</p>
-        {editing !== undefined && <FullSheet title={selecting ? "Aplica a" : editing ? "Editar promo" : "Nueva promo"} onClose={closeSheet}>{(close) => selecting ? <div className="adm-promo-editor">
+        {editing !== undefined && <FullSheet title={selecting ? "Aplica a" : editing ? "Editar promo" : "Nueva promo"} onClose={closeSheet} isDirty={hasChanges} isBusy={busy}>{() => selecting ? <div className="adm-promo-editor">
             <p>Elige categorías completas o productos individuales.</p>
             <h3>Categorías</h3>{categories.map((category) => <label key={category.id}><input type="checkbox" checked={draft.categoryIds.includes(category.id)} onChange={() => toggleTarget("categoryIds", category.id)} /> {category.name}</label>)}
             <ChecklistPicker label="Productos" placeholder="Busca el producto" options={getPickable(items, (item) => draft.itemIds.includes(item.id)).map((item) => ({ id: item.id, label: getPickLabel(item.name, item, "ya no se prepara"), detail: categories.find((category) => category.id === item.categoryId)?.name }))} selected={draft.itemIds} onToggle={(id) => toggleTarget("itemIds", id)} />
             <div className="adm-sheet-acts"><button className="adm-btn adm-btn--solid" type="button" onClick={() => setSelecting(false)}>Listo · {draft.categoryIds.length + draft.itemIds.length} elegidos</button></div>
-        </div> : <form className="adm-promo-editor" onSubmit={(event) => { event.preventDefault(); void save(close); }}>
+        </div> : <form className="adm-promo-editor" onSubmit={(event) => { event.preventDefault(); void save(); }}>
             <label>Nombre que ve el cliente<input required maxLength={40} value={draft.name} disabled={busy} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
             <fieldset disabled={busy}><legend>Tipo</legend><label><input type="radio" name="kind" checked={draft.kind === "two_for_one"} onChange={() => setDraft({ ...draft, kind: "two_for_one", percent: null })} /> 2x1</label><label><input type="radio" name="kind" checked={draft.kind === "percent"} onChange={() => setDraft({ ...draft, kind: "percent", percent: 20 })} /> % menos</label></fieldset>
             {draft.kind === "percent" && <label>Porcentaje<input type="number" min={1} max={90} step={1} required value={draft.percent ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, percent: Number(event.target.value) })} /></label>}
@@ -100,8 +104,8 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
             <label>Hasta (incluido, opcional)<input type="date" min={draft.startsOn ?? undefined} value={draft.endsOn ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, endsOn: event.target.value || null })} /></label>
             <p className="adm-note">Al pasar la fecha se apaga sola.</p>
             <label><input type="checkbox" checked={draft.isEnabled} disabled={busy} onChange={(event) => setDraft({ ...draft, isEnabled: event.target.checked })} /> Activa</label>
-            {sheetError && <p role="alert">{sheetError}</p>}
-            {editing && (confirmDelete ? <div role="alert"><p>¿Borrar {editing.name}? Esta acción no se puede deshacer.</p><button type="button" className="adm-btn" disabled={busy} onClick={() => void remove(close)}>Sí, borrar promo</button><button type="button" className="adm-btn" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancelar</button></div> : <button className="adm-btn" type="button" disabled={busy} onClick={() => setConfirmDelete(true)}>Borrar</button>)}
+            {sheetError && <FormError>{sheetError}</FormError>}
+            {editing && (confirmDelete ? <div role="alert"><p>¿Borrar {editing.name}? Esta acción no se puede deshacer.</p><button type="button" className="adm-btn" disabled={busy} onClick={() => void remove()}>Sí, borrar promo</button><button type="button" className="adm-btn" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancelar</button></div> : <button className="adm-btn" type="button" disabled={busy} onClick={() => setConfirmDelete(true)}>Borrar</button>)}
             <div className="adm-sheet-acts"><button className="adm-btn adm-btn--solid" disabled={busy || !draft.name.trim() || draft.categoryIds.length + draft.itemIds.length === 0 || draft.categoryIds.length + draft.itemIds.length > 200} type="submit">{busy ? "Guardando…" : "Guardar promo"}</button></div>
         </form>}</FullSheet>}
     </section>;

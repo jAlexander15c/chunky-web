@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { HttpError } from "@/helpers/getHttp";
@@ -150,6 +151,8 @@ const OptionRuleModal = ({
     const swapTarget = supplyById(swap.supplyId);
 
     const dialog = useRef<HTMLDivElement>(null);
+    const [initial] = useState(() => JSON.stringify({ mode, adds, swap }));
+    useUnsavedChanges(dialog, JSON.stringify({ mode, adds, swap }) !== initial, busy);
     useModalLock(dialog, busy ? undefined : onClose);
 
     return (
@@ -283,7 +286,7 @@ const OptionRuleModal = ({
                     </p>
                 ) : null}
                 <div className="ropt-modal__acts">
-                    <button type="button" className="ropt-btn" disabled={busy} onClick={onClose}>
+                    <button type="button" className="ropt-btn" disabled={busy} data-discard-close="true" onClick={onClose}>
                         Cancelar
                     </button>
                     <button type="button" className="ropt-btn ropt-btn--solid" disabled={busy} onClick={() => void save()}>

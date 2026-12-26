@@ -145,8 +145,8 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
         setAvailabilityLocally(product.variantId, nextValue);
 
         try {
-            await changeGestionAvailability(token, product.itemId, product.variantId, nextValue);
-            setProducts(current=>current.map(p=>p.variantId===product.variantId?{...p,availabilityMode:nextValue?"MANUAL_ON":"MANUAL_OFF"}:p));
+            const { product: updated } = await changeGestionAvailability(token, product.itemId, product.variantId, nextValue);
+            setProducts((current) => current.map((entry) => entry.variantId === product.variantId ? { ...entry, ...updated } : entry));
         } catch (requestError) {
             setAvailabilityLocally(product.variantId, product.isAvailable);
             handleRequestError(requestError, `No pudimos cambiar ${product.name}. Quedó como estaba; intenta de nuevo.`);
@@ -252,7 +252,7 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
                                         {product.limitingIngredient?"Limitado por: "+product.limitingIngredient+" · ":""}
                                         {product.nextExpiration?expirationLabel(product.nextExpiration)+" · ":""}
                                         {product.warning?product.warning+" · ":""}
-                                        {product.categoryName}
+                                        {product.availabilityMode === "MANUAL_ON" ? "Prendido a mano · no se apaga al faltar insumos · " : product.availabilityMode === "AUTOMATIC" ? "Sigue el inventario: se apaga si faltan insumos · " : ""}{product.categoryName}
                                         {product.price !== null ? ` · ${formatCash(product.price)}` : ""}
                                     </div>
                                     {canQuickActivate(product) ? (

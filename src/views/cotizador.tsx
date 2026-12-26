@@ -1,3 +1,4 @@
+import { getPublicErrorMessage } from "@/helpers/getHttp";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { PiArrowRightBold, PiCheckBold, PiImageBold, PiWhatsappLogoBold } from "react-icons/pi";
@@ -464,9 +465,7 @@ export const Cotizador = () => {
                 setSendError("El precio cambió, revisa el total");
             } else {
                 setSendError(
-                    error instanceof HttpError && error.status < 500
-                        ? error.message
-                        : "No pudimos enviar tu cotización. Revisa tu conexión e inténtalo otra vez."
+                    getPublicErrorMessage(error, "No pudimos enviar tu cotización. Revisa tu conexión e inténtalo otra vez.")
                 );
             }
             // En el teléfono el error queda en el resumen, lejos de la barra: se baja a verlo

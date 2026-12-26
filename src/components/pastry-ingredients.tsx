@@ -45,15 +45,17 @@ const IngredientSheet = ({ token, ingredient, onChanged, onClose, onSessionExpir
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
+    const [baseline] = useState(() => JSON.stringify(form));
     const isValid = form.name.trim().length >= 2 && form.packageQty > 0 && form.packageCost >= 0;
     const unitLabel = form.unit === "u" ? "unidad" : form.unit;
 
-    const run = async (action: () => Promise<unknown>, close: (after?: () => void) => void) => {
+    const run = async (action: () => Promise<unknown>) => {
         setBusy(true);
         setError("");
         try {
             await action();
-            close(() => void onChanged());
+            onClose();
+            void onChanged();
         } catch (requestError) {
             if (requestError instanceof HttpError && requestError.status === 401) {
                 onSessionExpired();
@@ -65,8 +67,8 @@ const IngredientSheet = ({ token, ingredient, onChanged, onClose, onSessionExpir
     };
 
     return (
-        <FullSheet title={ingredient ? "Editar ingrediente" : "Nuevo ingrediente"} onClose={onClose}>
-            {(close) => (
+        <FullSheet title={ingredient ? "Editar ingrediente" : "Nuevo ingrediente"} onClose={onClose} isDirty={JSON.stringify(form) !== baseline} isBusy={busy}>
+            {() => (
                 <form
                     className="pa pa-sheet"
                     onSubmit={(event) => {
@@ -74,8 +76,7 @@ const IngredientSheet = ({ token, ingredient, onChanged, onClose, onSessionExpir
                         if (!isValid || busy) return;
                         const input = { ...form, name: form.name.trim() };
                         void run(
-                            () => (ingredient ? updatePastryIngredient(token, ingredient.id, input) : createPastryIngredient(token, input)),
-                            close
+                            () => (ingredient ? updatePastryIngredient(token, ingredient.id, input) : createPastryIngredient(token, input))
                         );
                     }}
                 >
@@ -140,7 +141,7 @@ const IngredientSheet = ({ token, ingredient, onChanged, onClose, onSessionExpir
                                 type="button"
                                 className="pa-btn"
                                 disabled={busy}
-                                onClick={() => void run(() => archivePastryIngredient(token, ingredient.id, !ingredient.archived), close)}
+                                onClick={() => void run(() => archivePastryIngredient(token, ingredient.id, !ingredient.archived))}
                             >
                                 {ingredient.archived ? "Restaurar" : "Archivar"}
                             </button>
@@ -150,7 +151,7 @@ const IngredientSheet = ({ token, ingredient, onChanged, onClose, onSessionExpir
                                 type="button"
                                 className="pa-btn pa-btn--danger"
                                 disabled={busy}
-                                onClick={() => void run(() => deletePastryIngredient(token, ingredient.id), close)}
+                                onClick={() => void run(() => deletePastryIngredient(token, ingredient.id))}
                             >
                                 Borrar
                             </button>

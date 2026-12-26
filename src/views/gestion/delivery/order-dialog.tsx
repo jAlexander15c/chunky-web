@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import {
@@ -207,6 +208,7 @@ export const DeliveryOrderDialog = ({ token, order, meId, roles, onChanged, onCl
         : order.delivery?.mapUrl ?? null;
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, isDeliveryDirty || Boolean(link) || method !== null || receivedText !== (order.cashTendered ? order.cashTendered.toFixed(2) : ""), isSending || isReading);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -468,7 +470,7 @@ export const DeliveryOrderDialog = ({ token, order, meId, roles, onChanged, onCl
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts dlv-acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cerrar</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cerrar</button>
 
                     {isPending && isCaja ? (
                         <button type="button" className="ges-btn ges-btn--solid" onClick={confirm} disabled={isSending}>

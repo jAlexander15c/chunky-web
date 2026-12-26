@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import { fetchInventoryReceiptFailures } from "@/helpers/inventory";
 import type { InventoryReceiptFailure } from "@/helpers/inventory";
@@ -464,7 +465,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
 
     return (
         <>
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {receiptFailures.length > 0 ? <div className="adm-error" role="alert"><strong>{receiptFailures.length} venta(s) pendientes de conciliar inventario.</strong><p>El recibo completo queda pendiente. Revisa la receta y las entradas que falten. Se reintenta automáticamente. Evita contar lo que queda después de vender hasta que se aplique el descuento.</p>{receiptFailures.map(failure=><p key={failure.receiptNumber}>Recibo {failure.receiptNumber}: {failure.error}</p>)}</div> : null}
 

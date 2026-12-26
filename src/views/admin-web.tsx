@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { HttpError, fetchWebReport, formatRange } from "@/helpers";
@@ -98,7 +99,7 @@ export const AdminWeb = ({ token, onSessionExpired, refreshKey, from, to }: IAdm
                 </button>
             </div>
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {!report ? (
                 isLoading ? <div className="adm-skeleton adm-skeleton--tiles" aria-label="Cargando las estadísticas de la web" /> : null

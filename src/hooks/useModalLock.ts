@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { RefObject } from "react";
+import { getModalHistory } from "@/helpers/modal-history";
+import { confirmUnsavedChanges } from "./useUnsavedChanges";
 
 /** Lo mínimo del DOM que hace falta para saber qué queda afuera del modal (así se prueba sin navegador). */
 export interface IModalNode {
@@ -117,6 +119,12 @@ export const useModalLock = (ref: RefObject<HTMLElement | null>, onClose?: () =>
         const outside = getOutsideNodes<Element>(modal, document.body);
         outside.forEach(addInert);
         lockPageScroll();
+        const requestClose = () => {
+            if (!onCloseRef.current || !confirmUnsavedChanges(modal)) return false;
+            onCloseRef.current();
+            return true;
+        };
+        const removeHistory = getModalHistory().register(requestClose, modal);
 
         // Un campo con autoFocus ya tiene el foco; si no, entra al contenedor sin abrir el teclado del teléfono
         if (!modal.contains(document.activeElement)) {
@@ -127,12 +135,18 @@ export const useModalLock = (ref: RefObject<HTMLElement | null>, onClose?: () =>
         const onKeyDown = (event: KeyboardEvent) => {
             if (event.key !== "Escape" || modalStack[modalStack.length - 1] !== id || !onCloseRef.current) return;
             event.stopPropagation();
-            onCloseRef.current();
+            requestClose();
         };
         document.addEventListener("keydown", onKeyDown);
+        const onBackdrop = (event: MouseEvent) => {
+            if (event.target === modal && modal.closest(".ges-shell") && !modal.classList.contains("fsheet") && modalStack.at(-1) === id) requestClose();
+        };
+        modal.addEventListener("click", onBackdrop);
 
         return () => {
             document.removeEventListener("keydown", onKeyDown);
+            modal.removeEventListener("click", onBackdrop);
+            removeHistory();
             modalStack.splice(modalStack.indexOf(id), 1);
             outside.forEach(removeInert);
             unlockPageScroll();

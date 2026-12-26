@@ -1,7 +1,9 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useFadeOnChange } from "@/hooks/useFadeOnChange";
 import { useModalLock } from "@/hooks/useModalLock";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 import { StatTile } from "./admin/stat-tile";
 import { AdminPagination } from "./admin-pagination";
@@ -18,7 +20,7 @@ import {
     updateCustomer,
 } from "@/helpers";
 import type { CustomerPeriod, CustomerSegment, ICustomerDetail, ICustomerReport, ICustomerRow } from "@/helpers";
-import { OpsEmpty, OpsSkeleton } from "@/components";
+import { FullSheet, OpsEmpty, OpsSkeleton } from "@/components";
 
 const REFRESH_MS = 60000;
 const PAGE_SIZE = 12;
@@ -113,6 +115,7 @@ const EditDialog = ({ detail, onSave, onClose }: IEditDialogProps) => {
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, useHasChanges({ name, phone }), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -147,10 +150,10 @@ const EditDialog = ({ detail, onSave, onClose }: IEditDialogProps) => {
                     </label>
                 </div>
 
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError fieldId={name.trim().length < 2 ? "customer-name" : phone.replace(/\D/g, "") && !/^6\d{7}$/.test(phone.replace(/\D/g, "")) ? "customer-phone" : undefined} className="adm-gate__error">{error}</FormError> : null}
 
                 <div className="adm-modal__actions">
-                    <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="adm-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button type="submit" className="adm-btn adm-btn--solid" disabled={isSending}>
                         {isSending ? "Guardando…" : "Guardar"}
                     </button>
@@ -237,7 +240,7 @@ const MergeDialog = ({ detail, customers, onMerge, onClose }: IMergeDialogProps)
                     ))}
                 </div>
 
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError className="adm-gate__error">{error}</FormError> : null}
 
                 <div className="adm-modal__actions">
                     <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
@@ -283,7 +286,7 @@ const DeleteDialog = ({ detail, onDelete, onClose }: IDeleteDialogProps) => {
                     Se borran su nombre, celular, direcciones y notas. Sus ventas quedan en la contabilidad como
                     "Cliente borrado". No se puede deshacer. Los recibos que ya se emitieron no se pueden editar.
                 </p>
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError className="adm-gate__error">{error}</FormError> : null}
                 <div className="adm-modal__actions">
                     <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button type="button" className="adm-btn adm-btn--danger" onClick={submit} disabled={isSending}>
@@ -376,7 +379,7 @@ const CustomerCard = ({ token, customerId, customers, onChanged, onSessionExpire
     if (!detail) {
         return (
             <aside className="adm-card adm-cust-card" aria-live="polite">
-                {error ? <p className="adm-error">{error}</p> : <OpsSkeleton label="Cargando el cliente…" />}
+                {error ? <FormError className="adm-error">{error}</FormError> : <OpsSkeleton label="Cargando el cliente…" />}
             </aside>
         );
     }
@@ -478,7 +481,7 @@ const CustomerCard = ({ token, customerId, customers, onChanged, onSessionExpire
                     onFocus={(event) => event.currentTarget.select()}
                 />
             ) : null}
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             <div className="adm-actions adm-actions--wrap adm-cust-tools">
                 <button type="button" className="adm-btn adm-btn--sm" onClick={() => setDialog("edit")}>Corregir datos</button>
@@ -540,6 +543,14 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
     const [segment, setSegment] = useState<SegmentFilter>("all");
     const [query, setQuery] = useState("");
     const [page, setPage] = useState(1);
+    const [isCustomerOpen, setIsCustomerOpen] = useState(false);
+    const [isCompact, setIsCompact] = useState(() => window.matchMedia("(max-width: 900px)").matches);
+    useEffect(() => {
+        const media = window.matchMedia("(max-width: 900px)");
+        const update = () => setIsCompact(media.matches);
+        media.addEventListener("change", update);
+        return () => media.removeEventListener("change", update);
+    }, []);
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
@@ -592,6 +603,20 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
         setPage(1);
     };
 
+    const customerCard = selected && report ? (
+        <CustomerCard
+            key={selected}
+            token={token}
+            customerId={selected}
+            customers={report.customers}
+            onSessionExpired={onSessionExpired}
+            onChanged={(removedId) => {
+                if (removedId !== undefined) setSelectedId(null);
+                void load();
+            }}
+        />
+    ) : null;
+
     const summary = report?.summary;
     const cooledDays = report?.rules.cooledDays ?? 45;
 
@@ -614,7 +639,7 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
                 </div>
             </div>
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {!report || !summary ? (
                 isLoading ? <OpsSkeleton label="Cargando los clientes…" /> : null
@@ -696,11 +721,12 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
                                                         className={one.id === selected ? "is-selected" : undefined}
                                                         tabIndex={0}
                                                         aria-selected={one.id === selected}
-                                                        onClick={() => setSelectedId(one.id)}
+                                                        onClick={(event) => { event.currentTarget.focus(); setSelectedId(one.id); setIsCustomerOpen(true); }}
                                                         onKeyDown={(event) => {
                                                             if (event.key !== "Enter" && event.key !== " ") return;
                                                             event.preventDefault();
                                                             setSelectedId(one.id);
+                                                            setIsCustomerOpen(true);
                                                         }}
                                                     >
                                                         <td className="adm-name" data-label="Cliente">
@@ -738,18 +764,8 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
                             )}
                         </div>
 
-                        {selected ? (
-                            <CustomerCard
-                                key={selected}
-                                token={token}
-                                customerId={selected}
-                                customers={report.customers}
-                                onSessionExpired={onSessionExpired}
-                                onChanged={(removedId) => {
-                                    if (removedId !== undefined) setSelectedId(null);
-                                    void load();
-                                }}
-                            />
+                        {selected && (!isCompact || isCustomerOpen) ? (
+                            isCompact ? <FullSheet title="Ficha del cliente" onClose={() => setIsCustomerOpen(false)}>{() => customerCard}</FullSheet> : customerCard
                         ) : null}
                     </div>
                 </>

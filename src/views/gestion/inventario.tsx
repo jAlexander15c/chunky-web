@@ -1,3 +1,7 @@
+import { normalizeSearchText } from "@/helpers/search-picker";
+import { showSavedNotice } from "@/helpers/saved-notice";
+import { confirmUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { CountSheet } from "./count-sheet";
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import {ProductLotDialog} from "../inventory-arrival-dialog";
 import {expirationLabel, fetchExpiredLots, isIntermediate} from "@/helpers/inventory";
@@ -87,7 +91,7 @@ const getPageCount = (total: number) => Math.max(1, Math.ceil(total / PAGE_SIZE)
 
 const getPageSlice = <T,>(items: T[], page: number) => items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
-const matchesSearch = (name: string, query: string) => name.toLocaleLowerCase("es").includes(query.trim().toLocaleLowerCase("es"));
+const matchesSearch = (name: string, query: string) => normalizeSearchText(name).includes(normalizeSearchText(query));
 
 type PendingAction =
     | { kind: SupplyAction; supply: ISupplyStatus }
@@ -95,6 +99,7 @@ type PendingAction =
     | { kind: "production"; product: IBatchProductStatus }
     // "Se dañó" sobre un producto por lotes
     | { kind: "product-waste" }
+    | { kind: "counts" }
     // Confirmar que se botan los lotes vencidos del aviso
     | { kind: "expired" }
     // Sin producto: se elige del menú (el primer lote activa una galleta o un postre)
@@ -258,6 +263,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     };
 
     const openView = (next: View) => {
+        if (next !== view && !confirmUnsavedChanges()) return;
         setView(next);
         setSearch("");
         setPage(1);
@@ -329,7 +335,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                         <small>Una vez por tanda guardada</small>
                     </span>
                 </button>
-                <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "pick", action: "count" })}>
+                <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "counts" })}>
                     <QuickIcon>
                         <path d="M9 11l3 3 8-8" />
                         <path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
@@ -681,6 +687,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 />
             ) : null}
 
+            {pending?.kind === "counts" ? <CountSheet token={token} supplies={supplies} onSaved={loadAll} onClose={closePending} /> : null}
+
             {pending?.kind === "pick" ? (
                 <SupplyPicker
                     // Los elaborados no se compran: se preparan desde "Preparé"
@@ -734,7 +742,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 />
             ) : null}
 
-            {pending?.kind==="purchase"?<PurchaseDialog token={token} scope="gestion" supply={pending.supply} onSaved={loadAll} onClose={()=>setPending(null)}/>:null}
+            {pending?.kind==="purchase"?<PurchaseDialog token={token} scope="gestion" supply={pending.supply} onSaved={loadAll} onClose={()=>setPending(null)} onAnother={() => setPending({ kind: "pick", action: "purchase" })}/>:null}
 
             {pending?.kind === "count" ? (
                 <AmountDialog
@@ -756,6 +764,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     isRetrySafe
                     onConfirm={async (amount) => {
                         await registerGestionCount(token, pending.supply.id, amount);
+                        showSavedNotice(`Guardado: ${pending.supply.name} ${formatQuantity(amount)} ${pending.supply.unit}`);
                         await loadAll();
                     }}
                     onClose={() => setPending(null)}
@@ -774,6 +783,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     isRetrySafe
                     onConfirm={async (amount, requestId) => {
                         await registerGestionWaste(token, pending.supply.id, amount, requestId);
+                        showSavedNotice(`Guardado: Merma de ${pending.supply.name} −${formatQuantity(amount)} ${pending.supply.unit}`);
                         await loadAll();
                     }}
                     onClose={() => setPending(null)}

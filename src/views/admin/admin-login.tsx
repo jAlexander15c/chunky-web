@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useState } from "react";
 import type { FormEvent } from "react";
 
@@ -58,7 +59,7 @@ export const AdminLogin = ({ onLogin }: IAdminLoginProps) => {
                     onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 12))}
                 />
 
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError fieldId="admin-pin" className="adm-gate__error">{error}</FormError> : null}
 
                 <button type="submit" className="adm-btn adm-btn--solid adm-btn--block" disabled={pin.length < 4 || isSending}>
                     {isSending ? "Entrando…" : "Entrar"}
@@ -109,7 +110,7 @@ export const AdminChoosePin = ({ token, name, onChanged }: { token: string; name
                     }}
                 />
 
-                {choose.error ? <p className="adm-gate__error" role="alert">{choose.error}</p> : null}
+                {choose.error ? <FormError fieldId="admin-new-pin" className="adm-gate__error">{choose.error}</FormError> : null}
 
                 <button
                     type="submit"

@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -60,6 +61,7 @@ export const MovementDialog = ({
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(amount || reason), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -97,7 +99,7 @@ export const MovementDialog = ({
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button type="button" className="ges-btn ges-btn--solid" onClick={() => void submit()} disabled={isSending}>
                         {isSending ? "Guardando…" : "Guardar"}
                     </button>

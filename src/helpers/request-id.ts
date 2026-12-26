@@ -1,4 +1,4 @@
-import { HttpError } from "./getHttp";
+import { HttpError, NetworkError } from "./getHttp";
 
 /**
  * Identificadores de envío para un diálogo abierto: el mismo contenido conserva el suyo, así el API
@@ -16,6 +16,6 @@ export const createRequestIds = () => {
 
 /** Sin respuesta del API pudo guardarse o no: reintentar lo mismo es seguro porque lleva el mismo identificador. */
 export const getRetrySafeError = (error: unknown) =>
-    error instanceof HttpError
+    error instanceof HttpError && !(error instanceof NetworkError)
         ? error.message
         : "Se cortó la conexión y no sabemos si se guardó. Toca guardar otra vez sin cambiar nada: si ya estaba, no se repite.";

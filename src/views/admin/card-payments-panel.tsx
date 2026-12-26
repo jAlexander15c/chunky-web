@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useState } from "react";
 
 import { HttpError, formatMoney, loadSettings, setCardPayments, useSettings } from "@/helpers";
@@ -52,7 +53,7 @@ export const CardPaymentsPanel = ({ token, onSessionExpired }: { token: string; 
                     : "El carrito solo ofrece Yappy y coordinar por WhatsApp."}
             </p>
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
         </section>
     );
 };

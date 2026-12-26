@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router";
@@ -15,6 +16,7 @@ import {
 import type { CollaboratorRole, ICollaborator } from "@/helpers";
 import { OpsEmpty } from "@/components";
 import { useModalLock } from "@/hooks/useModalLock";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 /** El PIN recién creado, que solo se ve una vez. */
 interface IFreshPin {
@@ -83,6 +85,7 @@ const CollaboratorDialog = ({ editing, isSelf, onSave, onClose }: ICollaboratorD
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, useHasChanges({ name, roles }), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -132,10 +135,10 @@ const CollaboratorDialog = ({ editing, isSelf, onSave, onClose }: ICollaboratorD
                 {roles.length === 0 ? (
                     <p className="adm-note">Sin nada marcado podrá entrar, pero no verá ninguna sección.</p>
                 ) : null}
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError fieldId={name.trim().length < 2 ? "collaborator-name" : undefined} className="adm-gate__error">{error}</FormError> : null}
 
                 <div className="adm-modal__actions">
-                    <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="adm-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button type="submit" className="adm-btn adm-btn--solid" disabled={isSending}>
                         {isSending ? "Guardando…" : editing ? "Guardar" : "Crear y ver el PIN"}
                     </button>
@@ -191,7 +194,7 @@ const AccessConfirmDialog = ({ kind, collaborator, onConfirm, onClose }: IAccess
                         ? "Su PIN de ahora deja de servir, se le cierra la sesión en todos sus equipos y tiene que volver a activar Face ID."
                         : "Se le cierra la sesión y no puede entrar hasta que lo reactives. Lo que ya registró se queda con su nombre."}
                 </p>
-                {error ? <p className="adm-gate__error" role="alert">{error}</p> : null}
+                {error ? <FormError className="adm-gate__error">{error}</FormError> : null}
                 <div className="adm-modal__actions">
                     <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button type="button" className="adm-btn adm-btn--solid" onClick={() => void confirm()} disabled={isSending}>
@@ -302,7 +305,7 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                     </button>
                 </div>
 
-                {error ? <p className="adm-error">{error}</p> : null}
+                {error ? <FormError className="adm-error">{error}</FormError> : null}
 
                 {collaborators.length === 0 ? (
                     <OpsEmpty title="Nadie todavía. Al crear al primero, el sistema genera su PIN y con él entra a /gestion a cargar inventario, atender mesas o las dos cosas." />

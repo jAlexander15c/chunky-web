@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 interface IGestionPagerProps {
     /** Empieza en 1. */
     page: number;
@@ -7,15 +9,21 @@ interface IGestionPagerProps {
 
 /** Anterior / siguiente con botones grandes: se usa con el dedo en el teléfono. */
 export const GestionPager = ({ page, pageCount, onChange }: IGestionPagerProps) => {
+    const pager = useRef<HTMLElement>(null);
+    const changePage = (next: number) => {
+        const list = pager.current?.closest(".ges-main, .ges-mine") ?? pager.current?.parentElement;
+        onChange(next);
+        requestAnimationFrame(() => list?.scrollIntoView({ block: "start" }));
+    };
     if (pageCount <= 1) return null;
 
     return (
-        <nav className="ges-pager" aria-label="Páginas">
+        <nav ref={pager} className="ges-pager" aria-label="Páginas">
             <button
                 type="button"
                 className="ges-btn ges-btn--sm"
                 disabled={page <= 1}
-                onClick={() => onChange(page - 1)}
+                onClick={() => changePage(page - 1)}
             >
                 ‹ Anterior
             </button>
@@ -26,7 +34,7 @@ export const GestionPager = ({ page, pageCount, onChange }: IGestionPagerProps) 
                 type="button"
                 className="ges-btn ges-btn--sm"
                 disabled={page >= pageCount}
-                onClick={() => onChange(page + 1)}
+                onClick={() => changePage(page + 1)}
             >
                 Siguiente ›
             </button>

@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
@@ -132,7 +133,7 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
     const [isNewTab, setIsNewTab] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
     const [editingOption, setEditingOption] = useState<{ group: number; option: number } | null>(null);
-    const saved = useRef("");
+    const [saved, setSaved] = useState("");
 
     const handleError = useCallback(
         (requestError: unknown, fallback: string) => {
@@ -153,7 +154,7 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
         ])
             .then(([loadedIngredients, loaded]) => {
                 const next = loaded ? getInput(loaded) : createEmptyPastryProduct();
-                saved.current = JSON.stringify(next);
+                setSaved(JSON.stringify(next));
                 setIngredients(loadedIngredients);
                 setProduct(next);
                 setIsNewTab(!next.tab && !tabs.length);
@@ -192,12 +193,11 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
 
     const missing = product ? getPastryProductMissing(product) : [];
     const baseSize = product?.sizes.find((size) => size.isBase) ?? product?.sizes[0];
-    const isDirty = product ? JSON.stringify(product) !== saved.current : false;
+    const isDirty = product ? JSON.stringify(product) !== saved : false;
 
-    const goBack = () => {
-        if (isDirty && !window.confirm("Tienes cambios sin guardar. ¿Salir sin guardar?")) return;
-        onBack();
-    };
+    const editor = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(editor, isDirty, busy);
+    const goBack = () => onBack();
 
     const save = async () => {
         if (!product || busy || missing.length) return;
@@ -208,7 +208,7 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
             const input = getInput(product);
             const result = savedId === null ? await createPastryProduct(token, input) : await updatePastryProduct(token, savedId, input);
             const next = getInput(result);
-            saved.current = JSON.stringify(next);
+            setSaved(JSON.stringify(next));
             setSavedId(result.id);
             setProduct(next);
             setNotice(next.active ? "Guardada. Ya sale en el cotizador." : "Guardada como borrador.");
@@ -236,8 +236,8 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
 
     if (isLoading || !product || !baseSize) {
         return (
-            <div className="pa" aria-busy={isLoading}>
-                <button type="button" className="pa-btn pa-btn--small" style={{ justifySelf: "start" }} onClick={onBack}>
+            <div ref={editor} className="pa" aria-busy={isLoading}>
+                <button type="button" className="pa-btn pa-btn--small" style={{ justifySelf: "start" }} data-discard-close="true" onClick={onBack}>
                     ← Recetas
                 </button>
                 {error ? <p className="pa-error" role="alert">{error}</p> : <div className="pa-skeleton" />}
@@ -250,9 +250,9 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
     const isOpen = editingOption !== null ? product.groups[editingOption.group]?.options[editingOption.option] : undefined;
 
     return (
-        <div className="pa">
+        <div ref={editor} className="pa">
             <div className="pa-head">
-                <button type="button" className="pa-btn pa-btn--small" onClick={goBack}>
+                <button type="button" className="pa-btn pa-btn--small" data-discard-close="true" onClick={goBack}>
                     ← Recetas
                 </button>
                 <span className={`pa-pill${product.active ? " pa-pill--good" : ""}`}>{product.active ? "En la web" : "Borrador"}</span>

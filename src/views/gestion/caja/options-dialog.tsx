@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { ModifierPicker } from "@/components";
@@ -31,6 +32,7 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
         : [];
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, chosen.length > 0 || Boolean(note), false);
     useModalLock(dialog, onClose);
 
     return (
@@ -55,7 +57,7 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
                     <p className="ges-note">Falta elegir: {missingGroups.map((modifier) => modifier.name).join(", ")}</p>
                 ) : null}
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose}>Cancelar</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose}>Cancelar</button>
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"

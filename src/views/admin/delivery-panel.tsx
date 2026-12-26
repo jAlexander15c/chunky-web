@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useState } from "react";
 
 import { HttpError, isPastaDeliveryOnly, loadSettings, setDeliveryMode, useSettings } from "@/helpers";
@@ -52,7 +53,7 @@ export const DeliveryModePanel = ({ token, onSessionExpired }: { token: string; 
             </p>
 
             {isPastaDeliveryOnly(settings) ? <p className="adm-warning">Hoy es día de pasta: todo pedido es delivery igual.</p> : null}
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
         </section>
     );
 };

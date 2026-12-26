@@ -1,3 +1,5 @@
+import { showSavedNotice } from "@/helpers/saved-notice";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useCallback, useRef, useState } from "react";
 
 import { FullSheet, SheetChevron } from "@/components";
@@ -110,6 +112,7 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
                 ...(note.trim() && { note: note.trim() }),
                 requestId: requestId.current,
             });
+            showSavedNotice(`Guardado: Merma de ${product.name} −${amount} u`);
             await onSaved();
             onClose();
         } catch (requestError) {
@@ -120,6 +123,7 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(variantId || note) || quantity !== "1" || reason !== "danado", isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -131,7 +135,7 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
                     <button type="button" role="tab" aria-selected="true">
                         Producto
                     </button>
-                    <button type="button" role="tab" aria-selected="false" disabled={isSending} onClick={onChooseSupply}>
+                    <button type="button" role="tab" aria-selected="false" disabled={isSending} data-discard-close="true" onClick={onChooseSupply}>
                         Insumo
                     </button>
                 </div>
@@ -205,7 +209,7 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" disabled={isSending} onClick={onClose}>
+                    <button type="button" className="ges-btn" disabled={isSending} data-discard-close="true" onClick={onClose}>
                         Cancelar
                     </button>
                     <button type="button" className="ges-btn ges-btn--solid" disabled={isSending || products.length === 0 || !product || !isAmountValid} onClick={() => void submit()}>

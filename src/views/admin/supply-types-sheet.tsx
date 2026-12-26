@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -166,7 +167,7 @@ export const SupplyTypesSheet = ({ token, category: initialCategory, onSessionEx
                         Cada categoría tiene sus propios tipos. Al borrar uno, sus insumos quedan "Sin tipo".
                     </p>
 
-                    {error ? <p className="adm-error" role="alert">{error}</p> : null}
+                    {error ? <FormError fieldId={error === "El nombre del tipo necesita al menos dos letras." ? editingId !== null ? "adm-type-" + editingId : "adm-type-new" : undefined} className="adm-error">{error}</FormError> : null}
 
                     {isLoading ? (
                         <p className="adm-empty">Cargando los tipos…</p>

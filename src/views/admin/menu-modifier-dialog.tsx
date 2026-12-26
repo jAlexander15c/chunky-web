@@ -1,7 +1,9 @@
+import { FormError } from "./form-error";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { IMenuModifierOptionInput, IModifier } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { getErrorMessage, getProductCountLabel, parsePrice } from "./menu-helpers";
 import { DeleteConfirm, DialogActions } from "./menu-shared";
 
@@ -87,7 +89,9 @@ export const ModifierDialog = ({ editing, itemCount, onSave, onDelete, onClose }
         }
     };
 
+    const hasChanges = useHasChanges({ name, rows });
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, hasChanges, isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -171,7 +175,7 @@ export const ModifierDialog = ({ editing, itemCount, onSave, onDelete, onClose }
                         Se usa en {getProductCountLabel(itemCount)}. Si lo eliminas, se les quita.
                     </p>
                 ) : null}
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError fieldId={error === "Escribe el nombre del modificador." ? "menu-modifier-name" : error === "Agrega al menos una opción." ? "menu-modifier-option-" + rows[0]?.key : error.startsWith("Revisa los precios extra") ? "menu-modifier-price-" + rows.find((row) => row.name.trim() && row.price.trim() && (!Number.isFinite(parsePrice(row.price)) || parsePrice(row.price) < 0))?.key : undefined} className="adm-gate__error">{error}</FormError> : null}
 
                 {isConfirmingDelete && editing ? (
                     <DeleteConfirm

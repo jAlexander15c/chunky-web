@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { FormError } from "./admin/form-error";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 import { FullSheet, Mascot, PromoSlide, OpsSkeleton } from "@/components";
 import {
@@ -144,12 +146,11 @@ interface ISlideFormProps {
     token: string;
     slide: IHomeSlide | null;
     /** Cierra la hoja y después corre lo que se le pase (la hoja vive en el historial del teléfono). */
-    close: (after?: () => void) => void;
     onDone: (notice: INotice) => void;
     onSessionExpired: () => void;
 }
 
-const SlideForm = ({ token, slide, close, onDone, onSessionExpired }: ISlideFormProps) => {
+const SlideForm = ({ token, slide, onDone, onSessionExpired }: ISlideFormProps) => {
     const { categories } = useCategories();
     const [title, setTitle] = useState(slide?.title ?? "");
     const [script, setScript] = useState(slide?.script ?? "");
@@ -167,6 +168,9 @@ const SlideForm = ({ token, slide, close, onDone, onSessionExpired }: ISlideForm
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+    const form = useRef<HTMLFormElement>(null);
+    const hasChanges = useHasChanges({ title, script, tag, text, buttonLabel, destination, categoryId, theme, isActive, startsOn, endsOn, isPhotoRemoved });
+    useUnsavedChanges(form, hasChanges || photo !== null, isSending);
 
     const newPhotoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : ""), [photo]);
     useEffect(() => () => {
@@ -241,10 +245,10 @@ const SlideForm = ({ token, slide, close, onDone, onSessionExpired }: ISlideForm
             else if (isPhotoRemoved && slide?.imageVersion) await deleteHomeSlideImage(token, saved.id);
         } catch (photoError) {
             console.error("[home-slides] no se pudo guardar la foto:", photoError);
-            return close(() => onDone({ text: "La lámina se guardó, pero la foto no subió. Vuelve a intentarlo desde Editar.", tone: "warn" }));
+            return onDone({ text: "La lámina se guardó, pero la foto no subió. Vuelve a intentarlo desde Editar.", tone: "warn" });
         }
 
-        close(() => onDone({ text: slide ? "Listo: guardamos los cambios de la lámina." : "Listo: la lámina ya está creada.", tone: "ok" }));
+        onDone({ text: slide ? "Listo: guardamos los cambios de la lámina." : "Listo: la lámina ya está creada.", tone: "ok" });
     };
 
     const confirmDelete = async () => {
@@ -259,13 +263,13 @@ const SlideForm = ({ token, slide, close, onDone, onSessionExpired }: ISlideForm
             return handleRequestError(requestError, "No se pudo borrar la lámina.");
         }
 
-        close(() => onDone({ text: "Borramos la lámina.", tone: "ok" }));
+        onDone({ text: "Borramos la lámina.", tone: "ok" });
     };
 
     const countClass = (value: string, max: number) => `ahs-count${value.length >= max ? " is-full" : ""}`;
 
     return (
-        <form className="ahs-form" onSubmit={submit}>
+        <form ref={form} className="ahs-form" onSubmit={submit}>
             <div>
                 <div className="ahs-form__eyebrow">Así se verá</div>
                 <PromoSlide
@@ -376,7 +380,7 @@ const SlideForm = ({ token, slide, close, onDone, onSessionExpired }: ISlideForm
                 </button>
             </div>
 
-            {error ? <p className="ahs-error" role="alert">{error}</p> : null}
+            {error ? <FormError fieldId={error === "Escribe el título y el remate de la lámina." ? !title.trim() ? "ahs-title" : "ahs-script" : error === "Escribe el texto de la lámina." ? "ahs-text" : error === "Escribe lo que dice el botón." ? "ahs-button" : error === "Elige a qué categoría lleva el botón." ? "ahs-category" : error === "La fecha final no puede ser antes de la inicial." ? "ahs-to" : undefined} className="ahs-error">{error}</FormError> : null}
 
             <div className="ahs-actions">
                 <button type="submit" className="ahs-primary" disabled={isSending}>{isSending ? "Guardando…" : "Guardar"}</button>
@@ -516,7 +520,7 @@ export const AdminHomeSlides = ({ token, onSessionExpired }: { token: string; on
 
     return (
         <section className="ahs">
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {notice ? (
                 <div className={`adm-menu-notice is-${notice.tone}`} role="status">
@@ -581,12 +585,12 @@ export const AdminHomeSlides = ({ token, onSessionExpired }: { token: string; on
 
             {sheet ? (
                 <FullSheet title={sheet.slide ? "Editar lámina" : "Nueva lámina"} onClose={closeSheet}>
-                    {(close) => (
+                    {() => (
                         <SlideForm
                             token={token}
                             slide={sheet.slide}
-                            close={close}
-                            onDone={finishEditing}
+                            // Cierra directo: ya está guardado y no hay nada que preguntar
+                            onDone={(next) => { closeSheet(); finishEditing(next); }}
                             onSessionExpired={onSessionExpired}
                         />
                     )}

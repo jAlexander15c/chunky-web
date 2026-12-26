@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -11,10 +12,6 @@ import {
     storeSelection,
     fetchSupplies,
     fetchStaffMe,
-    getPanamaToday,
-    getSelectionFromFilters,
-    parseAnalyticsFilters,
-    writeAnalyticsFilters,
     getAdminToken,
     getGestionToken,
     logoutAdmin,
@@ -26,7 +23,6 @@ import {
 import type { IDashboard, IStaffLogin, IStaffMe, ISupplyStatus, PeriodSelection } from "@/helpers";
 import { shouldOfferFaceId } from "@/hooks/useStaffAccess";
 
-import { AdminStoreStatus } from "./admin-hours";
 import { AdminIncidents } from "./admin-incidents";
 import { AdminInventory } from "./admin-inventory";
 import { AdminSite } from "./admin-site";
@@ -47,8 +43,6 @@ import type { AdminSection } from "./admin-sections";
 import { FullSheet, SheetChevron } from "@/components";
 import { FaceIdOffer } from "./staff-access";
 import { AdminChoosePin, AdminLogin } from "./admin/admin-login";
-import { DeliveryModePanel } from "./admin/delivery-panel";
-import { PastaModePanel } from "./admin/pasta-mode-panel";
 import { useSalesTab } from "./admin/sales-tab";
 import { MenuSection, SalesSection, SettingsSection } from "./admin/tabbed-sections";
 
@@ -165,12 +159,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
 
     const range = getSelectionRange(period);
 
-    // La analítica guarda su período en la dirección (?from=&to=), junto con el resto de sus filtros
-    const panamaToday = getPanamaToday();
-    const analyticsFilters = parseAnalyticsFilters(searchParams, panamaToday);
     const isAnalytics = section === "analitica";
-    const changeAnalyticsPeriod = (next: PeriodSelection) =>
-        setSearchParams((current) => writeAnalyticsFilters(current, { ...analyticsFilters, ...getSelectionRange(next) }), { replace: true });
 
     const toBuy = supplies.filter((supply) => supply.inventoryType !== "INTERMEDIATE" && supply.state === "comprar");
 
@@ -194,14 +183,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
     const sectionViews: Record<AdminSection, () => ReactNode> = {
         resumen: () => (
             <>
-                {/* Lo que se enciende y se apaga durante el día, sin ir a Ajustes */}
-                <div className="adm-quick">
-                    <DeliveryModePanel token={token} onSessionExpired={onLogout} />
-                    <PastaModePanel token={token} onSessionExpired={onLogout} />
-                    <AdminStoreStatus token={token} onSessionExpired={onLogout} />
-                </div>
-
-                {error ? <p className="adm-error">{error}</p> : null}
+                {error ? <FormError className="adm-error">{error}</FormError> : null}
                 {dashboard?.salesError ? (
                     <p className="adm-warning">
                         {dashboard.salesError} Las finanzas y el inventario siguen al día: salen de nuestra base.
@@ -368,10 +350,10 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
                                 {sectionInfo.source ? <span className="adm-src is-own">{sectionInfo.source}</span> : null}
                             </p>
                         </div>
-                        {hasPeriod ? (
+                        {hasPeriod && !isAnalytics ? (
                             <PeriodPicker
-                                selection={isAnalytics ? getSelectionFromFilters(analyticsFilters, panamaToday) : period}
-                                onChange={isAnalytics ? changeAnalyticsPeriod : changePeriod}
+                                selection={period}
+                                onChange={changePeriod}
                             />
                         ) : null}
                     </div>
@@ -477,7 +459,7 @@ const RecoveryAdminView = () => {
                     <span className="script adm-gate__mark">Chunky Bites</span>
                     {meError ? (
                         <>
-                            <p className="adm-gate__error" role="alert">{meError}</p>
+                            <FormError className="adm-gate__error">{meError}</FormError>
                             <button type="button" className="adm-btn adm-btn--block" onClick={() => setRetryKey((key) => key + 1)}>
                                 Reintentar
                             </button>
@@ -507,7 +489,7 @@ const AdminGate = ({ message, action }: { message: string; action?: ReactNode })
             <span className="script adm-gate__mark">Chunky Bites</span>
             {action ? (
                 <>
-                    <p className="adm-gate__error" role="alert">{message}</p>
+                    <FormError className="adm-gate__error">{message}</FormError>
                     {action}
                 </>
             ) : (

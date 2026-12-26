@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 
@@ -23,7 +24,8 @@ import { RestockCard, UpcomingOrders } from "./admin/overview-blocks";
 import { getKitchenPending, getOldestWaiting } from "./admin/overview-helpers";
 import { HourChart } from "./admin-hour-chart";
 import type { AdminSection } from "./admin-sections";
-import { OpsEmpty } from "@/components";
+import { StoreToday } from "./admin/store-today";
+import { FullSheet, OpsEmpty } from "@/components";
 
 /** Viene de public/: la misma mascota pequeña de los correos. */
 const MASCOTA_SRC = "/correo/mascota.png";
@@ -246,6 +248,7 @@ const fetchOverview = async (token: string, signal?: AbortSignal): Promise<IOver
 export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, supplies, openIncidents, onOpen }: IAdminOverviewProps) => {
     const [day, setDay] = useState<IOverviewData | null>(null);
     const [error, setError] = useState("");
+    const [isLoanOpen, setIsLoanOpen] = useState(false);
     const [loan, setLoan] = useState<LoanState>(null);
 
     // El préstamo va aparte y sin el refresco de cada minuto: cambia por quincena, no por minuto
@@ -307,12 +310,11 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
     const topToday = day?.today.topProducts?.slice(0, TOP_TODAY) ?? [];
     const kitchen = day?.kitchen ?? null;
     const oldestWaiting = kitchen ? getOldestWaiting(kitchen) : null;
+    if (kitchen && getKitchenPending(kitchen) > 0) items.unshift({ id: "cocina", tone: oldestWaiting !== null && oldestWaiting >= 20 ? "crit" : "warn", tag: "Cocina", title: getKitchenPending(kitchen) + " pedidos por preparar", detail: oldestWaiting === null ? "Revisa los pedidos pendientes." : "El más viejo espera " + oldestWaiting + " min.", action: { label: "Ver pedidos", href: "/gestion?s=pedidos" } });
 
     return (
         <>
-            {error ? <p className="adm-error">{error}</p> : null}
-
-            <AttentionList items={items} onOpen={(action) => action.section && onOpen(action.section, action.anchor)} />
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             <section className="adm-band">
                 <div className="adm-band__head">
@@ -320,7 +322,7 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                     <span className="adm-band__sub">Mostrador y web juntos</span>
                 </div>
 
-                <div className="adm-tiles">
+                <div className="adm-tiles adm-tiles--today">
                     <StatTile
                         label="Venta de hoy"
                         value={`B/. ${formatMoney(sales?.today.total ?? 0)}`}
@@ -330,6 +332,11 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                         split={{ left: sales?.today.mostrador ?? 0, right: sales?.today.web ?? 0 }}
                         detail={`${sales?.today.tickets ?? 0} tickets · promedio B/. ${formatMoney(sales?.today.averageTicket ?? 0)}`}
                     />
+                </div>
+                <StoreToday token={token} onSessionExpired={onSessionExpired} />
+                <AttentionList items={items} onOpen={(action) => action.section && onOpen(action.section, action.anchor)} />
+                <button className="adm-summary-row" type="button" onClick={() => setIsLoanOpen(true)}><span><b>Préstamo</b><small>Saldo, pagos y próxima cuota</small></span><span>Ver ›</span></button>
+                <div className="adm-tiles">
                     <StatTile
                         label="Pedidos por preparar"
                         value={kitchen ? String(getKitchenPending(kitchen)) : "—"}
@@ -411,13 +418,7 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                 </div>
             </section>
 
-            <section className="adm-band adm-band--loan">
-                <div className="adm-band__head">
-                    <h2 className="script">Préstamo de Chunky</h2>
-                    <span className="adm-band__sub">Lo calcula PayAdmin; aquí solo se consulta</span>
-                </div>
-                <LoanCard loan={loan} onRetry={() => void loadLoan()} />
-            </section>
+            {isLoanOpen ? <FullSheet title="Préstamo de Chunky" onClose={() => setIsLoanOpen(false)}>{() => <><p className="adm-note">Lo calcula PayAdmin; aquí solo se consulta.</p><LoanCard loan={loan} onRetry={() => void loadLoan()} /></>}</FullSheet> : null}
         </>
     );
 };

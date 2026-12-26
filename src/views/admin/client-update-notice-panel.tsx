@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useState } from "react";
 
 import { HttpError, loadSettings, setClientUpdateNotice, useSettings } from "@/helpers";
@@ -51,7 +52,7 @@ export const ClientUpdateNoticePanel = ({ token, onSessionExpired }: { token: st
                     : "El cliente no ve ningún aviso: la web se actualiza sola al cambiar de página, sin tocar el carrito."}
             </p>
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
         </section>
     );
 };

@@ -543,8 +543,9 @@ export const updateCollaborator = (token: string, id: number, name: string, role
 
 /* ============ Caja ============ */
 
+/** Los últimos cierres; 60 es el tope del API. */
 export const fetchShifts = (token: string, signal?: AbortSignal) =>
-    httpGet<{ shifts: IShiftRow[]; tables: number }>("/admin/shifts", { signal, headers: getAdminHeaders(token) });
+    httpGet<{ shifts: IShiftRow[]; tables: number }>("/admin/shifts?limit=60", { signal, headers: getAdminHeaders(token) });
 
 export const setTablesCount = (token: string, tables: number) =>
     httpPost<{ tables: number }>("/admin/tables", { tables }, { headers: getAdminHeaders(token) });

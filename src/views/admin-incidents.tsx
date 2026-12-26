@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useFadeOnChange } from "@/hooks/useFadeOnChange";
@@ -118,6 +119,7 @@ const ResolveIncidentDialog = ({
                         <textarea
                             className="adm-form__input adm-form__textarea"
                             autoFocus
+                            id="incident-note"
                             value={note}
                             maxLength={200}
                             onChange={(event) => setNote(event.target.value)}
@@ -126,7 +128,7 @@ const ResolveIncidentDialog = ({
                     </label>
                 </div>
 
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError fieldId={error === "Escribe qué se hizo para poder cerrarlo." ? "incident-note" : undefined} className="adm-gate__error">{error}</FormError> : null}
 
                 <div className="adm-modal__actions">
                     <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
@@ -233,7 +235,7 @@ export const AdminIncidents = ({
                     <span className="adm-note grow adm-card-head__hint">Se actualiza solo cada minuto</span>
                 </div>
 
-                {error ? <p className="adm-error">{error}</p> : null}
+                {error ? <FormError className="adm-error">{error}</FormError> : null}
 
                 {incidents.length === 0 ? (
                     <p className="adm-empty">

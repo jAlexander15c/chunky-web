@@ -94,6 +94,7 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
     const [availability, setAvailability] = useState<ProductAvailability | null>(null);
     const [isSaved, setIsSaved] = useState(false);
     const [isDirty, setIsDirty] = useState(false);
+    const [baseline, setBaseline] = useState(() => JSON.stringify(getBlankRecipe(product)));
     const [isLoading, setIsLoading] = useState(!isBatch);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
     const [busy, setBusy] = useState(false);
@@ -107,6 +108,7 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
             setRecipe(data.recipe?.ingredients.length ? data.recipe : getBlankRecipe(product));
             setAvailability(data.availability);
             setIsSaved(Boolean(data.recipe?.ingredients.length));
+            setBaseline(JSON.stringify(data.recipe?.ingredients.length ? data.recipe : getBlankRecipe(product)));
             setIsDirty(false);
         },
         [token, product]
@@ -177,6 +179,8 @@ const RecipeSheet = ({ token, product, catalog, supplies, onRulesSaved, onChange
         <>
         <FullSheet
             title={`${getFullName(product)} · Receta`}
+            isDirty={JSON.stringify(recipe) !== baseline}
+            isBusy={busy}
             onClose={onClose}
             // Guardar queda fijo abajo: las opciones de la receta pueden ser largas
             footer={

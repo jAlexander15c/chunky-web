@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 import { FullSheet, OpsSkeleton } from "@/components";
 import {
@@ -107,12 +108,11 @@ interface IPhotoFormProps {
     token: string;
     photo: IGalleryPhoto | null;
     /** Cierra la hoja y después corre lo que se le pase (la hoja vive en el historial del teléfono). */
-    close: (after?: () => void) => void;
     onDone: (notice: INotice) => void;
     onSessionExpired: () => void;
 }
 
-const PhotoForm = ({ token, photo, close, onDone, onSessionExpired }: IPhotoFormProps) => {
+const PhotoForm = ({ token, photo, onDone, onSessionExpired }: IPhotoFormProps) => {
     const [title, setTitle] = useState(photo?.title ?? "");
     const [tag, setTag] = useState(photo?.tag ?? "");
     const [isActive, setIsActive] = useState(photo?.active ?? true);
@@ -120,6 +120,9 @@ const PhotoForm = ({ token, photo, close, onDone, onSessionExpired }: IPhotoForm
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+    const form = useRef<HTMLFormElement>(null);
+    const hasChanges = useHasChanges({ title, tag, isActive });
+    useUnsavedChanges(form, hasChanges || newPhoto !== null, isSending);
 
     const newPhotoUrl = useMemo(() => (newPhoto ? URL.createObjectURL(newPhoto) : ""), [newPhoto]);
     useEffect(() => () => {
@@ -171,10 +174,10 @@ const PhotoForm = ({ token, photo, close, onDone, onSessionExpired }: IPhotoForm
             if (newPhoto) await uploadQuoteGalleryImage(token, saved.id, await cropQuoteGalleryImage(newPhoto));
         } catch (photoError) {
             console.error("[quote-gallery] no se pudo guardar la imagen:", photoError);
-            return close(() => onDone({ text: "Se guardó, pero la imagen no subió. Vuelve a intentarlo desde Editar.", tone: "warn" }));
+            return onDone({ text: "Se guardó, pero la imagen no subió. Vuelve a intentarlo desde Editar.", tone: "warn" });
         }
 
-        close(() => onDone({ text: photo ? "Listo: guardamos los cambios de la foto." : "Listo: la foto ya está en la galería.", tone: "ok" }));
+        onDone({ text: photo ? "Listo: guardamos los cambios de la foto." : "Listo: la foto ya está en la galería.", tone: "ok" });
     };
 
     const confirmDelete = async () => {
@@ -189,13 +192,13 @@ const PhotoForm = ({ token, photo, close, onDone, onSessionExpired }: IPhotoForm
             return handleRequestError(requestError, "No se pudo borrar la foto.");
         }
 
-        close(() => onDone({ text: "Borramos la foto.", tone: "ok" }));
+        onDone({ text: "Borramos la foto.", tone: "ok" });
     };
 
     const countClass = (value: string, max: number) => `ahs-count${value.length >= max ? " is-full" : ""}`;
 
     return (
-        <form className="ahs-form" onSubmit={submit}>
+        <form ref={form} className="ahs-form" onSubmit={submit}>
             <div className="ahs-field">
                 <span className="ahs-field__label">Foto</span>
                 <div className="aqg-drop">
@@ -382,12 +385,12 @@ export const AdminQuoteGallery = ({ token, onSessionExpired }: { token: string; 
 
             {sheet ? (
                 <FullSheet title={sheet.photo ? "Editar foto" : "Agregar foto"} onClose={closeSheet}>
-                    {(close) => (
+                    {() => (
                         <PhotoForm
                             token={token}
                             photo={sheet.photo}
-                            close={close}
-                            onDone={finishEditing}
+                            // Cierra directo: ya está guardado y no hay nada que preguntar
+                            onDone={(next) => { closeSheet(); finishEditing(next); }}
                             onSessionExpired={onSessionExpired}
                         />
                     )}

@@ -317,6 +317,9 @@ export const registerGestionPurchase = (token: string, supplyId: number, quantit
         { headers: getGestionHeaders(token) }
     );
 
+export const registerGestionCounts = (token: string, counts: { supplyId: number; counted: number }[], requestId: string) =>
+    httpPost<{ saved: number }>("/gestion/supplies/counts", { requestId, counts }, { headers: getGestionHeaders(token) });
+
 export const registerGestionCount = (token: string, supplyId: number, counted: number) =>
     httpPost<{ supply: ISupplyStatus }>(
         `/gestion/supplies/${supplyId}/count`,
@@ -355,7 +358,7 @@ export const fetchGestionAvailability = (token: string, signal?: AbortSignal) =>
     httpGet<{ products: ISaleAvailability[] }>("/gestion/availability", { signal, headers: getGestionHeaders(token) });
 
 export const changeGestionAvailability = (token: string, itemId: string, variantId: string, isAvailable: boolean) =>
-    httpPost<{ product: Pick<ISaleAvailability, "variantId" | "isAvailable"> }>(
+    httpPost<{ product: Pick<ISaleAvailability, "variantId" | "isAvailable" | "availabilityMode"> }>(
         `/gestion/availability/${encodeURIComponent(variantId)}`,
         { itemId, isAvailable },
         { headers: getGestionHeaders(token) }

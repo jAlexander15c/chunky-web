@@ -2715,7 +2715,7 @@ span.adm-optchip { display: inline-flex; align-items: center; cursor: default; }
 .fsheet__body .adm-sheet-acts:last-child,
 .fsheet__body .adm-combo-form > .adm-combo-form__actions:last-child {
     position: sticky;
-    bottom: 0;
+    bottom: -1.4rem; /* el pegado descuenta el relleno de la hoja: sin esto se asoman campos debajo */
     z-index: 1;
     display: grid;
     margin: 0 -0.6rem -1.4rem;
@@ -2869,3 +2869,31 @@ span.adm-optchip { display: inline-flex; align-items: center; cursor: default; }
 /* Producto del menú que ya no se prepara: atenuado y al final de su categoría */
 .adm-menu-items li.is-discontinued .adm-menu-items__name { opacity: 0.6; }
 .adm-menu-items li.is-discontinued .adm-menu-items__thumb { opacity: 0.5; }
+
+/* Resumen, cierres y formularios de administración. */
+.adm-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 64px; padding: .9rem 1rem; margin: .8rem 0; border: 1px solid var(--ops-line); border-radius: 14px; background: var(--ops-card); color: var(--ink); text-align: left; }
+.adm-summary-row > span:first-child { display: grid; gap: .2rem; min-width: 0; }
+.adm-summary-row small { color: var(--adm-text-2); }
+.adm-summary-row > span:last-child { flex-shrink: 0; font-weight: 800; color: var(--mora); }
+.adm-local-sheet .adm-band { margin: 0 0 1.5rem; }
+.adm-local-sheet button, .adm-local-sheet .adm-switch { min-height: 44px; }
+.adm-shift-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1rem; margin-bottom: .7rem; }
+.adm-shift-filters label { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.adm-shift-filters input[type="date"] { min-height: 44px; width: auto; }
+.adm-shift-filters button { min-height: 44px; }
+.adm-shift-cards { display: grid; gap: .6rem; }
+.adm-shift-card { min-width: 0; border: 1px solid var(--ops-line); border-radius: 12px; overflow: hidden; }
+.adm-shift-summary { display: flex; justify-content: space-between; align-items: center; gap: .7rem; width: 100%; min-height: 64px; padding: .8rem; background: var(--ops-card); color: var(--ink); text-align: left; }
+.adm-shift-summary > span:first-child { display: grid; gap: .2rem; min-width: 0; }
+.adm-shift-summary small { color: var(--adm-text-2); }
+.adm-shift-expanded { padding: 1rem; border-top: 1px solid var(--ops-line); }
+.adm-reconciliation { display: grid; gap: .4rem; margin: .8rem 0; }
+.adm-reconciliation > div { display: flex; justify-content: space-between; gap: 1rem; }
+.adm-reconciliation dd { font-weight: 800; font-variant-numeric: tabular-nums; }
+.adm-modal__actions { flex-wrap: wrap; }
+.adm-modal__actions > [role="alert"] { flex: 0 0 100%; width: 100%; margin: 0; }
+.adm-modal [aria-invalid="true"], .adm-combo-form [aria-invalid="true"] { outline: 2px solid var(--ops-danger, #b3324a); outline-offset: 2px; }
+.adm-combo-form__actions > [role="alert"] { margin: 0; }
+.fsheet .adm-cust-card { position: static; max-height: none; }
+
+.adm-tiles--today { grid-template-columns: minmax(0, 1fr); }

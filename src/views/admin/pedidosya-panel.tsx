@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -113,12 +114,13 @@ const SecretForm = ({ title, label, isWebhook, onSave, onDone }: ISecretFormProp
                     autoCapitalize="off"
                     spellCheck={false}
                     autoFocus
+                    id="pya-secret-value"
                     value={value}
                     onChange={(event) => setValue(event.target.value)}
                     disabled={isSending}
                 />
             </label>
-            {error ? <p className="adm-error" role="alert">{error}</p> : null}
+            {error ? <FormError fieldId="pya-secret-value" className="adm-error">{error}</FormError> : null}
             <div className="adm-modal__actions pya-dialog__actions">
                 <button type="button" className="adm-btn" onClick={onDone} disabled={isSending}>Cancelar</button>
                 <button type="submit" className="adm-btn adm-btn--solid" disabled={isSending}>
@@ -297,7 +299,7 @@ export const PedidosYaPanel = ({ token, onSessionExpired }: { token: string; onS
     }
 
     if (!status) {
-        return <section className="adm-band pya">{error ? <p className="adm-error">{error}</p> : null}</section>;
+        return <section className="adm-band pya">{error ? <FormError fieldId={error.startsWith("La comisión") ? "pya-commission" : error.includes("dirección del middleware") ? "pya-middleware" : undefined} className="adm-error">{error}</FormError> : null}</section>;
     }
 
     const isProduction = status.environment === "production";
@@ -383,6 +385,7 @@ export const PedidosYaPanel = ({ token, onSessionExpired }: { token: string; onS
                             autoComplete="off"
                             spellCheck={false}
                             placeholder="https://…restaurant-partners.com"
+                            id="pya-middleware"
                             value={middlewareUrl}
                             onChange={(event) => setMiddlewareUrl(event.target.value)}
                         />
@@ -397,6 +400,7 @@ export const PedidosYaPanel = ({ token, onSessionExpired }: { token: string; onS
                             autoComplete="off"
                             spellCheck={false}
                             aria-label="Dirección del middleware"
+                            id="pya-middleware"
                             value={middlewareUrl}
                             onChange={(event) => setMiddlewareUrl(event.target.value)}
                         />
@@ -452,6 +456,7 @@ export const PedidosYaPanel = ({ token, onSessionExpired }: { token: string; onS
                             type="text"
                             inputMode="decimal"
                             autoComplete="off"
+                            id="pya-commission"
                             value={commission}
                             onChange={(event) => setCommission(event.target.value)}
                         />
@@ -469,7 +474,7 @@ export const PedidosYaPanel = ({ token, onSessionExpired }: { token: string; onS
                           : "Todavía no se ha probado la conexión."}
                 </div>
 
-                {error ? <p className="adm-error" role="alert">{error}</p> : null}
+                {error ? <FormError fieldId={error.startsWith("La comisión") ? "pya-commission" : error.includes("dirección del middleware") ? "pya-middleware" : undefined} className="adm-error">{error}</FormError> : null}
 
                 <div className="pya-actions">
                     <button type="button" className="adm-btn" disabled={isKeyMissing || isBusy || isTesting} onClick={() => void probe()}>

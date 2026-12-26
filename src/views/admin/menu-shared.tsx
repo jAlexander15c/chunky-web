@@ -1,4 +1,4 @@
-import type { ChangeEvent, ComponentProps } from "react";
+import type { ChangeEvent, ComponentProps, ReactNode } from "react";
 import { MENU_IMAGE_SIDE } from "@/helpers";
 import { PhotoFramer } from "./photo-framer";
 
@@ -70,6 +70,7 @@ export const DeleteConfirm = ({ name, detail, isDeleting, onConfirm, onCancel }:
  * lejos de Guardar, y abre la confirmación en su lugar.
  */
 interface IDialogActionsProps {
+    error?: ReactNode;
     isEditing: boolean;
     isSending: boolean;
     saveLabel: string;
@@ -81,6 +82,7 @@ interface IDialogActionsProps {
 }
 
 export const DialogActions = ({
+    error,
     isEditing,
     isSending,
     saveLabel,
@@ -90,6 +92,7 @@ export const DialogActions = ({
     onClose,
 }: IDialogActionsProps) => (
     <div className="adm-modal__actions adm-menu-actions-row">
+        {error}
         {isEditing ? (
             <button
                 type="button"
@@ -100,7 +103,7 @@ export const DialogActions = ({
                 Eliminar
             </button>
         ) : null}
-        <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+        <button type="button" className="adm-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
         <button type="submit" className="adm-btn adm-btn--solid" disabled={isSending}>
             {isSending ? sendingLabel : saveLabel}
         </button>

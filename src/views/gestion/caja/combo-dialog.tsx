@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { ModifierPicker } from "@/components";
@@ -82,6 +83,7 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
     const pricing = getComboPricing(combo, choices, items);
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, picked.some(Boolean) || Boolean(note), false);
     useModalLock(dialog, onClose);
 
     return (
@@ -115,7 +117,7 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
                     <p className="ges-note">Falta elegir: {missing.map((slot) => slot.label).join(", ")}</p>
                 ) : null}
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose}>Cancelar</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose}>Cancelar</button>
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"

@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -106,6 +107,7 @@ export const AmountDialog = ({
     const total = presentation ? typed : null;
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, presentation ? whole !== (initialSplit ? String(initialSplit.whole) : "") || loose !== (initialSplit ? String(initialSplit.loose) : "") : amount !== initial, isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -171,7 +173,7 @@ export const AmountDialog = ({
                 {error ? <p className="dlg__error" role="alert">{error}</p> : null}
 
                 <div className="dlg__actions">
-                    <button type="button" className={buttonClass} onClick={onClose} disabled={isSending}>
+                    <button type="button" className={buttonClass} data-discard-close="true" onClick={onClose} disabled={isSending}>
                         Cancelar
                     </button>
                     <button type="submit" className={`${buttonClass} ${buttonClass}--solid`} disabled={isSending}>

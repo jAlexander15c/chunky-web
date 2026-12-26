@@ -61,13 +61,13 @@ export const ShiftBar = ({ token, shift, initialSheet = null, onShiftChange, onS
 
             {sheet ? (
                 <FullSheet title={SHEET_TITLE[sheet]} onClose={closeSheet}>
-                    {(close) => (
+                    {() => (
                         <GestionTurno
                             token={token}
                             onSessionExpired={onSessionExpired}
                             onShiftChange={onShiftChange}
-                            onOpened={() => close()}
-                            onClosed={() => close()}
+                            onOpened={closeSheet}
+                            onClosed={closeSheet}
                             shouldFocusClose={sheet === "cerrar"}
                         />
                     )}

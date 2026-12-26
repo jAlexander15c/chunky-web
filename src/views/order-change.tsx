@@ -2,15 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import { PiWhatsappLogoBold } from "react-icons/pi";
 
 import { ReplacementPicker, YappyButton } from "@/components";
-import { HttpError, askOrderChangeByWhatsapp, chooseOrderChange, formatPrice, getChoiceDifference, getCustomerChangeMessage, getWhatsAppUrl, toReplacement, trackEvent } from "@/helpers";
+import { getPublicErrorMessage, askOrderChangeByWhatsapp, chooseOrderChange, formatPrice, getChoiceDifference, getCustomerChangeMessage, getWhatsAppUrl, toReplacement, trackEvent } from "@/helpers";
 import type { IPublicOrder, IPublicOrderChange, IReplacementChoice, IYappyPaymentSession } from "@/helpers";
 
 import "./order-change.css";
 
 type OrderWithChange = IPublicOrder & { change: IPublicOrderChange };
 
-const getErrorText = (error: unknown, fallback: string) =>
-    error instanceof HttpError && error.status < 500 ? error.message : fallback;
+const getErrorText = getPublicErrorMessage;
 
 /** Abrió la página con un pago en curso (la recargó o volvió de Yappy): otro intento podría cobrarle dos veces. */
 const PayingChange = ({ change }: { change: IPublicOrderChange }) => (

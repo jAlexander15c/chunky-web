@@ -1,9 +1,12 @@
+import { FormError } from "./admin/form-error";
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { useFadeOnChange } from "@/hooks/useFadeOnChange";
 import { useSearchParams } from "react-router";
 
-import { SheetSelect } from "@/components";
+import { FullSheet, SheetSelect } from "@/components";
+import { SearchPicker } from "@/components/search-picker";
+import { ShowMoreButton } from "@/components/show-more";
 import {
     ANALYTICS_CHANNEL_OPTIONS,
     ANALYTICS_VS_OPTIONS,
@@ -28,7 +31,8 @@ import {
     getVsLabel,
     getYearCompareActivation,
     getYearOverYearView,
-    hasMarginCosts,
+    getSelectionFromFilters,
+    getSelectionRange,
     parseAnalyticsFilters,
     useCategories,
     writeAnalyticsFilters,
@@ -44,7 +48,16 @@ import type {
     IAnalyticsTotals,
 } from "@/interfaces";
 
+import { getMarginRows } from "@/helpers/admin-audit";
+import { PeriodPicker } from "./admin-period";
+import { SectionTabs } from "./admin/section-tabs";
+import { useSectionTab } from "./admin/use-section-tab";
+import type { ISectionTab } from "./admin/use-section-tab";
+
 import "./admin-analytics.css";
+
+type AnalyticsView = "ventas" | "productos" | "horas" | "margen";
+const ANALYTICS_TABS: ISectionTab<AnalyticsView>[] = [{ id: "ventas", label: "Ventas" }, { id: "productos", label: "Productos" }, { id: "horas", label: "Horas" }, { id: "margen", label: "Margen" }];
 
 // Recharts pesa: se descarga al abrir la Analítica y no con el resto del tablero
 const SeriesChart = lazy(() => import("./admin/analytics-charts").then((module) => ({ default: module.SeriesChart })));
@@ -419,41 +432,30 @@ const PairsList = ({ pairs }: { pairs: IAnalyticsResponse["pairs"] }) => {
 /* ============ Margen por producto ============ */
 
 const MarginTable = ({ margins }: { margins: IAnalyticsMargin[] }) => {
-    if (!hasMarginCosts(margins)) {
-        return <EmptyNote>Todavía no hay costos de insumos cargados: registra el costo en las compras para ver el margen.</EmptyNote>;
-    }
+    const [search, setSearch] = useState("");
+    const [limit, setLimit] = useState(8);
+    const { costed, uncosted } = getMarginRows(margins, search);
 
     return (
         <>
-            <div className="an-tablewrap">
-                <table className="adm-table ops-stack an-table">
-                    <thead>
-                        <tr>
-                            <th scope="col">Producto</th>
-                            <th scope="col" className="num">Precio</th>
-                            <th scope="col" className="num">Costo de receta</th>
-                            <th scope="col" className="num">Margen</th>
-                            <th scope="col" className="num">Ganancia del período</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {margins.map((row) => {
-                            const price = row.units > 0 ? row.net / row.units : null;
-                            const profit = row.unitCost === null ? null : row.net - row.unitCost * row.units;
-                            return (
-                                <tr key={row.key}>
-                                    <td className="an-strong">{row.name}</td>
-                                    <td className="num" data-label="Precio">{price === null ? "—" : formatUsd(price)}</td>
-                                    <td className="num" data-label="Costo de receta">{row.unitCost === null ? <span className="an-muted">sin costo</span> : formatUsd(row.unitCost)}</td>
-                                    <td className="num" data-label="Margen">{row.margin === null ? <span className="an-muted">sin costo</span> : formatPercent(row.margin)}</td>
-                                    <td className="num an-strong" data-label="Ganancia del período">{profit === null ? <span className="an-muted">sin costo</span> : formatUsd(profit)}</td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
+            <label className="adm-form__row">Buscar producto<input className="adm-form__input" type="search" value={search} placeholder="Nombre del producto" onChange={(event) => { setSearch(event.target.value); setLimit(8); }} /></label>
+            <p className="an-muted">De menor a mayor margen · {costed.length} con costo</p>
+            <p className="an-muted">Toca un producto para ver precio, costo y ganancia.</p>
+            <div className="an-margin-list">
+                {costed.slice(0, limit).map((row) => (
+                    <details className={"an-margin-row" + (row.margin !== null && row.margin < 30 ? " is-low" : "")} key={row.key}>
+                        <summary><span>{row.name}</span><b className="ops-num">{row.margin === null ? "Sin margen" : formatPercent(row.margin)}</b><i aria-hidden="true"><i style={{ width: Math.max(0, Math.min(100, row.margin ?? 0)) + "%" }} /></i></summary>
+                        <dl>
+                            <div><dt>Precio</dt><dd>{row.units > 0 ? formatUsd(row.net / row.units) : "—"}</dd></div>
+                            <div><dt>Costo de receta</dt><dd>{formatUsd(row.unitCost ?? 0)}</dd></div>
+                            <div><dt>Ganancia del período</dt><dd>{formatUsd(row.net - (row.unitCost ?? 0) * row.units)}</dd></div>
+                        </dl>
+                    </details>
+                ))}
             </div>
-            <p className="an-muted an-foot">Solo productos con receta costeada; el resto aparece como «sin costo».</p>
+            <ShowMoreButton hiddenCount={Math.max(0, costed.length - limit)} onClick={() => setLimit((current) => current + 20)} />
+            {costed.length === 0 ? <EmptyNote>{search ? "Ningún producto con costo coincide con la búsqueda." : "Todavía no hay recetas costeadas. Registra el costo de los insumos para ver el margen."}</EmptyNote> : null}
+            <details className="an-uncosted an-muted"><summary>{uncosted.length} {uncosted.length === 1 ? "producto sin costo" : "productos sin costo"} · fuera del orden de margen</summary><p>{uncosted.map((row) => row.name).join(", ") || "Todos los productos tienen costo."}</p></details>
         </>
     );
 };
@@ -495,6 +497,8 @@ const getLegendLabel = (from: string, to: string, net: number | null) => `${form
 
 export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAnalyticsProps) => {
     const [searchParams, setSearchParams] = useSearchParams();
+    const [view, changeView] = useSectionTab(ANALYTICS_TABS);
+    const [isFiltersOpen, setIsFiltersOpen] = useState(false);
     const today = getPanamaToday();
     const filters = useMemo(() => parseAnalyticsFilters(searchParams, today), [searchParams, today]);
     const { categories } = useCategories();
@@ -558,7 +562,17 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
 
     return (
         <section className="adm-section-body an" aria-busy={isLoading}>
+            <SectionTabs label="Vista de analítica" tabs={ANALYTICS_TABS} value={view} onChange={changeView} />
+            <button className="adm-summary-row an-mobile-filters" type="button" aria-haspopup="dialog" onClick={() => setIsFiltersOpen(true)}><span><small>Período, comparación, canal y categoría</small><b>{formatRange(filters.from, filters.to)} · {getVsLabel(filters.vs)}</b></span><span>Filtrar</span></button>
+            {isFiltersOpen ? <FullSheet title="Filtros de analítica" onClose={() => setIsFiltersOpen(false)} footer={(close) => <button className="adm-btn adm-btn--solid" type="button" onClick={() => close()}>Ver resultados</button>}>{() => <div className="an-filter-sheet">
+                <PeriodPicker selection={getSelectionFromFilters(filters, today)} onChange={(selection) => changeFilters(getSelectionRange(selection))} />
+                <label className="adm-form__row">Comparar con<select className="adm-select" value={filters.vs} onChange={(event) => changeFilters({ vs: event.target.value as AnalyticsVs })}>{ANALYTICS_VS_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
+                <label className="adm-form__row">Canal<select className="adm-select" value={filters.channel} onChange={(event) => changeFilters({ channel: event.target.value as AnalyticsChannel })}>{ANALYTICS_CHANNEL_OPTIONS.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}</select></label>
+                <SearchPicker label="Categoría" value={filters.category === "all" ? null : filters.category} options={categoryOptions} onChange={(category) => changeFilters({ category: category ?? "all" })} />
+            </div>}</FullSheet> : null}
             <div className="an-toolbar">
+                <div className="an-desktop-filters">
+                <PeriodPicker selection={getSelectionFromFilters(filters, today)} onChange={(selection) => changeFilters(getSelectionRange(selection))} />
                 <div className="adm-chips an-vs fsheet-wide" role="group" aria-label="Comparar con">
                     {ANALYTICS_VS_OPTIONS.map((option) => (
                         <button key={option.id} type="button" className="adm-chip" aria-pressed={filters.vs === option.id} onClick={() => changeFilters({ vs: option.id })}>
@@ -569,12 +583,13 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
                 <SheetSelect<AnalyticsVs> className="an-sheet" label="Comparar con" value={filters.vs} options={ANALYTICS_VS_OPTIONS} onChange={(vs) => changeFilters({ vs })} />
                 <FilterSelect<AnalyticsChannel> label="Canal" value={filters.channel} options={ANALYTICS_CHANNEL_OPTIONS} onChange={(channel) => changeFilters({ channel })} />
                 <FilterSelect<string> label="Categoría" value={filters.category} options={categoryOptions} onChange={(category) => changeFilters({ category })} />
+                </div>
                 <button type="button" className="adm-btn an-export" onClick={exportCsv} disabled={!data || data.products.length === 0}>
                     Exportar CSV
                 </button>
             </div>
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {!data ? (
                 isLoading ? <div className="adm-skeleton adm-skeleton--tiles" aria-label="Cargando la analítica de ventas" /> : null
@@ -587,9 +602,9 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
                         Datos: historial importado y recibos propios, sin pruebas ni pendientes.
                     </p>
 
-                    <SummaryTiles totals={data.totals} previous={data.compareTotals} />
+                    {view === "ventas" ? <SummaryTiles totals={data.totals} previous={data.compareTotals} /> : null}
 
-                    <AnalyticsCard
+                    {view === "ventas" ? (<AnalyticsCard
                         title="Ventas por día"
                         note={data.range.granularity === "day" ? "Venta neta de cada día, alineada por día de la semana." : data.range.granularity === "week" ? "Venta neta por semana (empieza el lunes)." : "Venta neta por mes."}
                     >
@@ -609,9 +624,9 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
                             </Suspense>
                         )}
                         <p className="an-muted an-foot">Días en $0: el local estuvo cerrado.</p>
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    {yearView ? (
+                    {yearView && view === "ventas" ? (
                         <AnalyticsCard title="Este año contra el anterior" note={`Mismo período de ${yearView.previousYear}`}>
                             {yearView.hasPrevious ? (
                                 <Suspense fallback={<ChartFallback />}>
@@ -634,11 +649,11 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
                         </AnalyticsCard>
                     ) : null}
 
-                    <AnalyticsCard title="Ventas por artículo" note={`Ordenado por venta neta · ${formatRange(data.range.from, data.range.to)}`}>
+                    {view === "productos" ? (<AnalyticsCard title="Ventas por artículo" note={`Ordenado por venta neta · ${formatRange(data.range.from, data.range.to)}`}>
                         <ProductsTable products={data.products} isCompareAvailable={isCompareAvailable} vsText={vsText} />
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    <AnalyticsCard title="Concentración y cambios" note={isCompareAvailable ? `Contra ${formatCompareRange(data.compare)}` : NO_COMPARISON_TEXT}>
+                    {view === "productos" ? (<AnalyticsCard title="Concentración y cambios" note={isCompareAvailable ? `Contra ${formatCompareRange(data.compare)}` : NO_COMPARISON_TEXT}>
                         {data.pareto.totalProducts > 0 ? (
                             <p className="an-pareto">
                                 <b>{data.pareto.productsFor80} de {data.pareto.totalProducts}</b> productos hacen el 80 % de la venta del período. El resto suma el 20 %.
@@ -650,17 +665,17 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
                             <Movers title="Los que más subieron" tone="up" movers={data.risers} isCompareAvailable={isCompareAvailable} />
                             <Movers title="Los que más bajaron" tone="down" movers={data.fallers} isCompareAvailable={isCompareAvailable} />
                         </div>
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    <AnalyticsCard title="Por categoría" note={isCompareAvailable ? "Venta neta. La marca es la participación del período anterior." : "Venta neta y participación"}>
+                    {view === "productos" ? (<AnalyticsCard title="Por categoría" note={isCompareAvailable ? "Venta neta. La marca es la participación del período anterior." : "Venta neta y participación"}>
                         <CategoriesList categories={data.categories} />
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    <AnalyticsCard title="Leche elegida" note="Opciones que eligió la gente en sus bebidas, por grupo de modificadores.">
+                    {view === "productos" ? (<AnalyticsCard title="Leche elegida" note="Opciones que eligió la gente en sus bebidas, por grupo de modificadores.">
                         <ModifiersBlock modifiers={modifiers} />
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    <AnalyticsCard title="Formas de pago" note={getLegendLabel(data.range.from, data.range.to, data.totals.net)}>
+                    {view === "ventas" ? (<AnalyticsCard title="Formas de pago" note={getLegendLabel(data.range.from, data.range.to, data.totals.net)}>
                         <ShareStack
                             label="Venta neta por forma de pago"
                             rows={data.payments.map((payment) => ({ key: payment.method, label: PAYMENT_LABELS[payment.method], net: payment.net, tickets: payment.tickets }))}
@@ -675,9 +690,9 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
                                 tickets: channel.tickets,
                             }))}
                         />
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    <AnalyticsCard title="Cuándo se vende" note={`Venta neta por día y hora · ${formatRange(data.range.from, data.range.to)}`}>
+                    {view === "horas" ? (<AnalyticsCard title="Cuándo se vende" note={`Venta neta por día y hora · ${formatRange(data.range.from, data.range.to)}`}>
                         {heatmap.rows.length === 0 ? (
                             <EmptyNote>No hay ventas en estas fechas.</EmptyNote>
                         ) : (
@@ -697,15 +712,15 @@ export const AdminAnalytics = ({ token, onSessionExpired, refreshKey }: IAdminAn
                                 </div>
                             </>
                         )}
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    <AnalyticsCard title="Se venden juntos" note="Pares de productos en el mismo ticket">
+                    {view === "productos" ? (<AnalyticsCard title="Se venden juntos" note="Pares de productos en el mismo ticket">
                         <PairsList pairs={data.pairs} />
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
 
-                    <AnalyticsCard title="Margen por producto" note="Precio menos costo de la receta, con los precios de insumos del inventario">
+                    {view === "margen" ? (<AnalyticsCard title="Margen por producto" note="Precio menos costo de la receta, con los precios de insumos del inventario">
                         <MarginTable margins={data.margins} />
-                    </AnalyticsCard>
+                    </AnalyticsCard>) : null}
                 </div>
             )}
         </section>

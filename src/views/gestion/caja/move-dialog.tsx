@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { HttpError, formatCash } from "@/helpers";
@@ -41,6 +42,7 @@ export const MoveDialog = ({ line, accounts, onMove, onClose }: IMoveDialogProps
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, quantity !== 1 || targetId !== (accounts[0]?.id ?? "new") || Boolean(newName), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -108,7 +110,7 @@ export const MoveDialog = ({ line, accounts, onMove, onClose }: IMoveDialogProps
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button type="button" className="ges-btn ges-btn--solid" onClick={() => void submit()} disabled={isSending}>
                         {isSending ? "Pasando…" : `Pasar a ${targetName}`}
                     </button>

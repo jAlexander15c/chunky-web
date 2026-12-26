@@ -1,3 +1,4 @@
+import { getPublicErrorMessage } from "@/helpers/getHttp";
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { createPortal } from "react-dom";
@@ -354,9 +355,7 @@ export const CartCheckout = ({ step, onStepChange, footSlot }: ICartCheckoutProp
             return session;
         } catch (error) {
             if (await refreshChangedPromo(error)) return null;
-            setPaymentError(error instanceof HttpError && error.status < 500
-                ? error.message
-                : "No pudimos iniciar el pago con Yappy. Intenta de nuevo o elige pagar al recibir.");
+            setPaymentError(getPublicErrorMessage(error, "No pudimos iniciar el pago con Yappy. Intenta de nuevo o elige pagar al recibir."));
             return null;
         }
     };
@@ -383,9 +382,7 @@ export const CartCheckout = ({ step, onStepChange, footSlot }: ICartCheckoutProp
             window.location.assign(session.paymentUrl);
         } catch (error) {
             if (await refreshChangedPromo(error)) { setIsOpeningCard(false); return; }
-            setPaymentError(error instanceof HttpError && error.status < 500
-                ? error.message
-                : "No pudimos abrir el pago con tarjeta. Intenta de nuevo o paga con Yappy.");
+            setPaymentError(getPublicErrorMessage(error, "No pudimos abrir el pago con tarjeta. Intenta de nuevo o paga con Yappy."));
             setIsOpeningCard(false);
         }
     };
@@ -449,9 +446,7 @@ export const CartCheckout = ({ step, onStepChange, footSlot }: ICartCheckoutProp
         } catch (error) {
             chat?.close();
             if (await refreshChangedPromo(error)) return;
-            setPaymentError(error instanceof HttpError && error.status < 500
-                ? error.message
-                : "No pudimos guardar tu pedido. Revisa tu conexión e intenta de nuevo.");
+            setPaymentError(getPublicErrorMessage(error, "No pudimos guardar tu pedido. Revisa tu conexión e intenta de nuevo."));
         } finally {
             setIsSendingWhatsapp(false);
         }

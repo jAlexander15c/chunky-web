@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import { RecipeDialog } from "./inventory-recipe-dialog";
 import { availabilityLabel, expirationLabel } from "@/helpers/inventory";
@@ -255,7 +256,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                 </div>
             ) : null}
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             <div className="adm-card adm-menu-list">
                 <div className="adm-card-head">

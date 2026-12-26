@@ -1,3 +1,6 @@
+import { getPaidNotice } from "@/helpers/payment-notice";
+import { NetworkError } from "@/helpers/getHttp";
+import { showSavedNotice } from "@/helpers/saved-notice";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatedPrice, FullSheet, OpsSkeleton, SheetSelect } from "@/components";
@@ -240,6 +243,21 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
         };
     }, [loadTables, hasTicket]);
 
+    const withTicketReload = async <T,>(action: () => Promise<T>): Promise<T> => {
+        try { return await action(); }
+        catch (requestError) {
+            if (requestError instanceof NetworkError && ticket) {
+                setError(requestError.message);
+                try {
+                    const fresh = (await fetchTicket(token, ticket.id)).ticket;
+                    if (fresh.status === "abierta") setTicket(fresh);
+                    else { setIsPaying(false); setTicket(null); }
+                } catch { setIsPaying(false); setTicket(null); }
+            }
+            throw requestError;
+        }
+    };
+
     const run = async (action: () => Promise<{ ticket: ITicket }>, fallback: string) => {
         if (isLocked) return null;
         setIsWorking(true);
@@ -255,6 +273,10 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
             setError("");
             return data.ticket;
         } catch (requestError) {
+            if (requestError instanceof NetworkError && ticket) {
+                try { setTicket((await fetchTicket(token, ticket.id)).ticket); }
+                catch { setTicket(null); }
+            }
             handleError(requestError, fallback);
             return null;
         } finally {
@@ -798,7 +820,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                             "ticketId" in target
                                 ? target.ticketId
                                 : (await openTableAccount(token, tableNumber, target.newName)).ticket.id;
-                        const data = await moveTicketLine(token, ticket.id, moving.id, toTicketId, quantity);
+                        const data = await withTicketReload(() => moveTicketLine(token, ticket.id, moving.id, toTicketId, quantity));
                         setTicket(data.ticket);
                         setMoving(null);
                         setError("");
@@ -811,27 +833,44 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                     ticket={ticket}
                     pendingCount={pending.length}
                     onClose={() => setIsPaying(false)}
-                    onPay={async (payments, shouldSend) => {
-                        if (shouldSend) await sendPending();
-                        // Trae las cuentas que siguen abiertas en la mesa: se salta a la siguiente
-                        const data = await payTicket(token, ticket.id, payments);
-                        setIsPaying(false);
-                        await showNextAccount(data.ticket.tableAccounts);
+                    onPay={async (payments, shouldSend, change = 0) => {
+                        try {
+                            if (shouldSend) await sendPending();
+                            const data = await payTicket(token, ticket.id, payments);
+                            showSavedNotice(getPaidNotice(label, change));
+                            setIsPaying(false);
+                            await showNextAccount(data.ticket.tableAccounts);
+                        } catch (requestError) {
+                            if (requestError instanceof NetworkError) {
+                                setError(requestError.message);
+                                // Antes de repetir se consulta el estado real; nunca se supone que el cobro falló.
+                                try {
+                                    const fresh = await fetchTicket(token, ticket.id);
+                                    if (fresh.ticket.status === "cobrada") {
+                                        setIsPaying(false);
+                                        setError("");
+                                        showSavedNotice(getPaidNotice(label, change));
+                                        await showNextAccount(fresh.ticket.tableAccounts);
+                                    } else setTicket(fresh.ticket);
+                                } catch { setIsPaying(false); setTicket(null); }
+                            }
+                            throw requestError;
+                        }
                     }}
                     onRemovePayment={async (index) => {
-                        const data = await removeTicketPayment(token, ticket.id, index);
+                        const data = await withTicketReload(() => removeTicketPayment(token, ticket.id, index));
                         setTicket(data.ticket);
                     }}
                     onCredit={async (customerName, shouldSend) => {
                         if (shouldSend) await sendPending();
                         // Igual que al cobrar: sale de la mesa y se salta a la siguiente cuenta
-                        const data = await giveTicketCredit(token, ticket.id, customerName);
+                        const data = await withTicketReload(() => giveTicketCredit(token, ticket.id, customerName));
                         setIsPaying(false);
                         await showNextAccount(data.ticket.tableAccounts);
                     }}
                     onFindCustomers={findCustomers}
                     onAssignCustomer={async (customerId) => {
-                        const data = await assignTicketCustomer(token, ticket.id, customerId);
+                        const data = await withTicketReload(() => assignTicketCustomer(token, ticket.id, customerId));
                         setTicket((current) => (current ? { ...current, customer: data.customer } : current));
                     }}
                 />

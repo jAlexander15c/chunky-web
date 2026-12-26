@@ -1690,3 +1690,20 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 .ges-group__title small { margin-left: 0.4rem; font-weight: 700; opacity: 0.7; font-variant-numeric: tabular-nums; }
 .ges-group:first-of-type .ges-group__title { margin-top: 0.4rem; }
+
+/* Conteo corrido y acciones compactas: la lista empieza en la primera pantalla. */
+.ges-happened__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+.ges-happened__btn, .ges-happened__btn.is-main, .ges-happened__btn.is-exit {
+    grid-column: auto; min-height: 64px; padding: .55rem .35rem; display: flex;
+    flex-direction: column; align-items: center; justify-content: center; gap: .3rem; text-align: center;
+}
+.ges-happened__btn b, .ges-happened__btn.is-main b { font-size: .8rem; }
+.ges-happened__btn small { display: none; }
+.ges-happened__btn svg, .ges-happened__btn.is-main svg { width: 20px; height: 20px; }
+.ges-count { display: grid; gap: .8rem; min-width: 0; }
+.ges-count__select { display: flex !important; margin: 0; width: 100%; }
+.ges-count__row { display: grid; grid-template-columns: minmax(0, 1fr) 74px 80px; gap: .5rem; align-items: center; padding-block: .7rem; border-bottom: 1px solid var(--ges-line, #ddd); }
+.ges-count__row small { display: block; color: var(--ges-text-2); font-size: .75rem; overflow-wrap: anywhere; }
+.ges-count__row b { font-size: .9rem; overflow-wrap: anywhere; }
+.ges-count__row input { width: 100%; min-width: 0; min-height: 44px; border: 2px solid var(--ges-line, #ccc); border-radius: 10px; background: white; padding: .4rem; color: var(--ink); font: inherit; font-size: 16px; }
+.ges-count__row input:focus { outline: 3px solid var(--mora); outline-offset: 1px; }

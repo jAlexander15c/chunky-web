@@ -562,3 +562,17 @@
     flex-wrap: wrap;
     gap: 0.6rem;
 }
+
+/* El detalle tiene su propio desplazamiento y acciones siempre a la vista. */
+.qp-group { margin: 1rem 0 .5rem; font-size: .9rem; color: var(--text-soft); }
+.qp-filters button, .qp-btn { min-height: 44px; }
+.qp-sheet-actions { width: 100%; min-width: 0; }
+.qp-sheet-actions .qp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.qp-sheet-actions .qp-btn { min-width: 0; margin: 0; font-size: .8rem; padding: .45rem .6rem; white-space: normal; }
+.qp-sheet-actions .qp-btn--solid { grid-column: 1 / -1; grid-row: 1; }
+.qp-sheet-actions .qp-compose { max-height: 50dvh; overflow-y: auto; }
+@media (min-width: 1000px) {
+    .qp-split { grid-template-columns: minmax(0, 21rem) minmax(0, 1fr); }
+    .qp-split > .qp-detail { position: sticky; top: 12px; max-height: calc(100dvh - 32px); overflow-y: auto; }
+    .qp-detail > .qp-actions, .qp-detail > .qp-compose { position: sticky; bottom: -1rem; background: var(--qp-panel); padding: .7rem; z-index: 1; }
+}

@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -117,7 +118,7 @@ export const AdminStoreStatus = ({ token, onSessionExpired }: { token: string; o
             <p className="adm-pasta__desc">{summary.text}</p>
             {status !== "auto" ? <p className="adm-hours__reset">Vuelve solo a Automático a medianoche.</p> : null}
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {isConfirmingClose ? (
                 <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Cerrar el local hoy">
@@ -269,7 +270,7 @@ export const AdminHours = ({ token, onSessionExpired }: { token: string; onSessi
                 ) : null}
             </div>
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
         </section>
     );
 };

@@ -1,3 +1,5 @@
+import { showSavedNotice } from "@/helpers/saved-notice";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { getPanamaToday } from "@/helpers/admin";
@@ -7,18 +9,21 @@ import { compatibleUnits, panamaDateTime, previewPurchase, purchaseInventory } f
 import { HttpError } from "@/helpers/getHttp";
 import { createRequestIds, getRetrySafeError } from "@/helpers/request-id";
 import { useModalLock } from "@/hooks/useModalLock";
+import "./inventory-purchase-dialog.css";
 export const PurchaseDialog = ({
     token,
     supply,
     scope = "admin",
     onSaved,
     onClose,
+    onAnother,
 }: {
     token: string;
     supply: ISupplyStatus;
     scope?: "admin" | "gestion";
     onSaved: () => Promise<void>;
     onClose: () => void;
+    onAnother?: () => void;
 }) => {
     const [quantity, setQuantity] = useState(""),
         [content, setContent] = useState(String(supply.purchaseSize ?? "")),
@@ -32,7 +37,7 @@ export const PurchaseDialog = ({
     const [preview, setPreview] = useState<{ quantity: string; unit: string } | null>(null),
         [error, setError] = useState(""),
         [busy, setBusy] = useState(false);
-    const [getRequestId] = useState(createRequestIds);
+    const [getRequestId, setGetRequestId] = useState(createRequestIds);
     useEffect(() => {
         let active = true;
         const timer = setTimeout(() => {
@@ -81,19 +86,28 @@ export const PurchaseDialog = ({
                 reference,
             };
             await purchaseInventory(token, supply.id, { ...input, requestId: getRequestId(input) }, scope);
+            if (scope === "gestion") showSavedNotice(`Guardado: ${supply.name} +${preview?.quantity ?? quantity} ${preview?.unit ?? supply.unit}`);
             await onSaved();
-            onClose();
+            const shouldContinue = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("data-another") === "true";
+            if (shouldContinue) {
+                if (onAnother) return onAnother();
+                setQuantity(""); setExpiration(""); setReference(""); setDate(getPanamaToday());
+                setContent(String(supply.purchaseSize ?? "")); setUnit(supply.contentUnit ?? supply.unit);
+                setMode(supply.purchaseUnit && supply.purchaseSize ? "PURCHASE" : "BASE");
+                setGetRequestId(() => createRequestIds()); setBusy(false);
+            } else onClose();
         } catch (e) {
             setError(getRetrySafeError(e));
             setBusy(false);
         }
     };
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(quantity || expiration || reference) || content !== String(supply.purchaseSize ?? "") || unit !== (supply.contentUnit ?? supply.unit) || date !== getPanamaToday() || mode !== (supply.purchaseUnit && supply.purchaseSize ? "PURCHASE" : "BASE"), busy);
     useModalLock(dialog, busy ? undefined : onClose);
 
     return (
         <div
-            className="adm-modal inventory-dialog"
+            className="adm-modal inventory-dialog inventory-purchase"
             ref={dialog}
             role="dialog"
             aria-modal="true"
@@ -216,9 +230,10 @@ export const PurchaseDialog = ({
                     </p>
                 ) : null}
                 <div className="adm-modal__actions">
-                    <button type="button" className="adm-btn" disabled={busy} onClick={onClose}>
+                    <button type="button" className="adm-btn" disabled={busy} data-discard-close="true" onClick={onClose}>
                         Cancelar
                     </button>
+                    {scope === "gestion" ? <button type="submit" data-another="true" className="adm-btn" disabled={busy || !preview}>Guardar y registrar otra</button> : null}
                     <button className="adm-btn adm-btn--solid" disabled={busy || !preview}>
                         {busy ? "Guardando…" : "Registrar compra"}
                     </button>

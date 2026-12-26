@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -188,7 +189,7 @@ export const PeriodPicker = ({ selection, onChange }: IPeriodPickerProps) => {
                         <span className="adm-range__hint">Hasta un año por consulta.</span>
                     </div>
 
-                    {error ? <p className="adm-range__error" role="alert">{error}</p> : null}
+                    {error ? <FormError fieldId={!from || from > today ? "adm-range-from" : "adm-range-to"} className="adm-range__error">{error}</FormError> : null}
 
                     <div className="adm-range__actions">
                         <button type="button" className="adm-btn" onClick={() => setIsOpen(false)}>Cancelar</button>

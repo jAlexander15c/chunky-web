@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 import { useModalLock } from "@/hooks/useModalLock";
 
@@ -18,6 +19,7 @@ export const TogoDialog = ({ onOpen, onClose }: ITogoDialogProps) => {
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(customerName), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -46,7 +48,7 @@ export const TogoDialog = ({ onOpen, onClose }: ITogoDialogProps) => {
                     <small className="ges-field__hint">Opcional. Sin nombre se identifica con su número de cuenta.</small>
                 </label>
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button type="submit" className="ges-btn ges-btn--solid" disabled={isSending}>
                         {isSending ? "Abriendo…" : "Abrir cuenta"}
                     </button>

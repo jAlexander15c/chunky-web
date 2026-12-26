@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { createPortal } from "react-dom";
+import { FullSheet } from "./full-sheet";
+import { ShowMoreButton } from "./show-more";
+import { useShowMore } from "@/helpers/use-show-more";
+import { groupQuotesByDelivery, sortQuotesByDelivery } from "@/helpers/quote-groups";
+import { normalizeSearchText } from "@/helpers/search-picker";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
     HttpError,
@@ -84,11 +91,14 @@ interface IStatusComposerProps {
 /** La nota va en el correo que le llega al cliente. Es opcional. */
 const StatusComposer = ({ quote, status, isChanging, onSubmit, onBack }: IStatusComposerProps) => {
     const [note, setNote] = useState("");
+    const form = useRef<HTMLFormElement>(null);
+    useUnsavedChanges(form, Boolean(note), isChanging);
     const isCancel = status === "cancelada";
     const firstName = quote.customerName.split(" ")[0];
 
     return (
         <form
+            ref={form}
             className="qp-compose"
             onSubmit={(event) => {
                 event.preventDefault();
@@ -119,7 +129,7 @@ const StatusComposer = ({ quote, status, isChanging, onSubmit, onBack }: IStatus
                 <button type="submit" className={`qp-btn ${isCancel ? "qp-btn--danger" : "qp-btn--solid"}`} disabled={isChanging}>
                     {isChanging ? "Guardando…" : isCancel ? "Cancelar y avisarle" : "Confirmar y mandar correo"}
                 </button>
-                <button type="button" className="qp-btn" disabled={isChanging} onClick={onBack}>
+                <button type="button" className="qp-btn" disabled={isChanging} data-discard-close="true" onClick={onBack}>
                     Volver
                 </button>
             </div>
@@ -153,7 +163,7 @@ const StatusConfirm = ({ quote, status, isChanging, onConfirm, onBack }: IStatus
                 <button type="button" className={`qp-btn ${isCancel ? "qp-btn--danger" : "qp-btn--solid"}`} disabled={isChanging} onClick={onConfirm}>
                     {isChanging ? "Guardando…" : isCancel ? "Sí, cancelar cotización" : "Sí, marcar entregada"}
                 </button>
-                <button type="button" className="qp-btn" disabled={isChanging} onClick={onBack}>
+                <button type="button" className="qp-btn" disabled={isChanging} data-discard-close="true" onClick={onBack}>
                     Volver
                 </button>
             </div>
@@ -166,8 +176,10 @@ const QuoteDetail = ({
     isChanging,
     notice,
     onChangeStatus,
+    actionsTarget,
 }: {
     quote: IQuoteDetail;
+    actionsTarget?: HTMLElement | null;
     isChanging: boolean;
     notice: IStatusNotice | null;
     onChangeStatus: (status: QuoteStatus, note?: string) => void;
@@ -186,6 +198,56 @@ const QuoteDetail = ({
         if (hasNote(to) || to === "cancelada" || to === "entregada") setComposing(to);
         else onChangeStatus(to);
     };
+
+    const actions = (composing && quote.customerEmail && hasNote(composing) ? (
+                <StatusComposer
+                    quote={{ ...quote, customerEmail: quote.customerEmail }}
+                    status={composing}
+                    isChanging={isChanging}
+                    onSubmit={(note) => onChangeStatus(composing, note)}
+                    onBack={() => setComposing(null)}
+                />
+            ) : composing ? (
+                <StatusConfirm
+                    quote={quote}
+                    status={composing}
+                    isChanging={isChanging}
+                    onConfirm={() => onChangeStatus(composing)}
+                    onBack={() => setComposing(null)}
+                />
+            ) : (
+                <div className="qp-actions">
+                    {quote.status !== "cancelada" ? (
+                        <button type="button" className="qp-btn qp-btn--calendar" onClick={() => downloadQuoteIcs(quote)}>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="3" y="5" width="18" height="16" rx="3" />
+                                <path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
+                            </svg>
+                            Agregar al calendario
+                        </button>
+                    ) : null}
+                    {quote.customerPhone ? (
+                        <a
+                            className="qp-btn"
+                            href={getClientWhatsAppUrl({ ...quote, customerPhone: quote.customerPhone })}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            Abrir WhatsApp de {quote.customerName.split(" ")[0]}
+                        </a>
+                    ) : null}
+                    {next ? (
+                        <button type="button" className="qp-btn qp-btn--solid" disabled={isChanging} onClick={() => requestStatus(next.to)}>
+                            {isChanging ? "Guardando…" : isShared ? "Confirmar y quedármela" : next.label}
+                        </button>
+                    ) : null}
+                    {canCancel ? (
+                        <button type="button" className="qp-btn qp-btn--danger qp-actions__end" disabled={isChanging} onClick={() => requestStatus("cancelada")}>
+                            Cancelar cotización
+                        </button>
+                    ) : null}
+                </div>
+            ));
 
     return (
         <article className="qp-detail" aria-label={`Cotización ${quote.code}`}>
@@ -302,61 +364,22 @@ const QuoteDetail = ({
                 <p className="qp-changed">Último cambio: {quote.statusChangedBy}</p>
             ) : null}
 
-            {composing && quote.customerEmail && hasNote(composing) ? (
-                <StatusComposer
-                    quote={{ ...quote, customerEmail: quote.customerEmail }}
-                    status={composing}
-                    isChanging={isChanging}
-                    onSubmit={(note) => onChangeStatus(composing, note)}
-                    onBack={() => setComposing(null)}
-                />
-            ) : composing ? (
-                <StatusConfirm
-                    quote={quote}
-                    status={composing}
-                    isChanging={isChanging}
-                    onConfirm={() => onChangeStatus(composing)}
-                    onBack={() => setComposing(null)}
-                />
-            ) : (
-                <div className="qp-actions">
-                    {quote.status !== "cancelada" ? (
-                        <button type="button" className="qp-btn qp-btn--calendar" onClick={() => downloadQuoteIcs(quote)}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <rect x="3" y="5" width="18" height="16" rx="3" />
-                                <path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5" />
-                            </svg>
-                            Agregar al calendario
-                        </button>
-                    ) : null}
-                    {quote.customerPhone ? (
-                        <a
-                            className="qp-btn"
-                            href={getClientWhatsAppUrl({ ...quote, customerPhone: quote.customerPhone })}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            Abrir WhatsApp de {quote.customerName.split(" ")[0]}
-                        </a>
-                    ) : null}
-                    {next ? (
-                        <button type="button" className="qp-btn qp-btn--solid" disabled={isChanging} onClick={() => requestStatus(next.to)}>
-                            {isChanging ? "Guardando…" : isShared ? "Confirmar y quedármela" : next.label}
-                        </button>
-                    ) : null}
-                    {canCancel ? (
-                        <button type="button" className="qp-btn qp-btn--danger qp-actions__end" disabled={isChanging} onClick={() => requestStatus("cancelada")}>
-                            Cancelar cotización
-                        </button>
-                    ) : null}
-                </div>
-            )}
+            {actionsTarget ? createPortal(actions, actionsTarget) : actions}
         </article>
     );
 };
 
 /** Lista y detalle de las cotizaciones de cakes. Solo la ve la pastelera en /gestion. */
 export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
+    const [isCompact, setIsCompact] = useState(() => window.matchMedia("(max-width: 999px)").matches);
+    const [actionsTarget, setActionsTarget] = useState<HTMLDivElement | null>(null);
+    const [search, setSearch] = useState("");
+    useEffect(() => {
+        const media = window.matchMedia("(max-width: 999px)");
+        const update = () => setIsCompact(media.matches);
+        media.addEventListener("change", update);
+        return () => media.removeEventListener("change", update);
+    }, []);
     const [status, setStatus] = useState<QuoteStatus>("nueva");
     const [quotes, setQuotes] = useState<IQuote[]>([]);
     const [counts, setCounts] = useState(EMPTY_COUNTS);
@@ -384,12 +407,13 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
         async (signal?: AbortSignal) => {
             try {
                 const data = await fetchQuotes(token, status, signal);
-                setQuotes(data.quotes);
+                if (signal?.aborted) return;
+                setQuotes(sortQuotesByDelivery(data.quotes));
                 setCounts(data.counts);
                 setError("");
-                // Si lo elegido ya no está en este filtro, se abre la primera
+                // Si sale del filtro se deja la lista sin selección: en el teléfono nada se abre solo.
                 setSelectedId((current) =>
-                    current && data.quotes.some((one) => one.id === current) ? current : data.quotes[0]?.id ?? null
+                    current && data.quotes.some((one) => one.id === current) ? current : null
                 );
             } catch (requestError) {
                 if (signal?.aborted) return;
@@ -460,6 +484,14 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
         else setStatus(quote.status);
     };
 
+    const matching = useMemo(() => quotes.filter((quote) => normalizeSearchText(quote.customerName).includes(normalizeSearchText(search))), [quotes, search]);
+    const { visible, hiddenCount, showMore } = useShowMore(matching, status + "|" + search);
+    const groups = status === "nueva" || status === "confirmada"
+        ? groupQuotesByDelivery(visible) : [{ label: "", quotes: visible }];
+    const detailContent = detail && detail.id === selectedId ? (
+        <QuoteDetail key={`${detail.id}-${detail.status}`} quote={detail} isChanging={isChanging} notice={notice} onChangeStatus={changeStatus} actionsTarget={isCompact ? actionsTarget : null} />
+    ) : <div className="qp-detail qp-detail--empty">{isLoadingDetail ? "Abriendo la cotización…" : "Elige una cotización de la lista."}</div>;
+
     if (isRegistering) {
         return (
             <div className="qp">
@@ -492,13 +524,17 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
 
             <div className="qp-split">
                 <div>
+                    <input className="ges-search" type="search" aria-label="Buscar cliente" placeholder="Buscar cliente" value={search} onChange={(event) => setSearch(event.target.value)} />
                     {isLoading && !quotes.length ? (
                         <p className="qp-empty">Cargando…</p>
-                    ) : quotes.length === 0 ? (
+                    ) : matching.length === 0 ? (
                         <p className="qp-empty">No hay cotizaciones {QUOTE_STATUS_PLURAL[status].toLowerCase()}.</p>
                     ) : (
+                        <div>
+                        {groups.map((group) => <section key={group.label}>
+                        {group.label ? <h3 className="qp-group">{group.label}</h3> : null}
                         <ul className="qp-list">
-                            {quotes.map((quote) => (
+                            {group.quotes.map((quote) => (
                                 <li key={quote.id}>
                                     <button
                                         type="button"
@@ -523,22 +559,19 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
                                 </li>
                             ))}
                         </ul>
+                        </section>)}
+                        <ShowMoreButton hiddenCount={hiddenCount} onClick={showMore} />
+                        </div>
                     )}
                 </div>
 
-                {detail && detail.id === selectedId ? (
-                    <QuoteDetail
-                        key={`${detail.id}-${detail.status}`}
-                        quote={detail}
-                        isChanging={isChanging}
-                        notice={notice}
-                        onChangeStatus={changeStatus}
-                    />
-                ) : (
-                    <div className="qp-detail qp-detail--empty">
-                        {isLoadingDetail ? "Abriendo la cotización…" : "Elige una cotización de la lista."}
-                    </div>
-                )}
+                {!isCompact ? detailContent : null}
+                {isCompact && selectedId !== null ? (
+                    <FullSheet title={detail?.id === selectedId ? detail.customerName : "Cotización"} onClose={() => setSelectedId(null)}
+                        isBusy={isChanging} footer={() => <div className="qp-sheet-actions" ref={setActionsTarget} />}>
+                        {() => <>{error ? <p className="qp-error" role="alert">{error}</p> : null}{detailContent}</>}
+                    </FullSheet>
+                ) : null}
             </div>
         </div>
     );

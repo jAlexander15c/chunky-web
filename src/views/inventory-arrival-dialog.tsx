@@ -1,3 +1,5 @@
+import { showSavedNotice } from "@/helpers/saved-notice";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -130,6 +132,7 @@ export const ProductLotDialog = ({
         setError("");
         try {
             await receiveProductBatch(token, target.variantId, String(amount), scope, requestId, shelfLife, costValue);
+            if (scope === "gestion") showSavedNotice(`Guardado: ${target.name} +${amount} u · lote`);
             await onSaved();
             onClose();
         } catch (requestError) {
@@ -139,6 +142,7 @@ export const ProductLotDialog = ({
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(quantity) || days !== (product?.shelfLifeDays ? String(product.shelfLifeDays) : "") || cost !== (product?.unitCost != null ? String(product.unitCost) : ""), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -278,7 +282,7 @@ export const ProductLotDialog = ({
                 {error ? <p className="dlg__error" role="alert">{error}</p> : null}
 
                 <div className="dlg__actions">
-                    <button type="button" className={buttonClass} onClick={onClose} disabled={isSending}>
+                    <button type="button" className={buttonClass} data-discard-close="true" onClick={onClose} disabled={isSending}>
                         Cancelar
                     </button>
                     <button type="submit" className={`${buttonClass} ${buttonClass}--solid`} disabled={isSending || !target}>

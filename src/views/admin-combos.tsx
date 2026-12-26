@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { FormError } from "./admin/form-error";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import type { ChangeEvent, FormEvent } from "react";
 
 import { ChecklistPicker } from "@/components/checklist-picker";
@@ -51,12 +53,11 @@ interface IComboFormProps {
     categories: IMenuCategory[];
     items: IMenuItem[];
     /** Cierra la hoja y después corre lo que se le pase (la hoja vive en el historial del teléfono). */
-    close: (after?: () => void) => void;
     onDone: (notice: INotice) => void;
     onSessionExpired: () => void;
 }
 
-const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionExpired }: IComboFormProps) => {
+const ComboForm = ({ token, combo, categories, items, onDone, onSessionExpired }: IComboFormProps) => {
     const [name, setName] = useState(combo?.name ?? "");
     const [description, setDescription] = useState(combo?.description ?? "");
     const [discountText, setDiscountText] = useState(combo ? String(combo.discountPercent) : "0");
@@ -71,9 +72,14 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
     const [photo, setPhoto] = useState<File | null>(null);
     const [isPhotoRemoved, setIsPhotoRemoved] = useState(false);
     const [editingSlot, setEditingSlot] = useState<number | null>(null);
+    const [invalidField, setInvalidField] = useState("");
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+    const form = useRef<HTMLFormElement>(null);
+    const hasChanges = useHasChanges({ name, description, discountText, slots, days, timeFrom, timeTo, startsOn, endsOn, channel, isEnabled, isPhotoRemoved });
+    useUnsavedChanges(form, hasChanges || photo !== null, isSending);
 
     const newPhotoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : ""), [photo]);
     useEffect(() => () => {
@@ -148,9 +154,19 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
             isEnabled,
         };
         const problem = getComboError(input);
-        if (problem) return setError(problem);
+        if (problem) {
+            const slotIndex = input.slots.findIndex((slot) => !slot.label || slot.label.length > COMBO_LIMITS.labelMax || slot.itemIds.length === 0);
+            if (!input.name || input.name.length > COMBO_LIMITS.nameMax) setInvalidField("combo-name");
+            else if (!isDiscountValid) setInvalidField("combo-discount");
+            else if (slotIndex >= 0) { setEditingSlot(slotIndex); setInvalidField(!input.slots[slotIndex].label || input.slots[slotIndex].label.length > COMBO_LIMITS.labelMax ? "combo-slot-name" : "combo-slot-products"); }
+            else setInvalidField(input.days.length === 0 ? "combo-days" : input.startsOn && input.endsOn && input.endsOn < input.startsOn ? "combo-ends" : "combo-time-to");
+            setError(problem);
+            window.requestAnimationFrame(() => document.querySelector<HTMLElement>(".adm-combo-form [aria-invalid=true]")?.focus());
+            return;
+        }
 
         setIsSending(true);
+        setInvalidField("");
         setError("");
 
         let saved: { id: number };
@@ -166,10 +182,10 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
             else if (isPhotoRemoved && combo?.imageVersion) await deleteComboImage(token, saved.id);
         } catch (photoError) {
             console.error("[combos] no se pudo guardar la foto:", photoError);
-            return close(() => onDone({ text: "El combo se guardó, pero la foto no subió. Vuelve a intentarlo desde Editar.", tone: "warn" }));
+            return onDone({ text: "El combo se guardó, pero la foto no subió. Vuelve a intentarlo desde Editar.", tone: "warn" });
         }
 
-        close(() => onDone({ text: combo ? "Listo: guardamos los cambios del combo." : "Listo: el combo ya está creado.", tone: "ok" }));
+        onDone({ text: combo ? "Listo: guardamos los cambios del combo." : "Listo: el combo ya está creado.", tone: "ok" });
     };
 
     const confirmDelete = async () => {
@@ -182,7 +198,7 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
             setIsConfirmingDelete(false);
             return handleRequestError(requestError, "No se pudo borrar el combo.");
         }
-        close(() => onDone({ text: "Borramos el combo.", tone: "ok" }));
+        onDone({ text: "Borramos el combo.", tone: "ok" });
     };
 
     // Subvista: nombre del hueco y sus productos, por categoría
@@ -198,11 +214,12 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
             <div className="adm-combo-form">
                 <button type="button" className="adm-btn adm-btn--sm adm-combo-form__back" onClick={() => setEditingSlot(null)}>‹ Volver al combo</button>
                 <label className="adm-combo-form__field">
-                    Nombre del hueco
-                    <input value={slot.label} maxLength={COMBO_LIMITS.labelMax} placeholder="Galleta, Bebida…" onChange={(event) => updateSlot(editingSlot, { label: event.target.value })} />
+                    Nombre del hueco (obligatorio)
+                    <input id="combo-slot-name" aria-required="true" value={slot.label} maxLength={COMBO_LIMITS.labelMax} placeholder="Galleta, Bebida…" onChange={(event) => updateSlot(editingSlot, { label: event.target.value })} />
                     <small>El cliente lo ve como "1 {slot.label.trim().toLowerCase() || "galleta"} a elegir".</small>
                 </label>
                 <p className="adm-note">Marca los productos que se pueden elegir en este hueco. Con uno solo, el hueco va fijo.</p>
+                <div id="combo-slot-products" tabIndex={-1}>
                 <ChecklistPicker
                     label="Productos del hueco"
                     placeholder="Busca el producto"
@@ -210,19 +227,25 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                     selected={slot.itemIds}
                     onToggle={(id) => toggleSlotItem(editingSlot, id)}
                 />
+                </div>
                 {slots.length > 1 && <button type="button" className="adm-btn adm-btn--block" onClick={() => removeSlot(editingSlot)}>Quitar este hueco</button>}
                 <div className="adm-combo-form__actions">
-                    <button type="button" className="adm-btn adm-btn--solid adm-btn--block" onClick={() => setEditingSlot(null)}>Listo · {slot.itemIds.length} elegidos</button>
+                    <FormError fieldId={invalidField}>{error}</FormError>
+                    <button type="button" className="adm-btn adm-btn--solid adm-btn--block" onClick={() => {
+                        if (!slot.label.trim()) { setInvalidField("combo-slot-name"); setError("Cada hueco necesita un nombre."); document.getElementById("combo-slot-name")?.focus(); return; }
+                        if (!slot.itemIds.length) { setInvalidField("combo-slot-products"); setError("Elige al menos un producto en este hueco."); document.getElementById("combo-slot-products")?.focus(); return; }
+                        setError(""); setEditingSlot(null);
+                    }}>Listo · {slot.itemIds.length} elegidos</button>
                 </div>
             </div>
         );
     }
 
     return (
-        <form className="adm-combo-form" onSubmit={submit}>
+        <form ref={form} className="adm-combo-form" onSubmit={submit}>
             <label className="adm-combo-form__field">
                 Nombre
-                <input value={name} maxLength={COMBO_LIMITS.nameMax} disabled={isSending} placeholder="Merienda Chunky" onChange={(event) => setName(event.target.value)} />
+                <input id="combo-name" value={name} maxLength={COMBO_LIMITS.nameMax} disabled={isSending} placeholder="Merienda Chunky" onChange={(event) => setName(event.target.value)} />
             </label>
             <label className="adm-combo-form__field">
                 Descripción (opcional)
@@ -231,7 +254,7 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
             <div className="adm-combo-form__field" role="group" aria-label="Descuento">
                 Descuento (opcional)
                 <div className="adm-combo-form__pct">
-                    <input value={discountText} inputMode="numeric" disabled={isSending} placeholder="0" aria-label="Descuento en porcentaje" onChange={(event) => setDiscountText(event.target.value)} />
+                    <input id="combo-discount" value={discountText} inputMode="numeric" disabled={isSending} placeholder="0" aria-label="Descuento en porcentaje" onChange={(event) => setDiscountText(event.target.value)} />
                     <span aria-hidden>%</span>
                 </div>
                 <div className="adm-combo-form__chips">
@@ -270,7 +293,7 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                 </div>
             </div>
 
-            <div className="adm-combo-form__field" role="group" aria-label="Días">
+            <div id="combo-days" tabIndex={-1} className="adm-combo-form__field" role="group" aria-label="Días">
                 Días
                 <div className="adm-combo-form__chips">
                     {COMBO_DAY_LABELS.map(({ day, label }) => (
@@ -287,7 +310,7 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                 </label>
                 <label className="adm-combo-form__field">
                     Hasta
-                    <input type="time" value={timeTo} disabled={isSending} onChange={(event) => setTimeTo(event.target.value)} />
+                    <input id="combo-time-to" type="time" value={timeTo} disabled={isSending} onChange={(event) => setTimeTo(event.target.value)} />
                 </label>
             </div>
             <div className="adm-combo-form__row">
@@ -297,7 +320,7 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                 </label>
                 <label className="adm-combo-form__field">
                     Termina (opcional)
-                    <input type="date" min={startsOn || undefined} value={endsOn} disabled={isSending} onChange={(event) => setEndsOn(event.target.value)} />
+                    <input id="combo-ends" type="date" min={startsOn || undefined} value={endsOn} disabled={isSending} onChange={(event) => setEndsOn(event.target.value)} />
                 </label>
             </div>
 
@@ -330,7 +353,6 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                 <span>Activo (si lo apagas, no se vende aunque sea su día)</span>
             </label>
 
-            {error && <p className="adm-combo-form__error" role="alert">{error}</p>}
 
             {combo && (isConfirmingDelete ? (
                 <div className="adm-combo-form__confirm" role="alert">
@@ -342,6 +364,7 @@ const ComboForm = ({ token, combo, categories, items, close, onDone, onSessionEx
                 <button type="button" className="adm-btn adm-btn--block" disabled={isSending} onClick={() => setIsConfirmingDelete(true)}>Borrar combo</button>
             ))}
             <div className="adm-combo-form__actions">
+                <FormError fieldId={invalidField}>{error}</FormError>
                 <button type="submit" className="adm-btn adm-btn--solid adm-btn--block" disabled={isSending}>{isSending ? "Guardando…" : "Guardar"}</button>
             </div>
         </form>
@@ -525,14 +548,14 @@ export const AdminCombos = ({ token, onSessionExpired }: { token: string; onSess
 
             {editing !== undefined && (
                 <FullSheet title={editing ? "Editar combo" : "Nuevo combo"} onClose={closeEditor}>
-                    {(close) => (
+                    {() => (
                         <ComboForm
                             token={token}
                             combo={editing}
                             categories={categories}
                             items={items}
-                            close={close}
-                            onDone={(next) => { setNotice(next); void load(); }}
+                            // Cierra directo: ya está guardado y no hay nada que preguntar
+                            onDone={(next) => { closeEditor(); setNotice(next); void load(); }}
                             onSessionExpired={onSessionExpired}
                         />
                     )}

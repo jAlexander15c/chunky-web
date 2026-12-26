@@ -24,6 +24,8 @@ import { useOrderAlerts } from "@/hooks/useOrderAlerts";
 import type { OrderAlertsStatus } from "@/hooks/useOrderAlerts";
 import { shouldOfferFaceId } from "@/hooks/useStaffAccess";
 
+import { confirmUnsavedChanges, useUnsavedNavigation } from "@/hooks/useUnsavedChanges";
+import { SavedNotice } from "@/components/saved-notice";
 import { FullSheet } from "@/components";
 
 import { GestionCaja } from "./gestion/caja";
@@ -118,6 +120,7 @@ const ChevronIcon = ({ isOpen }: { isOpen: boolean }) => (
 
 const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGestionShellProps) => {
     const navigate = useNavigate();
+    useUnsavedNavigation();
     const [shift, setShift] = useState<IShiftDetail | null>(null);
     // El tablero (/admin) es de quien tiene el rol admin: sus secciones van en el mismo menú
     const isAdmin = roles.includes("admin");
@@ -126,12 +129,17 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
     const available = useMemo(() => SECTIONS.filter((one) => one.roles.some((role) => roles.includes(role))), [roles]);
     // Al tocar una notificacion se llega con ?s=cocina o ?s=delivery (hoy, Pedidos). Turno y Créditos ya no son secciones:
     // los enlaces viejos (?s=turno, ?s=creditos) llevan a Caja con la hoja del turno o la pestaña Créditos
-    const requested = useMemo(() => new URLSearchParams(window.location.search).get("s"), []);
-    const [section, setSection] = useState<Section>(() => {
+    const [sectionParams, setSectionParams] = useSearchParams();
+    const requested = sectionParams.get("s");
+    const section: Section = (() => {
         const target =
             requested === "turno" || requested === "creditos" ? "caja" : requested === "cocina" || requested === "delivery" ? "pedidos" : requested;
         return available.find((one) => one.id === target)?.id ?? available[0]?.id ?? "inventario";
-    });
+    })();
+    useEffect(() => {
+        if (requested === section) return;
+        setSectionParams((params) => { params.set("s", section); params.delete("f"); return params; }, { replace: true });
+    }, [requested, section, setSectionParams]);
     // Solo vale para la primera entrada a Caja: al volver desde otra sección, Caja abre normal
     const [cajaStart, setCajaStart] = useState<{ view: CajaView; sheet: ShiftSheet | null } | null>(() =>
         requested === "turno"
@@ -212,7 +220,9 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
     const closeMore = useCallback(() => setIsMoreOpen(false), []);
 
     const openSection = (id: Section) => {
-        setSection(id);
+        if (id === section) return;
+        if (!confirmUnsavedChanges()) return;
+        setSectionParams((params) => { params.set("s", id); params.delete("f"); return params; });
         setCajaStart(null);
     };
 
@@ -239,7 +249,7 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                     <span className="ges-gate__mark script">Gestión</span>
                     <h1>Sin permisos</h1>
                     <p>Tu PIN funciona, pero todavía no tiene ninguna sección asignada. Pídele al administrador que te dé caja, inventario, repostería o repartidor.</p>
-                    <button type="button" className="ges-btn ges-btn--block" onClick={onLogout}>Salir</button>
+                    <button type="button" className="ges-btn ges-btn--block" onClick={() => { if (confirmUnsavedChanges()) onLogout(); }}>Salir</button>
                 </div>
             </div>
         );
@@ -408,12 +418,13 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                                 {shift ? `Turno abierto · ${formatCash(shift.expected)}` : "Sin turno abierto"}
                             </span>
                         ) : null}
-                        <button type="button" className="ges-btn ges-btn--sm" onClick={onLogout}>Salir</button>
+                        <button type="button" className="ges-btn ges-btn--sm" onClick={() => { if (confirmUnsavedChanges()) onLogout(); }}>Salir</button>
                     </div>
                 </header>
                 {alertHint ? <p className="ges-top__hint" role="status">{alertHint}</p> : null}
 
                 {/* key: al cambiar de sección entra con un fundido corto en lugar del corte seco */}
+                <SavedNotice />
                 <main className="ges-body" key={current.id}>
                     {current.id === "caja" ? (
                         <GestionCaja

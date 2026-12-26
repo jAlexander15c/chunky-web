@@ -1,4 +1,5 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { FormError } from "./admin/form-error";
+import { useCallback, useEffect, useState } from "react";
 
 import {
     HttpError,
@@ -14,6 +15,7 @@ import {
 } from "@/helpers";
 import type { IShiftDetail, IShiftRow } from "@/helpers";
 
+import { getFilteredShifts, getShiftReconciliation } from "@/helpers/admin-audit";
 import { AdminPagination } from "./admin-pagination";
 import { OpsEmpty, OpsSkeleton } from "@/components";
 
@@ -81,6 +83,23 @@ const ShiftTicketsList = ({ shift }: { shift: IShiftDetail }) => {
     );
 };
 
+const ShiftReconciliation = ({ shift }: { shift: IShiftDetail }) => {
+    const reconciliation = getShiftReconciliation(shift);
+    const refundedCash = shift.tickets.filter((ticket) => ticket.status === "reembolsada").reduce((sum, ticket) => sum + (ticket.payments ?? []).filter((payment) => payment.method === "efectivo").reduce((total, payment) => total + Math.round(payment.amount * 100), 0), 0);
+    const facts: [string, number | null][] = [["Fondo", shift.startingCash], ["+ Efectivo de ventas", shift.salesCash], ["+ Efectivo web", shift.webCash ?? 0], ["+ Entradas", reconciliation.cashIn / 100], ["− Salidas", reconciliation.cashOut / 100], ["= Esperado guardado", reconciliation.saved / 100], ["Contado", shift.countedCash], ["Diferencia guardada", shift.difference]];
+    return (
+        <section aria-label="Arqueo del turno">
+            <h3 className="script">Arqueo de caja</h3>
+            <dl className="adm-reconciliation">{facts.map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{amount === null ? "—" : formatMoney(amount)}</dd></div>)}</dl>
+            {!reconciliation.isMatching ? <p className="adm-warning" role="alert">El desglose actual suma {formatMoney(reconciliation.calculated / 100)} y no coincide con el esperado guardado ({formatMoney(reconciliation.saved / 100)}). Se conserva el cierre guardado; no se agregó ningún ajuste.</p> : null}
+            {shift.refundsCount > 0 ? <p className="adm-note">Reembolsos: {shift.refundsCount} · total {formatMoney(shift.refundsTotal)}{refundedCash > 0 ? " · efectivo devuelto " + formatMoney(refundedCash / 100) : ""}. Las ventas en efectivo de arriba ya excluyen las cuentas reembolsadas.</p> : null}
+            <h4>Entradas y salidas</h4>
+            {shift.movements.length ? <ul className="adm-shift-tickets">{shift.movements.map((movement) => <li key={movement.id}><span className="adm-name">{movement.type === "entrada" ? "Entrada" : "Salida"} · {movement.reason}<em>{movement.actorName} · {formatMoment(movement.createdAt)}</em></span><b>{movement.type === "entrada" ? "+" : "−"}{formatMoney(movement.amount)}</b></li>)}</ul> : <p className="adm-note">Sin entradas ni salidas de efectivo.</p>}
+            <h4>Cuentas y pedidos</h4>
+        </section>
+    );
+};
+
 /**
  * Cierres de caja: el historial de turnos con lo esperado, lo contado y la diferencia, y las cuentas de cada uno.
  * La caja es nuestra. El turno en curso se cierra desde Gestión → Turno.
@@ -89,6 +108,8 @@ export const AdminShifts = ({ token, onSessionExpired }: { token: string; onSess
     const [shifts, setShifts] = useState<IShiftRow[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState("");
+    const [onlyDifference, setOnlyDifference] = useState(false);
+    const [date, setDate] = useState("");
     const [shiftPage, setShiftPage] = useState(1);
     // La fila del historial que está abierta y los turnos ya pedidos, para no volver a pedirlos
     const [expandedShiftId, setExpandedShiftId] = useState<number | null>(null);
@@ -134,7 +155,8 @@ export const AdminShifts = ({ token, onSessionExpired }: { token: string; onSess
         }
     };
 
-    const currentShiftPage = getSafePage(shiftPage, shifts.length, SHIFTS_PAGE_SIZE);
+    const filtered = getFilteredShifts(shifts, onlyDifference, date);
+    const currentShiftPage = getSafePage(shiftPage, filtered.length, SHIFTS_PAGE_SIZE);
 
     return (
         <section className="adm-band">
@@ -145,99 +167,43 @@ export const AdminShifts = ({ token, onSessionExpired }: { token: string; onSess
             </div>
 
             <div className="adm-card">
-                {error ? <p className="adm-error">{error}</p> : null}
+                <div className="adm-shift-filters">
+                    <label><input type="checkbox" checked={onlyDifference} onChange={(event) => { setOnlyDifference(event.target.checked); setShiftPage(1); }} /> Solo con diferencia</label>
+                    <label>Fecha del cierre <input className="adm-form__input" type="date" value={date} onChange={(event) => { setDate(event.target.value); setShiftPage(1); }} /></label>
+                    <button className="adm-btn" type="button" onClick={() => { setDate(""); setOnlyDifference(false); setShiftPage(1); }}>Limpiar filtros</button>
+                </div>
+                <p className="adm-note">Aquí ves los últimos 60 turnos. Los filtros no revisan los más viejos.</p>
+                {error ? <FormError className="adm-error">{error}</FormError> : null}
 
                 {isLoading ? (
                     <OpsSkeleton label="Cargando los cierres…" />
                 ) : shifts.length === 0 ? (
                     <OpsEmpty title="Ningún turno todavía. Cuando el cajero abra la caja en /gestion y la cierre, el arqueo aparece aquí con lo esperado, lo contado y la diferencia." />
                 ) : (
-                    <div className="adm-scroll">
-                        <table className="adm-table adm-table--compact ops-stack">
-                            <thead>
-                                <tr>
-                                    <th>Abrió</th>
-                                    <th>Cerró</th>
-                                    <th className="num">Fondo</th>
-                                    <th className="num">Efectivo</th>
-                                    <th className="num">Tarjeta</th>
-                                    <th className="num">Yappy</th>
-                                    <th className="num">Esperado</th>
-                                    <th className="num">Contado</th>
-                                    <th className="num">Diferencia</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {getPageSlice(shifts, currentShiftPage, SHIFTS_PAGE_SIZE).map((shift) => {
-                                    const isExpanded = expandedShiftId === shift.id;
-                                    const detail = shiftDetails[shift.id];
-                                    return (
-                                        <Fragment key={shift.id}>
-                                            <tr className={isExpanded ? "is-expanded" : ""}>
-                                                <td className="adm-name" data-label="Abrió">
-                                                    <span className="ops-stack__value">
-                                                        <button
-                                                            type="button"
-                                                            className="adm-shift-toggle"
-                                                            aria-expanded={isExpanded}
-                                                            onClick={() => void toggleShift(shift)}
-                                                        >
-                                                            <span className="adm-shift-toggle__chev" aria-hidden="true">›</span>
-                                                            {shift.openedByName}
-                                                        </button>
-                                                        <em>{formatMoment(shift.openedAt)}</em>
-                                                    </span>
-                                                </td>
-                                                <td className="adm-name" data-label="Cerró">
-                                                    <span className="ops-stack__value">
-                                                        {shift.closedAt ? (
-                                                            <>
-                                                                {shift.closedByName}
-                                                                <em>{formatMoment(shift.closedAt)}</em>
-                                                            </>
-                                                        ) : (
-                                                            <span className="adm-pill is-warn">En curso</span>
-                                                        )}
-                                                    </span>
-                                                </td>
-                                                <td className="num" data-label="Fondo">{formatMoney(shift.startingCash)}</td>
-                                                <td className="num" data-label="Efectivo">{formatOptionalMoney(shift.salesCash)}</td>
-                                                <td className="num" data-label="Tarjeta">{formatOptionalMoney(shift.salesCard)}</td>
-                                                <td className="num" data-label="Yappy">{formatOptionalMoney(shift.salesYappy)}</td>
-                                                <td className="num" data-label="Esperado">{shift.expectedCash === null ? "—" : formatMoney(shift.expectedCash)}</td>
-                                                <td className="num" data-label="Contado">{shift.countedCash === null ? "—" : formatMoney(shift.countedCash)}</td>
-                                                <td className="num" data-label="Diferencia">
-                                                    {shift.difference === null ? (
-                                                        "—"
-                                                    ) : (
-                                                        <span className={`adm-pill is-${getDifferenceTone(shift.difference)}`}>
-                                                            {shift.difference > 0 ? "+" : ""}
-                                                            {formatMoney(shift.difference)}
-                                                        </span>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                            {isExpanded ? (
-                                                <tr className="adm-shift-detail">
-                                                    <td colSpan={9}>
-                                                        {detail ? (
-                                                            <ShiftTicketsList shift={detail} />
-                                                        ) : detailError ? (
-                                                            <p className="adm-error">{detailError}</p>
-                                                        ) : (
-                                                            <OpsSkeleton label="Cargando cuentas…" />
-                                                        )}
-                                                    </td>
-                                                </tr>
-                                            ) : null}
-                                        </Fragment>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
+                    <div className="adm-shift-cards">
+                        {getPageSlice(filtered, currentShiftPage, SHIFTS_PAGE_SIZE).map((shift) => {
+                            const isExpanded = expandedShiftId === shift.id;
+                            const detail = shiftDetails[shift.id];
+                            return (
+                                <article className="adm-shift-card" key={shift.id}>
+                                    <button type="button" className="adm-shift-summary" aria-expanded={isExpanded} aria-controls={"shift-detail-" + shift.id} onClick={() => void toggleShift(shift)}>
+                                        <span><b>{formatMoment(shift.closedAt ?? shift.openedAt)}</b><small>{shift.closedAt ? shift.closedByName : shift.openedByName} · {shift.closedAt ? "Cerró" : "En curso"}</small></span>
+                                        <span className={"adm-pill is-" + getDifferenceTone(shift.difference)}>{shift.difference === null ? "Sin cierre" : (shift.difference > 0 ? "+" : "") + formatMoney(shift.difference)}</span>
+                                    </button>
+                                    {isExpanded ? (
+                                        <div id={"shift-detail-" + shift.id} className="adm-shift-expanded">
+                                            <p className="adm-note">Abrió {shift.openedByName} · {formatMoment(shift.openedAt)}{shift.closedAt ? " · Cerró " + shift.closedByName + " · " + formatMoment(shift.closedAt) : ""}</p>
+                                            {detail ? <><ShiftReconciliation shift={detail} /><ShiftTicketsList shift={detail} /></> : detailError ? <FormError className="adm-error">{detailError}</FormError> : <OpsSkeleton label="Cargando arqueo y cuentas…" />}
+                                            <p className="adm-note">Tarjeta: {formatOptionalMoney(shift.salesCard)} · Yappy: {formatOptionalMoney(shift.salesYappy)}</p>
+                                        </div>
+                                    ) : null}
+                                </article>
+                            );
+                        })}
+                        {filtered.length === 0 ? <OpsEmpty title="Ningún cierre cargado coincide con estos filtros." /> : null}
                     </div>
                 )}
-                <AdminPagination page={currentShiftPage} pageSize={SHIFTS_PAGE_SIZE} total={shifts.length} onChange={setShiftPage} />
+                <AdminPagination page={currentShiftPage} pageSize={SHIFTS_PAGE_SIZE} total={filtered.length} onChange={setShiftPage} />
             </div>
         </section>
     );

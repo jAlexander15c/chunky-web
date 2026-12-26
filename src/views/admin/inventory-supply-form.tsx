@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { compatibleUnits } from "@/helpers/inventory";
 import type { InventoryType } from "@/helpers/inventory";
 import { useRef, useState } from "react";
@@ -7,6 +8,7 @@ import type { ISupplyInput, ISupplyStatus, ISupplySubcategory, SupplyCategory } 
 import { getRecipesNotice } from "@/helpers/discontinued";
 import type { IDiscontinuedRecipeRef } from "@/helpers/discontinued";
 import { useModalLock } from "@/hooks/useModalLock";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 import { SUPPLY_CATEGORIES } from "./inventory-helpers";
 
@@ -63,6 +65,7 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
     const wasDiscontinued = Boolean(supply?.discontinuedAt);
     const [isDiscontinuedChecked, setIsDiscontinuedChecked] = useState(wasDiscontinued);
     const [recipesNotice, setRecipesNotice] = useState<string | null>(null);
+    const [invalidField, setInvalidField] = useState("");
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
 
@@ -84,25 +87,33 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
         const parsedSize = purchaseSize.trim() ? toNumber(purchaseSize) : undefined;
 
         if (name.trim().length < 2) {
+            setInvalidField("supply-name");
+            document.getElementById("supply-name")?.focus();
             setError("El nombre necesita al menos dos letras.");
             return;
         }
         if (!Number.isFinite(parsedMin) || parsedMin < 0) {
+            setInvalidField("supply-min");
+            document.getElementById("supply-min")?.focus();
             setError("El mínimo tiene que ser un número.");
             return;
         }
         // El API rechaza un tamaño de compra en cero: o hay un número válido, o no se manda
         if (parsedSize !== undefined && (!Number.isFinite(parsedSize) || parsedSize <= 0)) {
+            setInvalidField("supply-size");
+            document.getElementById("supply-size")?.focus();
             setError("El contenido por unidad de compra tiene que ser mayor que cero.");
             return;
         }
 
         if (isConverting && (!purchaseUnit.trim() || parsedSize === undefined)) {
+            setInvalidField(!purchaseUnit.trim() ? "supply-presentation" : "supply-size");
             setError(`Para medirlo en ${contentUnit}, escribe la presentación (ej. cartón) y cuánto trae.`);
             return;
         }
 
         setIsSending(true);
+        setInvalidField("");
         setError("");
 
         try {
@@ -148,7 +159,9 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
         }
     };
 
+    const hasChanges = useHasChanges({ name, unit, category, subcategoryId, minStock, supplier, purchaseUnit, purchaseSize, inventoryType, contentUnit, isPerishable, shelfLifeDays, isDiscontinuedChecked });
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, !recipesNotice && hasChanges, isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -168,6 +181,7 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
                             className="adm-form__input"
                             type="text"
                             autoFocus
+                            id="supply-name"
                             value={name}
                             onChange={(event) => setName(event.target.value)}
                             placeholder="Harina panadera"
@@ -232,6 +246,7 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
                             className="adm-form__input"
                             type="text"
                             inputMode="decimal"
+                            id="supply-min"
                             value={minStock}
                             onChange={(event) => setMinStock(event.target.value)}
                             placeholder="15"
@@ -254,6 +269,7 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
                         <input
                             className="adm-form__input"
                             type="text"
+                            id="supply-presentation"
                             value={purchaseUnit}
                             onChange={(event) => setPurchaseUnit(event.target.value)}
                             placeholder="saco"
@@ -266,6 +282,7 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
                             className="adm-form__input"
                             type="text"
                             inputMode="decimal"
+                            id="supply-size"
                             value={purchaseSize}
                             onChange={(event) => setPurchaseSize(event.target.value)}
                             placeholder="25"
@@ -314,7 +331,6 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
                     </label>
                 ) : null}
 
-                {error ? <p className="adm-gate__error">{error}</p> : null}
 
                 {recipesNotice ? (
                     <div className="adm-disc-notice" role="status">
@@ -323,11 +339,12 @@ export const SupplyFormDialog = ({ supply, onSave, onClose, onConvertToProduct, 
                 ) : null}
 
                 <div className="adm-modal__actions">
+                    <FormError fieldId={invalidField}>{error}</FormError>
                     {recipesNotice ? (
                         <button type="button" className="adm-btn adm-btn--solid" onClick={onClose}>Entendido</button>
                     ) : (
                         <>
-                            <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                            <button type="button" className="adm-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                             <button type="submit" className="adm-btn adm-btn--solid" disabled={isSending}>
                                 {isEditing ? (isSending ? "Guardando…" : "Guardar cambios") : isSending ? "Creando…" : "Crear insumo"}
                             </button>

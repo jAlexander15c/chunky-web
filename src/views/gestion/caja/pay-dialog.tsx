@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { HttpError, PAYMENT_LABEL, formatCash, getTicketLabel } from "@/helpers";
@@ -13,9 +14,9 @@ interface IPayDialogProps extends Omit<ICustomerSuggestProps, "ticket"> {
     ticket: ITicket;
     /** Productos que todavía no salieron a cocina: se avisa antes de cobrar. */
     pendingCount: number;
-    onPay: (payments: ITicketPayment[], shouldSend: boolean) => Promise<void>;
+    onPay: (payments: ITicketPayment[], shouldSend: boolean, change?: number) => Promise<void>;
     onRemovePayment: (index: number) => Promise<void>;
-    onCredit: (customerName: string, shouldSend: boolean) => Promise<void>;
+    onCredit: (customerName: string, shouldSend: boolean, change?: number) => Promise<void>;
     onClose: () => void;
 }
 
@@ -54,7 +55,7 @@ export const PayDialog = ({
         setError("");
 
         try {
-            await onPay([{ method, amount: total }], shouldSend);
+            await onPay([{ method, amount: total }], shouldSend, method === "efectivo" ? Math.max(0, change) : 0);
         } catch (requestError) {
             setError(requestError instanceof HttpError ? requestError.message : "No se pudo cobrar.");
             setIsSending(false);
@@ -75,6 +76,7 @@ export const PayDialog = ({
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(received), isSending);
     useModalLock(dialog, isSending ? undefined : onClose, !isCrediting);
 
     if (isCrediting) return <CreditDialog ticket={ticket} onCredit={(name) => onCredit(name, shouldSend)} onBack={() => setIsCrediting(false)} />;
@@ -136,7 +138,7 @@ export const PayDialog = ({
                             type="button"
                             className="ges-pay"
                             aria-pressed={!isMixed && method === option}
-                            disabled={hasPartials}
+                            disabled={hasPartials || isSending}
                             onClick={() => { setIsMixed(false); setMethod(option); setError(""); }}
                         >
                             {PAYMENT_LABEL[option]}
@@ -146,6 +148,7 @@ export const PayDialog = ({
                         type="button"
                         className="ges-pay"
                         aria-pressed={isMixed}
+                        disabled={isSending}
                         onClick={() => { setIsMixed(true); setError(""); }}
                     >
                         Mixto
@@ -195,12 +198,15 @@ export const PayDialog = ({
 
                         {creditOption}
                         <div className="ges-modal__acts ges-modal__acts--one">
-                            <button type="button" className="ges-btn" onClick={onClose}>Cerrar (la cuenta sigue abierta)</button>
+                            <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose}>Cerrar (la cuenta sigue abierta)</button>
                         </div>
                     </>
                 ) : isMixed ? (
                     <>
-                        <MixedPaymentBuilder total={total} onPay={(payments) => onPay(payments, shouldSend)} onClose={onClose} beforeActions={creditOption} />
+                        <MixedPaymentBuilder total={total} onPay={async (payments, change) => {
+                            setIsSending(true);
+                            try { await onPay(payments, shouldSend, change); } finally { setIsSending(false); }
+                        }} onClose={onClose} beforeActions={creditOption} />
                     </>
                 ) : (
                     <>
@@ -247,7 +253,7 @@ export const PayDialog = ({
 
                         {creditOption}
                         <div className="ges-modal__acts">
-                            <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                            <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                             <button
                                 type="button"
                                 className="ges-btn ges-btn--solid"

@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ModifierPicker } from "@/components";
@@ -136,7 +137,8 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
     };
 
     const dialog = useRef<HTMLDivElement>(null);
-    useModalLock(dialog, pending ? undefined : () => (reviewing ? setReviewing(false) : onClose()));
+    useUnsavedChanges(dialog, !registered && (lines.length > 0 || Boolean(note) || variantId !== initialVariantId || quantity !== "1" || reason !== "pruebas" || chosen.length > 0), pending);
+    useModalLock(dialog, pending ? undefined : onClose);
 
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Salida sin venta">
@@ -171,7 +173,7 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
                 </fieldset>
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
                 <details><summary>Salidas recientes</summary><div className="ges-rows" style={{ marginTop: "0.7rem" }}>{loadingHistory ? <p className="ges-empty">Cargando salidas…</p> : null}{historyError ? <><p className="ges-error" role="alert">{historyError}</p><button type="button" className="ges-btn" disabled={pending} onClick={() => void loadHistory()}>Reintentar historial</button></> : null}{!loadingHistory && !historyError && !history.length ? <p className="ges-empty">Todavía no hay salidas registradas.</p> : null}{history.map((exit) => <div className="ges-note" key={exit.id}><b>#{exit.id} · {INVENTORY_EXIT_LABELS[exit.reason]}</b><br />{exit.actorName} · {formatDate(exit.createdAt)}{exit.note ? <p>{exit.note}</p> : null}<ul>{exit.lines.map((line, index) => <li key={index}>{line.quantity} × {line.name}{line.modifiers.length ? ` · ${formatModifierOptions(line.modifiers)}` : ""}</li>)}</ul></div>)}</div></details>
-                <div className="ges-modal__acts"><button type="button" className="ges-btn" disabled={pending} onClick={() => reviewing ? setReviewing(false) : onClose()}>{reviewing ? "Editar" : "Cerrar"}</button><button type="button" className="ges-btn ges-btn--solid" disabled={pending || !lines.length} onClick={() => reviewing ? void submit() : setReviewing(true)}>{pending ? "Registrando…" : reviewing ? "Confirmar salida" : lines.length ? `Revisar salida · ${unitCount} ${unitCount === 1 ? "producto" : "productos"}` : "Revisar salida"}</button></div>
+                <div className="ges-modal__acts"><button type="button" className="ges-btn" disabled={pending} data-discard-close={!reviewing} onClick={() => reviewing ? setReviewing(false) : onClose()}>{reviewing ? "Editar" : "Cerrar"}</button><button type="button" className="ges-btn ges-btn--solid" disabled={pending || !lines.length} onClick={() => reviewing ? void submit() : setReviewing(true)}>{pending ? "Registrando…" : reviewing ? "Confirmar salida" : lines.length ? `Revisar salida · ${unitCount} ${unitCount === 1 ? "producto" : "productos"}` : "Revisar salida"}</button></div>
             </div>
         </div>
     );

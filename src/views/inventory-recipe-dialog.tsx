@@ -1,3 +1,5 @@
+import { normalizeSearchText } from "@/helpers/search-picker";
+import { confirmUnsavedChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
 import { fetchSupplies, getPanamaToday } from "@/helpers/admin";
 import type { IMenuItem, ISupplyStatus } from "@/helpers/admin";
@@ -66,6 +68,7 @@ export const RecipeDialog = ({
         [expiration, setExpiration] = useState("");
     const [preview, setPreview] = useState<ProductionPreview | null>(null),
         [saved, setSaved] = useState(false);
+    const [baseline, setBaseline] = useState("");
     const [rules, setRules] = useState<IOptionRule[]>([]);
     const [ruleOverrides, setRuleOverrides] = useState<IOptionRuleOverride[]>([]);
     useEffect(() => {
@@ -87,6 +90,7 @@ export const RecipeDialog = ({
                 if (c.signal.aborted) return;
                 setSupplies(s.supplies);
                 setRecipe(r.recipe ?? blank(item, variantId));
+                setBaseline(JSON.stringify(r.recipe ?? blank(item, variantId)));
                 setAvailability(r.availability);
                 setSaved(Boolean(r.recipe));
                 setLoading(false);
@@ -118,11 +122,13 @@ export const RecipeDialog = ({
     const refresh = async () => {
         const r = await fetchRecipe(token, variantId);
         setRecipe(r.recipe ?? blank(item, variantId));
+        setBaseline(JSON.stringify(r.recipe ?? blank(item, variantId)));
         setAvailability(r.availability);
         setSaved(Boolean(r.recipe));
         await onChanged();
     };
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, !loading && JSON.stringify(recipe) !== baseline, busy);
     useModalLock(dialog, busy ? undefined : onClose);
 
     return (
@@ -143,6 +149,7 @@ export const RecipeDialog = ({
                             value={variantId}
                             disabled={busy}
                             onChange={(e) => {
+                                if (dialog.current && !confirmUnsavedChanges(dialog.current)) return;
                                 setLoading(true);
                                 setPreview(null);
                                 setError("");
@@ -368,7 +375,7 @@ export const RecipeDialog = ({
                                     (s) =>
                                         // Lo que ya no se usa no entra en recetas nuevas
                                         canUseInRecipe(s) &&
-                                        s.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()) &&
+                                        normalizeSearchText(s.name).includes(normalizeSearchText(search)) &&
                                         !recipe.ingredients.some((i) => i.inventoryItemId === s.id) &&
                                         s.id !== recipe.outputSupplyId,
                                 )
@@ -601,7 +608,7 @@ export const RecipeDialog = ({
                     </p>
                 ) : null}
                 <div className="adm-modal__actions">
-                    <button className="adm-btn" disabled={busy} onClick={onClose}>
+                    <button className="adm-btn" disabled={busy} data-discard-close="true" onClick={onClose}>
                         Cerrar
                     </button>
                 </div>

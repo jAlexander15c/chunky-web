@@ -1,7 +1,9 @@
+import { FormError } from "./form-error";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { IMenuCategory, IMenuItem, IModifier, IPhotoFrame } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { getErrorMessage, getOptionsSummary, usePhotoDraft, parsePrice } from "./menu-helpers";
 import { PhotoField, DeleteConfirm, DialogActions } from "./menu-shared";
 
@@ -44,6 +46,8 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
     const [isDiscontinued, setIsDiscontinued] = useState(Boolean(editing?.discontinuedAt));
     // En el orden en que se marcan: asi los ve el cliente
     const [modifierIds, setModifierIds] = useState<string[]>(editing?.modifierIds ?? []);
+    const [invalidField, setInvalidField] = useState("");
+    const rejectField = (field: string, message: string) => { setInvalidField(field); setError(message); document.getElementById(field)?.focus(); };
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -58,13 +62,14 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
         event.preventDefault();
 
         const amount = parsePrice(price);
-        if (!name.trim()) return setError("Escribe el nombre del producto.");
-        if (!categoryId) return setError("Elige la categoría.");
+        if (!name.trim()) return rejectField("menu-item-name", "Escribe el nombre del producto.");
+        if (!categoryId) return rejectField("menu-item-category", "Elige la categoría.");
         if (!hasVariants && (!Number.isFinite(amount) || amount <= 0)) {
-            return setError("Escribe un precio mayor que cero, por ejemplo 3,50.");
+            return rejectField("menu-item-price", "Escribe un precio mayor que cero, por ejemplo 3,50.");
         }
 
         setIsSending(true);
+        setInvalidField("");
         setError("");
 
         try {
@@ -101,7 +106,9 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
 
     const savingLabel = photo ? "Guardando y subiendo foto…" : "Guardando…";
 
+    const hasChanges = useHasChanges({ name, categoryId, price, description, isAvailable, isDiscontinued, modifierIds });
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, hasChanges, isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -244,7 +251,6 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                     </label>
                 ) : null}
 
-                {error ? <p className="adm-gate__error">{error}</p> : null}
 
                 {isConfirmingDelete && editing ? (
                     <DeleteConfirm
@@ -256,6 +262,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                     />
                 ) : (
                     <DialogActions
+                        error={<FormError fieldId={invalidField}>{error}</FormError>}
                         isEditing={Boolean(editing)}
                         isSending={isSending}
                         saveLabel={editing ? "Guardar cambios" : "Crear producto"}

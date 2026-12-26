@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { HttpError } from "@/helpers";
@@ -29,6 +30,7 @@ export const LineNoteDialog = ({ line, onSave, onClose }: ILineNoteDialogProps) 
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, note !== (line.note ?? ""), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -64,7 +66,7 @@ export const LineNoteDialog = ({ line, onSave, onClose }: ILineNoteDialogProps) 
                             Quitar nota
                         </button>
                     ) : (
-                        <button type="button" className="ges-btn" disabled={isSending} onClick={onClose}>Cancelar</button>
+                        <button type="button" className="ges-btn" disabled={isSending} data-discard-close="true" onClick={onClose}>Cancelar</button>
                     )}
                     <button type="submit" className="ges-btn ges-btn--solid" disabled={isSending || !note.trim()}>
                         {isSending ? "Guardando…" : "Guardar nota"}

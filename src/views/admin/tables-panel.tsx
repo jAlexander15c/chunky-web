@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useCallback, useEffect, useState } from "react";
 
 import { HttpError, fetchShifts, setTablesCount } from "@/helpers";
@@ -81,7 +82,7 @@ export const TablesPanel = ({ token, onSessionExpired }: { token: string; onSess
                 </button>
             </div>
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError fieldId="admin-tables" className="adm-error">{error}</FormError> : null}
         </section>
     );
 };

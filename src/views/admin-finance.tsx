@@ -1,3 +1,4 @@
+import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import {
@@ -198,7 +199,7 @@ export const AdminFinance = ({ token, onSessionExpired, refreshKey, from, to }: 
                 </p>
             ) : null}
 
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {!report ? (
                 isLoading ? <div className="adm-skeleton adm-skeleton--tiles" aria-label="Cargando las ventas" /> : null

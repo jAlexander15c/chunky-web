@@ -1,3 +1,4 @@
+import { confirmUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useState } from "react";
 
 import { PastryIngredients, PastryRecipes, QuotesIncome, QuotesPanel, SheetSelect } from "@/components";
@@ -20,6 +21,10 @@ interface IGestionPasteleriaProps {
 export const GestionPasteleria = ({ token, onSessionExpired }: IGestionPasteleriaProps) => {
     const [tab, setTab] = useState<PasteleriaTab>("cotizaciones");
 
+    const changeTab = (next: PasteleriaTab) => {
+        if (next === tab || confirmUnsavedChanges()) setTab(next);
+    };
+
     return (
         <>
             {/* En el teléfono cuatro pestañas no caben: se eligen en una hoja */}
@@ -28,7 +33,7 @@ export const GestionPasteleria = ({ token, onSessionExpired }: IGestionPasteleri
                 className="ges-select"
                 value={tab}
                 options={TABS}
-                onChange={setTab}
+                onChange={changeTab}
             />
 
             <div className="ges-tabs fsheet-wide" role="tablist" aria-label="Repostería">
@@ -39,7 +44,7 @@ export const GestionPasteleria = ({ token, onSessionExpired }: IGestionPasteleri
                         role="tab"
                         className="ges-tab"
                         aria-selected={tab === one.id}
-                        onClick={() => setTab(one.id)}
+                        onClick={() => changeTab(one.id)}
                     >
                         {one.label}
                     </button>

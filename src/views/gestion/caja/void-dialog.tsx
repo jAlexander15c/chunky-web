@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { HttpError } from "@/helpers";
@@ -34,6 +35,7 @@ export const VoidDialog = ({ label, onVoid, onClose }: IVoidDialogProps) => {
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(reason), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -57,7 +59,7 @@ export const VoidDialog = ({ label, onVoid, onClose }: IVoidDialogProps) => {
                 </label>
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Volver</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Volver</button>
                     <button type="button" className="ges-btn ges-btn--solid" onClick={() => void submit()} disabled={isSending}>
                         {isSending ? "Anulando…" : "Anular la cuenta"}
                     </button>

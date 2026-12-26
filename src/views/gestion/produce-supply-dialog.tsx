@@ -1,6 +1,7 @@
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useRef, useState } from "react";
 
+import { showSavedNotice } from "@/helpers/saved-notice";
 import { FullSheet, OpsSkeleton } from "@/components";
 import { HttpError, formatQuantity } from "@/helpers";
 import { normalizeSearchText } from "@/helpers/search-picker";
@@ -134,8 +135,8 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
     const shortfalls = preview?.ingredients.filter((entry) => !entry.sufficient) ?? [];
 
     return (
-        <FullSheet title={`Preparé · ${supply.name}`} onClose={onClose}>
-            {(close) =>
+        <FullSheet title={`Preparé · ${supply.name}`} onClose={onClose} isDirty={prepared !== (recipe?.yieldQuantity ? formatQuantity(Number(recipe.yieldQuantity)) : "") || isDifferent} isBusy={busy}>
+            {() =>
                 (
                     <form
                         className="ges-rec-sheet"
@@ -156,7 +157,8 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                             )
                                 .then(async () => {
                                     await onSaved();
-                                    close();
+                                    showSavedNotice(`Guardado: ${supply.name} +${actualAmount} ${supply.unit} · preparación`);
+                                    onClose();
                                 })
                                 .catch((requestError) =>
                                     setError(requestError instanceof HttpError ? requestError.message : "No pudimos registrar la tanda.")

@@ -1,4 +1,6 @@
-import { useMemo, useState } from "react";
+import { normalizeSearchText } from "@/helpers/search-picker";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { useMemo, useRef, useState } from "react";
 
 import {
     HttpError,
@@ -39,6 +41,8 @@ const CostEditor = ({ token, ingredient, onSaved, onClose, onSessionExpired }: I
     const [cost, setCost] = useState(ingredient.packageCost);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const form = useRef<HTMLSpanElement>(null);
+    useUnsavedChanges(form, cost !== ingredient.packageCost, busy);
 
     const save = async () => {
         if (busy) return;
@@ -64,7 +68,7 @@ const CostEditor = ({ token, ingredient, onSaved, onClose, onSessionExpired }: I
     };
 
     return (
-        <span className="pa-cost-edit">
+        <span ref={form} className="pa-cost-edit">
             <span>$</span>
             <DecimalInput value={cost} aria-label={`Costo de ${ingredient.name}`} autoFocus onChange={setCost} />
             <span>
@@ -73,7 +77,7 @@ const CostEditor = ({ token, ingredient, onSaved, onClose, onSessionExpired }: I
             <button type="button" className="pa-btn pa-btn--solid pa-btn--small" disabled={busy || cost < 0} onClick={() => void save()}>
                 {busy ? "Guardando…" : "Actualizar"}
             </button>
-            <button type="button" className="pa-btn pa-btn--small" disabled={busy} onClick={onClose}>
+            <button type="button" className="pa-btn pa-btn--small" disabled={busy} data-discard-close="true" onClick={onClose}>
                 Cancelar
             </button>
             {error ? <span className="pa-line__missing" role="alert">{error}</span> : null}
@@ -90,7 +94,7 @@ interface IPickSheetProps {
 /** Elegir de los ingredientes registrados (los archivados no salen). */
 const PickIngredientSheet = ({ ingredients, onPick, onClose }: IPickSheetProps) => {
     const [search, setSearch] = useState("");
-    const visible = ingredients.filter((one) => one.name.toLowerCase().includes(search.trim().toLowerCase()));
+    const visible = ingredients.filter((one) => normalizeSearchText(one.name).includes(normalizeSearchText(search)));
 
     return (
         <FullSheet title="Agregar ingrediente" onClose={onClose}>
@@ -137,13 +141,13 @@ const FixedCostSheet = ({ onAdd, onClose }: IFixedSheetProps) => {
     const [cost, setCost] = useState(0);
 
     return (
-        <FullSheet title="Otro costo" onClose={onClose}>
-            {(close) => (
+        <FullSheet title="Otro costo" onClose={onClose} isDirty={Boolean(label) || cost !== 0}>
+            {() => (
                 <form
                     className="pa pa-sheet"
                     onSubmit={(event) => {
                         event.preventDefault();
-                        if (label.trim()) close(() => onAdd(label.trim(), cost));
+                        if (label.trim()) { onAdd(label.trim(), cost); onClose(); }
                     }}
                 >
                     <label className="pa-field">

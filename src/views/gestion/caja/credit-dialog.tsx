@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 
 import { HttpError, formatCash } from "@/helpers";
@@ -37,6 +38,7 @@ export const CreditDialog = ({ ticket, onCredit, onBack }: ICreditDialogProps) =
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, name !== (ticket.customerName ?? ""), isSending);
     useModalLock(dialog, isSending ? undefined : onBack);
 
     return (
@@ -77,7 +79,7 @@ export const CreditDialog = ({ ticket, onCredit, onBack }: ICreditDialogProps) =
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onBack} disabled={isSending}>Volver</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onBack} disabled={isSending}>Volver</button>
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"

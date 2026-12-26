@@ -1,8 +1,10 @@
+import { FormError } from "./form-error";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { CATEGORY_COLORS } from "@/helpers";
 import type { CategoryColor, IMenuCategory, IPhotoFrame } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
+import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { getErrorMessage, getProductCountLabel, usePhotoDraft, getMenuCategoryImageUrl } from "./menu-helpers";
 import { PhotoField, DeleteConfirm, DialogActions } from "./menu-shared";
 
@@ -65,7 +67,9 @@ export const CategoryDialog = ({ editing, itemCount, onSave, onDelete, onClose }
         }
     };
 
+    const hasChanges = useHasChanges({ name, color });
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, hasChanges, isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -121,7 +125,7 @@ export const CategoryDialog = ({ editing, itemCount, onSave, onDelete, onClose }
                 </div>
 
                 {editing && deleteBlockedReason ? <p className="adm-menu-blocked">{deleteBlockedReason}</p> : null}
-                {error ? <p className="adm-gate__error">{error}</p> : null}
+                {error ? <FormError fieldId={error === "Escribe el nombre de la categoría." ? "menu-category-name" : undefined} className="adm-gate__error">{error}</FormError> : null}
 
                 {isConfirmingDelete && editing ? (
                     <DeleteConfirm

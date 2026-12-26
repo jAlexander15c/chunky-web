@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 import {
-    HttpError,
+    getPublicErrorMessage,
     activateFaceId,
     changeMyPin,
     fetchFaceIdLoginOptions,
@@ -23,8 +23,7 @@ const FACE_ID_OPTIONS_REFRESH_MS = 4 * 60 * 1000;
 
 export const PIN_MISMATCH_MESSAGE = "Los dos PIN no coinciden. Empieza de nuevo.";
 
-export const getErrorMessage = (error: unknown, fallback: string) =>
-    error instanceof HttpError && error.status < 500 ? error.message : fallback;
+export const getErrorMessage = getPublicErrorMessage;
 
 /** iOS dice que el equipo ya tiene la llave: para la persona, Face ID ya está activo. */
 const isAlreadyRegistered = (error: unknown) =>

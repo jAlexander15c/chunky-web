@@ -1,3 +1,4 @@
+import { NETWORK_ERROR_MESSAGE } from "@/helpers/getHttp";
 import { useRef, useState } from "react";
 import { HttpError, addTicketCombo, addTicketLine, changeTicketLine, fetchTicket } from "@/helpers";
 import type { ICartModifier, IComboChoice, IPublicCombo, ITicket } from "@/helpers";
@@ -56,7 +57,7 @@ export const useTicketEdits = (token: string, onSessionExpired: () => void, setE
                     try {
                         current = (await fetchTicket(token, current.id)).ticket;
                         setTicket(current);
-                        setError("Se interrumpió la conexión. Revisa la cuenta antes de seguir.");
+                        setError(error instanceof HttpError ? error.message : NETWORK_ERROR_MESSAGE);
                     } catch (reloadError) {
                         queue.current = [];
                         setTicket(null);

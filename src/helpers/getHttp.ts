@@ -13,6 +13,39 @@ export class HttpError extends Error {
     }
 }
 
+export const NETWORK_ERROR_MESSAGE = "Se cortó la conexión y no sabemos si se guardó. Revisa el Wi-Fi y la cuenta o los movimientos antes de repetir. Si no aparecen, vuelve a intentar.";
+export const NETWORK_READ_ERROR_MESSAGE = "Sin conexión. Revisa el Wi-Fi e intenta de nuevo.";
+
+/** Solo errores del transporte; las respuestas 4xx/5xx conservan el mensaje del servidor. */
+export class NetworkError extends HttpError {
+    constructor(method = "POST") {
+        super(0, method === "GET" ? NETWORK_READ_ERROR_MESSAGE : NETWORK_ERROR_MESSAGE);
+    }
+}
+
+/** La web pública muestra su texto propio ante desconexiones y fallos del servidor. */
+export const getPublicErrorMessage = (error: unknown, fallback: string) =>
+    error instanceof HttpError && error.status >= 400 && error.status < 500 ? error.message : fallback;
+
+const fetchWithNetworkError: typeof fetch = async (input, init) => {
+    try {
+        return await fetch(input, init);
+    } catch (error) {
+        if (init?.signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
+        throw new NetworkError(init?.method ?? "GET");
+    }
+};
+
+const readJson = async <T>(response: Response, method = "GET"): Promise<T> => {
+    try {
+        return await response.json() as T;
+    } catch (error) {
+        // El transporte también puede cortarse después de recibir los encabezados.
+        if (error instanceof TypeError) throw new NetworkError(method);
+        throw error;
+    }
+};
+
 /**
  * Normaliza la URL del API: sin protocolo el navegador la toma como ruta del mismo sitio
  * (ischunkybites.com/chunky-api...), el servidor responde index.html con 200 y no hay datos.
@@ -50,7 +83,7 @@ const sendJson = async <T>(
     body: unknown,
     options?: { headers?: Record<string, string>; signal?: AbortSignal }
 ): Promise<T> => {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetchWithNetworkError(`${API_BASE}${path}`, {
         method,
         signal: options?.signal,
         headers: {
@@ -68,7 +101,7 @@ const sendJson = async <T>(
 
     // 204 (ej. cerrar sesión) no trae cuerpo
     if (res.status === 204) return undefined as T;
-    return res.json() as Promise<T>;
+    return readJson<T>(res, method);
 };
 
 /** POST JSON a chunky-api. Si falla, el HttpError trae el `message` del API cuando existe. */
@@ -98,7 +131,7 @@ export const httpPostKeepalive = (path: string, body: unknown) =>
 
 /** POST de un archivo tal cual (ej. la foto de un producto), con su propio Content-Type. */
 export const httpPostBinary = async <T>(path: string, file: Blob, options?: { headers?: Record<string, string> }): Promise<T> => {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetchWithNetworkError(`${API_BASE}${path}`, {
         method: "POST",
         headers: {
             "Content-Type": file.type,
@@ -113,7 +146,7 @@ export const httpPostBinary = async <T>(path: string, file: Blob, options?: { he
         throw new HttpError(res.status, data?.message || data?.error || res.statusText, data?.code, data?.total);
     }
 
-    return res.json() as Promise<T>;
+    return readJson<T>(res, "POST");
 };
 
 export async function httpGet<T>(
@@ -125,7 +158,7 @@ export async function httpGet<T>(
 ): Promise<T> {
     const url = `${API_BASE}${path}`;
 
-    const res = await fetch(url, {
+    const res = await fetchWithNetworkError(url, {
         method: "GET",
         headers: {
             "Content-Type": "application/json",
@@ -148,5 +181,5 @@ export async function httpGet<T>(
         throw new HttpError(res.status, "La respuesta del API no es JSON");
     }
 
-    return res.json() as Promise<T>;
+    return readJson<T>(res);
 }

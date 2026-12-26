@@ -175,3 +175,32 @@ ul.an-legend li { display: flex; align-items: center; gap: 0.5rem; font-size: 0.
     .an-heat__hour:nth-of-type(odd) { visibility: hidden; }
     .an-heat__cell { height: 20px; border-radius: 3px; }
 }
+
+.an-desktop-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; min-width: 0; }
+.an .an-mobile-filters { display: none; }
+.an-filter-sheet { display: grid; gap: 1rem; }
+.an-filter-sheet select, .an-filter-sheet input, .an .adm-tab, .an .an-export, .an .show-more { min-height: 44px; }
+.an-filter-sheet .fsheet-wide { display: flex !important; flex-wrap: wrap; }
+.an-filter-sheet .adm-period-trigger { display: none; }
+.an-filter-sheet button { min-height: 44px; }
+@media (max-width: 600px) {
+    .an .an-mobile-filters { display: flex; }
+    .an-desktop-filters { display: none; }
+    .an .adm-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+    .an .adm-tab { padding-inline: .4rem; min-width: 0; }
+    .an-toolbar { justify-content: flex-end; }
+}
+
+.an-margin-list { display: grid; gap: .35rem; }
+.an-margin-row { border-bottom: 1px solid var(--ops-line); padding-bottom: .35rem; }
+.an-margin-row summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .8rem; align-items: center; min-height: 52px; padding: .4rem 0; cursor: pointer; list-style: none; }
+.an-margin-row summary::-webkit-details-marker { display: none; }
+.an-margin-row summary > span { overflow-wrap: anywhere; font-weight: 700; }
+.an-margin-row summary > i { grid-column: 1 / -1; display: block; height: 4px; border-radius: 3px; background: var(--ops-line); }
+.an-margin-row summary > i > i { display: block; height: 100%; border-radius: inherit; background: var(--mora); }
+.an-margin-row.is-low summary > i > i { background: #b3324a; }
+.an-margin-row dl { display: grid; gap: .3rem; padding: .5rem 0; }
+.an-margin-row dl > div { display: flex; justify-content: space-between; gap: 1rem; }
+.an-uncosted summary { min-height: 44px; padding-block: .7rem; cursor: pointer; }
+
+.an input, .an select, .an button { min-height: 44px; }

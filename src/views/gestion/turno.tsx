@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -48,6 +49,8 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
     const [isLoading, setIsLoading] = useState(true);
     const [isSending, setIsSending] = useState(false);
     const closeCard = useRef<HTMLElement>(null);
+    const form = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(form, Boolean(counted) || starting !== "40.00", isSending);
 
     const apply = useCallback(
         (next: IShiftDetail | null) => {
@@ -140,7 +143,7 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
         const isShort = fundLeft !== null && fundLeft < 0;
 
         return (
-            <div className="ges-cards">
+            <div ref={form} className="ges-cards">
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-cards__two">
@@ -221,7 +224,7 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
     const difference = hasCounted ? roundMoney(countedValue - shift.expected) : null;
 
     return (
-        <div className="ges-cards">
+        <div ref={form} className="ges-cards">
             {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
             <div className="ges-cards__two">

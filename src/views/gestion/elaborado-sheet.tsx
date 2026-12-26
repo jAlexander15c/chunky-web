@@ -60,13 +60,14 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
     const [isLoading, setIsLoading] = useState(!isNew);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
+    const [baseline, setBaseline] = useState(JSON.stringify(BLANK));
 
     useEffect(() => {
         if (supplyId === null) return;
         const controller = new AbortController();
         fetchSupplyRecipe(token, supplyId, "gestion", controller.signal)
-            .then(({ recipe }) =>
-                setForm({
+            .then(({ recipe }) => {
+                const next = {
                     preparationMode: recipe.preparationMode,
                     name: recipe.name,
                     unit: recipe.unit,
@@ -74,8 +75,10 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
                     minStock: recipe.minStock,
                     shelfLifeDays: recipe.shelfLifeDays ? String(recipe.shelfLifeDays) : "",
                     ingredients: recipe.ingredients,
-                })
-            )
+                };
+                setForm(next);
+                setBaseline(JSON.stringify(next));
+            })
             .catch((requestError) => {
                 if (!controller.signal.aborted)
                     setError(requestError instanceof HttpError ? requestError.message : "No pudimos cargar el elaborado.");
@@ -98,6 +101,8 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
         <FullSheet
             title={isNew ? "Nueva preparación" : form.name || "Elaborado"}
             onClose={onClose}
+            isDirty={!isLoading && JSON.stringify(form) !== baseline}
+            isBusy={busy}
             // El botón va fijo abajo y envía el formulario por su id
             footer={
                 isLoading
@@ -109,7 +114,7 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
                       )
             }
         >
-            {(close) =>
+            {() =>
                 isLoading ? (
                     <OpsSkeleton label="Cargando…" />
                 ) : (
@@ -127,7 +132,7 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
                             )
                                 .then(async ({ recipe }) => {
                                     await onSaved(recipe.supplyId);
-                                    close();
+                                    onClose();
                                 })
                                 .catch((requestError) =>
                                     setError(requestError instanceof HttpError ? requestError.message : "No pudimos guardar el elaborado.")

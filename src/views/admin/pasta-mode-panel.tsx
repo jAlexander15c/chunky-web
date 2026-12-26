@@ -1,3 +1,4 @@
+import { FormError } from "./form-error";
 import { useRef, useState } from "react";
 
 import { HttpError, loadSettings, setPastaFullMenu, setPastaMode, useSettings } from "@/helpers";
@@ -97,7 +98,7 @@ export const PastaModePanel = ({ token, onSessionExpired }: { token: string; onS
                     La pasta no aparece en el menú: revisa que el producto de la pasta esté activo.
                 </p>
             ) : null}
-            {error ? <p className="adm-error">{error}</p> : null}
+            {error ? <FormError className="adm-error">{error}</FormError> : null}
 
             {isConfirming ? (
                 <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Activar el modo pasta">

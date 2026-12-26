@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 
 import {
@@ -78,12 +79,18 @@ export const ManualQuoteForm = ({ token, onSaved, onCancel, onSessionExpired }: 
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState("");
 
+    const form = useRef<HTMLElement>(null);
+    const [baseline, setBaseline] = useState<string | null>(null);
+
     const update = (changes: Partial<IManualDetails>) => setDetails((current) => ({ ...current, ...changes }));
 
     const { product, sizeId, optionIds } = resolveCatalogPick(catalog, pick);
     const chosenSize = product?.sizes.find((size) => size.id === sizeId);
     const quantity = isMultiple ? count : 1;
     const draft: IManualQuoteDraft = { ...details, productId: product?.id ?? null, sizeId, optionIds, quantity };
+    const snapshot = JSON.stringify(draft);
+    if (baseline === null && catalog) setBaseline(snapshot);
+    useUnsavedChanges(form, baseline !== null && snapshot !== baseline, isSaving);
     const breakdown = product ? getCatalogBreakdown(product, sizeId, optionIds, false) : null;
     const total = getQuoteQuantityTotal(breakdown?.total ?? 0, quantity);
     const missing = getManualQuoteMissing(draft, product);
@@ -110,7 +117,7 @@ export const ManualQuoteForm = ({ token, onSaved, onCancel, onSessionExpired }: 
 
     if (isLoading || catalogError || !catalog?.products.length) {
         return (
-            <div className="mq" aria-busy={isLoading}>
+            <div ref={(element) => { form.current = element; }} className="mq" aria-busy={isLoading}>
                 <h2 className="mq-title script">Nueva cotización</h2>
                 {isLoading ? (
                     <p className="mq-hint">Cargando las recetas…</p>
@@ -125,7 +132,7 @@ export const ManualQuoteForm = ({ token, onSaved, onCancel, onSessionExpired }: 
                     <p className="mq-hint">No hay recetas publicadas todavía. Publica una desde la pestaña Recetas.</p>
                 )}
                 <div className="mq-actions">
-                    <button type="button" className="qp-btn" onClick={onCancel}>
+                    <button type="button" className="qp-btn" data-discard-close="true" onClick={onCancel}>
                         Cancelar
                     </button>
                 </div>
@@ -134,7 +141,7 @@ export const ManualQuoteForm = ({ token, onSaved, onCancel, onSessionExpired }: 
     }
 
     return (
-        <form className="mq" onSubmit={save} aria-label="Registrar cotización">
+        <form ref={(element) => { form.current = element; }} className="mq" onSubmit={save} aria-label="Registrar cotización">
             <div className="mq-head">
                 <h2 className="mq-title script">Nueva cotización</h2>
                 <div className="mq-seg" role="group" aria-label="Tipo">
@@ -367,7 +374,7 @@ export const ManualQuoteForm = ({ token, onSaved, onCancel, onSessionExpired }: 
                         {missing.length ? <p className="mq-missing">{missing[0]}</p> : null}
 
                         <div className="mq-actions">
-                            <button type="button" className="qp-btn" onClick={onCancel} disabled={isSaving}>
+                            <button type="button" className="qp-btn" data-discard-close="true" onClick={onCancel} disabled={isSaving}>
                                 Cancelar
                             </button>
                             <button type="submit" className="qp-btn qp-btn--solid" disabled={isSaving || missing.length > 0}>

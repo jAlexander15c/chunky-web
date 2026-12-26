@@ -1,3 +1,4 @@
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -84,6 +85,7 @@ const CollectDialog = ({ token, credit, onPaid, onClose, onSessionExpired }: ICo
     };
 
     const dialog = useRef<HTMLDivElement>(null);
+    useUnsavedChanges(dialog, Boolean(received), isSending);
     useModalLock(dialog, isSending ? undefined : onClose);
 
     return (
@@ -164,7 +166,7 @@ const CollectDialog = ({ token, credit, onPaid, onClose, onSessionExpired }: ICo
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Volver</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Volver</button>
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"

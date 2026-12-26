@@ -1,9 +1,11 @@
-import { useState } from "react";
+import { getCashChange } from "@/helpers/payment-notice";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { HttpError, PAYMENT_LABEL, formatCash } from "@/helpers";
 import type { ITicketPayment, PaymentMethod } from "@/helpers";
 import { PAYMENT_METHODS, parseAmount, roundMoney } from "./helpers";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 /** Hasta cuántas partes se puede armar un Mixto (la API acepta 10 pagos). */
 const MAX_MIXED_PARTS = 10;
@@ -42,7 +44,7 @@ const getPartsSum = (parts: IMixedPart[]) =>
 
 interface IMixedPaymentBuilderProps {
     total: number;
-    onPay: (payments: ITicketPayment[]) => Promise<void>;
+    onPay: (payments: ITicketPayment[], change: number) => Promise<void>;
     onClose: () => void;
     /** Va justo antes de los botones de abajo (ej. "Dejar a crédito"), que quedan al final del diálogo. */
     beforeActions?: ReactNode;
@@ -58,6 +60,9 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
     const [parts, setParts] = useState<IMixedPart[]>(() => [getNewPart()]);
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
+    const form = useRef<HTMLDivElement>(null);
+    const [baseline] = useState(() => JSON.stringify(parts));
+    useUnsavedChanges(form, JSON.stringify(parts) !== baseline, isSending);
 
     const paid = getPartsSum(parts);
     const difference = roundMoney(total - paid);
@@ -100,7 +105,8 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
                     method: one.method,
                     amount: roundMoney(parseAmount(one.amount)),
                     payerName: one.payerName.trim() || null,
-                }))
+                })),
+                getCashChange(parts.map((part) => ({ method: part.method, amount: parseAmount(part.amount), received: parseAmount(part.received) })))
             );
         } catch (requestError) {
             setError(requestError instanceof HttpError ? requestError.message : "No se pudo cobrar.");
@@ -109,7 +115,7 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
     };
 
     return (
-        <>
+        <div ref={form}>
             <div className="ges-split">
                 <span>Partes iguales</span>
                 {EQUAL_SPLITS.map((count) => (
@@ -248,7 +254,7 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
             {beforeActions}
 
             <div className="ges-modal__acts">
-                <button type="button" className="ges-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                 <button type="button" className="ges-btn ges-btn--solid" disabled={!canPay} onClick={() => void submit()}>
                     {isSending
                         ? "Cobrando…"
@@ -259,6 +265,6 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
                             : "Cuadra las partes para cobrar"}
                 </button>
             </div>
-        </>
+        </div>
     );
 };
