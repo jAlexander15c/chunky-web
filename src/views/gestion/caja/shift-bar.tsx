@@ -79,8 +79,8 @@ export const ShiftBar = ({ token, shift, initialSheet = null, onShiftChange, onS
                     {...CASH_DIALOG[movement]}
                     amountLabel="Monto"
                     onClose={() => setMovement(null)}
-                    onSave={async (amount, reason) => {
-                        const data = await registerCashMovement(token, { type: movement, amount, reason });
+                    onSave={async (amount, reason, requestId) => {
+                        const data = await registerCashMovement(token, { type: movement, amount, reason, requestId });
                         onShiftChange(data.shift);
                         setMovement(null);
                     }}

@@ -266,12 +266,16 @@
   box-shadow: inset 0 0 0 2px var(--kitchen-ok);
 }
 
-/* Abajo a la derecha: no tapa la cabecera ni los botones de la sección donde se esté */
+/* Sobre la cabecera: abajo tapaba Cobrar en Caja. Los toques pasan a lo que tiene detrás */
 .kitchen-toast {
   position: fixed;
-  right: 24px;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  z-index: 5;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  width: max-content;
+  margin-inline: auto;
+  pointer-events: none;
+  z-index: calc(var(--z-header) + 1);
   display: flex;
   align-items: center;
   gap: 14px;
@@ -478,13 +482,7 @@
 }
 
 @media (max-width: 899px) {
-  /* En el teléfono va justo encima del menú de abajo */
-  .kitchen-toast {
-    left: 16px;
-    right: 16px;
-    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-    border-radius: 22px;
-  }
+  .kitchen-toast { border-radius: 22px; }
 
   .ges-nav__item { position: relative; }
   .ges-nav__badge {

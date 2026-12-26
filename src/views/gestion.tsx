@@ -429,6 +429,7 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                             token={token}
                             onSessionExpired={onLogout}
                             onShiftChange={setShift}
+                            onKitchenSend={kitchen.runOwnSend}
                             initialView={cajaStart?.view}
                             initialSheet={cajaStart?.sheet}
                         />

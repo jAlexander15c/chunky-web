@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
+import { Link } from "react-router";
 
 import {
     COLLABORATOR_ROLES,
@@ -44,11 +45,13 @@ const ROLE_HINT: Record<CollaboratorRole, string> = {
 interface ICollaboratorDialogProps {
     /** Null es un colaborador nuevo; con uno cargado se edita. */
     editing: ICollaborator | null;
+    /** Nadie se quita el rol admin a sí mismo: se quedaría sin el tablero. */
+    isSelf: boolean;
     onSave: (name: string, roles: CollaboratorRole[]) => Promise<void>;
     onClose: () => void;
 }
 
-const CollaboratorDialog = ({ editing, onSave, onClose }: ICollaboratorDialogProps) => {
+const CollaboratorDialog = ({ editing, isSelf, onSave, onClose }: ICollaboratorDialogProps) => {
     const [name, setName] = useState(editing?.name ?? "");
     const [roles, setRoles] = useState<CollaboratorRole[]>(editing?.roles ?? ["inventario"]);
     const [error, setError] = useState("");
@@ -115,11 +118,12 @@ const CollaboratorDialog = ({ editing, onSave, onClose }: ICollaboratorDialogPro
                                 id={`collaborator-role-${role}`}
                                 type="checkbox"
                                 checked={roles.includes(role)}
+                                disabled={isSelf && role === "admin" && roles.includes("admin")}
                                 onChange={() => toggleRole(role)}
                             />
                             <span>
                                 <b>{ROLE_LABEL[role]}</b>
-                                <em>{ROLE_HINT[role]}</em>
+                                <em>{isSelf && role === "admin" ? "Es tu propio rol: solo otro admin te lo puede quitar." : ROLE_HINT[role]}</em>
                             </span>
                         </label>
                     ))}
@@ -141,6 +145,86 @@ const CollaboratorDialog = ({ editing, onSave, onClose }: ICollaboratorDialogPro
     );
 };
 
+/** Lo que se confirma antes de hacer: las dos cosas le cortan el acceso a alguien. */
+interface IAccessChange {
+    kind: "pin" | "off";
+    collaborator: ICollaborator;
+}
+
+interface IAccessConfirmDialogProps extends IAccessChange {
+    onConfirm: () => Promise<void>;
+    onClose: () => void;
+}
+
+const AccessConfirmDialog = ({ kind, collaborator, onConfirm, onClose }: IAccessConfirmDialogProps) => {
+    const [error, setError] = useState("");
+    const [isSending, setIsSending] = useState(false);
+    const isPin = kind === "pin";
+    const title = isPin ? `¿Regenerar el PIN de ${collaborator.name}?` : `¿Desactivar a ${collaborator.name}?`;
+
+    const confirm = async () => {
+        setIsSending(true);
+        setError("");
+        try {
+            await onConfirm();
+        } catch (requestError) {
+            setError(
+                requestError instanceof HttpError
+                    ? requestError.message
+                    : isPin
+                      ? "Se cortó la conexión. Si su PIN ya no le sirve, regenéralo otra vez."
+                      : "No pudimos desactivarlo. Revisa la conexión."
+            );
+            setIsSending(false);
+        }
+    };
+
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog, isSending ? undefined : onClose);
+
+    return (
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={title}>
+            <div className="adm-modal__panel">
+                <h3 className="script">{title}</h3>
+                <p className="adm-modal__hint">
+                    {isPin
+                        ? "Su PIN de ahora deja de servir, se le cierra la sesión en todos sus equipos y tiene que volver a activar Face ID."
+                        : "Se le cierra la sesión y no puede entrar hasta que lo reactives. Lo que ya registró se queda con su nombre."}
+                </p>
+                {error ? <p className="adm-gate__error" role="alert">{error}</p> : null}
+                <div className="adm-modal__actions">
+                    <button type="button" className="adm-btn" onClick={onClose} disabled={isSending}>Cancelar</button>
+                    <button type="button" className="adm-btn adm-btn--solid" onClick={() => void confirm()} disabled={isSending}>
+                        {isSending ? "Guardando…" : isPin ? "Regenerar PIN" : "Desactivar"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+/** El PIN se ve una sola vez: la ventana solo se cierra con su botón, ni con Escape ni tocando afuera. */
+const FreshPinDialog = ({ name, pin, onClose }: IFreshPin & { onClose: () => void }) => {
+    const dialog = useRef<HTMLDivElement>(null);
+    useModalLock(dialog);
+
+    return (
+        <div className="adm-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`PIN de ${name}`}>
+            <div className="adm-modal__panel">
+                <h3 className="script">PIN de {name}</h3>
+                <p className="adm-modal__hint">
+                    Entrégaselo ahora: no se vuelve a mostrar. Al entrar elige el suyo. Si tenía Face ID, tiene que
+                    volver a activarlo.
+                </p>
+                <p className="adm-pin"><span className="adm-reveal__pin">{pin}</span></p>
+                <div className="adm-modal__actions">
+                    <button type="button" className="adm-btn adm-btn--solid" onClick={onClose}>Ya lo anoté</button>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 /**
  * Quién puede entrar a /gestion. Cada persona tiene su PIN, y por eso cada compra,
  * conteo o merma queda con su nombre en el libro de movimientos.
@@ -151,13 +235,17 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
     const [error, setError] = useState("");
     const [isCreating, setIsCreating] = useState(false);
     const [editing, setEditing] = useState<ICollaborator | null>(null);
+    // Quien está en el tablero; null con la llave de recuperación
+    const [selfId, setSelfId] = useState<number | null>(null);
+    const [confirming, setConfirming] = useState<IAccessChange | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
 
     const load = useCallback(
         async (signal?: AbortSignal) => {
             try {
-                const { collaborators: list } = await fetchCollaborators(token, signal);
+                const { collaborators: list, selfId: self } = await fetchCollaborators(token, signal);
                 setCollaborators(list);
+                setSelfId(self ?? null);
                 setError("");
             } catch (requestError) {
                 if (signal?.aborted) return;
@@ -176,23 +264,22 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
         return () => controller.abort();
     }, [load]);
 
-    const resetPin = async (collaborator: ICollaborator) => {
-        setBusyId(collaborator.id);
-        try {
+    /** Lo que falle aquí se muestra en la ventana de confirmar. */
+    const applyChange = async ({ kind, collaborator }: IAccessChange) => {
+        if (kind === "pin") {
             const { pin } = await resetCollaboratorPin(token, collaborator.id);
             setFreshPin({ name: collaborator.name, pin });
-            await load();
-        } catch (requestError) {
-            setError(requestError instanceof HttpError ? requestError.message : "No pudimos regenerar el PIN.");
-        } finally {
-            setBusyId(null);
+        } else {
+            await setCollaboratorActive(token, collaborator.id, false);
         }
+        setConfirming(null);
+        await load();
     };
 
-    const changeActive = async (collaborator: ICollaborator) => {
+    const reactivate = async (collaborator: ICollaborator) => {
         setBusyId(collaborator.id);
         try {
-            await setCollaboratorActive(token, collaborator.id, !collaborator.isActive);
+            await setCollaboratorActive(token, collaborator.id, true);
             await load();
         } catch (requestError) {
             setError(requestError instanceof HttpError ? requestError.message : "No pudimos cambiar el estado.");
@@ -215,19 +302,6 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                     </button>
                 </div>
 
-                {freshPin ? (
-                    <div className="adm-reveal" role="status">
-                        <p>
-                            <b>{freshPin.name}</b> ya puede entrar. Entrégale este PIN: no se vuelve a mostrar, y al entrar
-                            elige el suyo. Si tenía Face ID, tiene que volver a activarlo.
-                        </p>
-                        <span className="adm-reveal__pin">{freshPin.pin}</span>
-                        <button type="button" className="adm-btn adm-btn--sm" onClick={() => setFreshPin(null)}>
-                            Ya lo anoté
-                        </button>
-                    </div>
-                ) : null}
-
                 {error ? <p className="adm-error">{error}</p> : null}
 
                 {collaborators.length === 0 ? (
@@ -248,7 +322,7 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                             <tbody>
                                 {collaborators.map((collaborator) => (
                                     <tr key={collaborator.id} className={collaborator.isActive ? undefined : "is-off"}>
-                                        <td className="adm-name" data-label="Nombre">{collaborator.name}</td>
+                                        <td className="adm-name" data-label="Nombre">{collaborator.name}{collaborator.id === selfId ? " (tú)" : ""}</td>
                                         <td data-label="Puede">
                                             <span className="ops-stack__value">
                                                 {collaborator.roles.length === 0 ? (
@@ -276,22 +350,30 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                                             >
                                                 Editar
                                             </button>
-                                            <button
-                                                type="button"
-                                                className="adm-btn adm-btn--sm"
-                                                onClick={() => void resetPin(collaborator)}
-                                                disabled={busyId === collaborator.id}
-                                            >
-                                                Regenerar PIN
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="adm-btn adm-btn--sm"
-                                                onClick={() => void changeActive(collaborator)}
-                                                disabled={busyId === collaborator.id}
-                                            >
-                                                {collaborator.isActive ? "Desactivar" : "Reactivar"}
-                                            </button>
+                                            {collaborator.id === selfId ? (
+                                                <Link className="adm-btn adm-btn--sm" to="/gestion?s=acceso">Cambiar mi PIN</Link>
+                                            ) : (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        className="adm-btn adm-btn--sm"
+                                                        onClick={() => setConfirming({ kind: "pin", collaborator })}
+                                                        disabled={busyId === collaborator.id}
+                                                    >
+                                                        Regenerar PIN
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        className="adm-btn adm-btn--sm"
+                                                        onClick={() => collaborator.isActive
+                                                            ? setConfirming({ kind: "off", collaborator })
+                                                            : void reactivate(collaborator)}
+                                                        disabled={busyId === collaborator.id}
+                                                    >
+                                                        {collaborator.isActive ? "Desactivar" : "Reactivar"}
+                                                    </button>
+                                                </>
+                                            )}
                                         </td>
                                     </tr>
                                 ))}
@@ -304,6 +386,7 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
             {isCreating || editing ? (
                 <CollaboratorDialog
                     editing={editing}
+                    isSelf={editing !== null && editing.id === selfId}
                     onClose={() => { setIsCreating(false); setEditing(null); }}
                     onSave={async (name, roles) => {
                         if (editing) {
@@ -316,6 +399,16 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                     }}
                 />
             ) : null}
+
+            {confirming ? (
+                <AccessConfirmDialog
+                    {...confirming}
+                    onConfirm={() => applyChange(confirming)}
+                    onClose={() => setConfirming(null)}
+                />
+            ) : null}
+
+            {freshPin && !isCreating ? <FreshPinDialog {...freshPin} onClose={() => setFreshPin(null)} /> : null}
         </section>
     );
 };

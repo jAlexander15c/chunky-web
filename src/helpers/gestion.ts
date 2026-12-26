@@ -324,10 +324,10 @@ export const registerGestionCount = (token: string, supplyId: number, counted: n
         { headers: getGestionHeaders(token) }
     );
 
-export const registerGestionWaste = (token: string, supplyId: number, quantity: number) =>
+export const registerGestionWaste = (token: string, supplyId: number, quantity: number, requestId: string) =>
     httpPost<{ supply: ISupplyStatus }>(
         `/gestion/supplies/${supplyId}/waste`,
-        { quantity },
+        { quantity, requestId },
         { headers: getGestionHeaders(token) }
     );
 
@@ -490,9 +490,16 @@ export const removeTicketPayment = (token: string, ticketId: number, index: numb
         headers: getGestionHeaders(token),
     });
 
-/** Cierra una mesa abierta por error. El API la rechaza si ya mandó algo a cocina. */
-export const releaseTicket = (token: string, ticketId: number) =>
-    httpPost<{ released: boolean }>(`/gestion/caja/cuentas/${ticketId}/liberar`, {}, { headers: getGestionHeaders(token) });
+/**
+ * Cierra una mesa abierta por error. El API la rechaza si ya mandó algo a cocina.
+ * Con `onlyIfEmpty` no toca una cuenta a la que otro equipo ya le cargó productos.
+ */
+export const releaseTicket = (token: string, ticketId: number, onlyIfEmpty = false) =>
+    httpPost<{ released: boolean }>(
+        `/gestion/caja/cuentas/${ticketId}/liberar`,
+        { onlyIfEmpty },
+        { headers: getGestionHeaders(token) }
+    );
 
 export const voidTicket = (token: string, ticketId: number, reason: string) =>
     httpPost<{ ticket: ITicket }>(
@@ -544,7 +551,7 @@ export const openShift = (token: string, startingCash: number) =>
 
 export const registerCashMovement = (
     token: string,
-    movement: { type: "entrada" | "salida"; amount: number; reason: string }
+    movement: { type: "entrada" | "salida"; amount: number; reason: string; requestId: string }
 ) => httpPost<{ shift: IShiftDetail }>("/gestion/caja/turno/movimiento", movement, { headers: getGestionHeaders(token) });
 
 export const closeShift = (token: string, countedCash: number, note?: string) =>
@@ -559,7 +566,7 @@ export const closeShift = (token: string, countedCash: number, note?: string) =>
 export const fetchFund = (token: string, signal?: AbortSignal) =>
     httpGet<{ fund: IFund }>("/gestion/caja/fondo", { signal, headers: getGestionHeaders(token) });
 
-export const registerFundMovement = (token: string, movement: IFundMovementInput) =>
+export const registerFundMovement = (token: string, movement: IFundMovementInput & { requestId: string }) =>
     httpPost<{ fund: IFund }>("/gestion/caja/fondo/movimiento", movement, { headers: getGestionHeaders(token) });
 
 /** Dinero con dos decimales y signo de dólar, como lo lee el cajero. */

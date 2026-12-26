@@ -22,6 +22,8 @@ export interface IKitchenFeed {
     turnSoundOn: () => Promise<void>;
     updateOrder: (order: IKitchenOrder, step: KitchenStep) => Promise<void>;
     refresh: () => Promise<void>;
+    /** Envuelve un envío a cocina hecho en este equipo: ese pedido suena, pero no saca el aviso en pantalla. */
+    runOwnSend: <T>(send: () => Promise<T>) => Promise<T>;
 }
 
 /**
@@ -35,6 +37,8 @@ export const useKitchenFeed = (token: string, isEnabled: boolean, onSessionExpir
     const [toast, setToast] = useState<IKitchenOrder | null>(null);
     const lastSyncRef = useRef<number | null>(null);
     const seenIdsRef = useRef<Set<string> | null>(null);
+    const ownSendsRef = useRef(0);
+    const ownIdsRef = useRef(new Set<string>());
     const onSessionExpiredRef = useRef(onSessionExpired);
     useEffect(() => {
         onSessionExpiredRef.current = onSessionExpired;
@@ -56,10 +60,13 @@ export const useKitchenFeed = (token: string, isEnabled: boolean, onSessionExpir
             const seenIds = seenIdsRef.current;
             if (seenIds) {
                 const arrived = nextOrders.filter((order) => !seenIds.has(order.id));
-                if (arrived.length > 0) {
-                    setToast(arrived[arrived.length - 1]);
-                    playChime();
+                // Lo que llega de Caja mientras este equipo está enviando es lo suyo: quien lo mandó ya lo sabe
+                if (ownSendsRef.current > 0) {
+                    arrived.filter((order) => order.channel === "mesa").forEach((order) => ownIdsRef.current.add(order.id));
                 }
+                const announced = arrived.filter((order) => !ownIdsRef.current.has(order.id));
+                if (announced.length > 0) setToast(announced[announced.length - 1]);
+                if (arrived.length > 0) playChime();
             }
             seenIdsRef.current = new Set(nextOrders.map((order) => order.id));
         } catch (error) {
@@ -139,5 +146,17 @@ export const useKitchenFeed = (token: string, isEnabled: boolean, onSessionExpir
 
     const refresh = useCallback(() => load(), [load]);
 
-    return { orders, newCount, offlineSince, isSoundOn, toast, turnSoundOn, updateOrder, refresh };
+    const runOwnSend = useCallback(async <T,>(send: () => Promise<T>) => {
+        ownSendsRef.current += 1;
+        try {
+            return await send();
+        } finally {
+            // Se relee enseguida para reconocer el pedido propio; quien cobra no espera por esto
+            void load().finally(() => {
+                ownSendsRef.current -= 1;
+            });
+        }
+    }, [load]);
+
+    return { orders, newCount, offlineSince, isSoundOn, toast, turnSoundOn, updateOrder, refresh, runOwnSend };
 };

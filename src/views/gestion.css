@@ -864,6 +864,21 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     .ges-modal__panel { width: 100%; border-radius: var(--radius-panel) var(--radius-panel) 0 0; padding-bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px)); }
 }
 
+/* Lo que falta por mandar a cocina, antes de cobrar: toda la franja es la casilla */
+.ges-sendpay {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: var(--ops-tap-lg);
+    padding: 0.55rem 0.8rem;
+    border: 2px solid var(--mora);
+    border-radius: 14px;
+    cursor: pointer;
+}
+.ges-sendpay input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--mora); cursor: pointer; }
+.ges-sendpay b { display: block; font-size: 0.95rem; }
+.ges-sendpay small { display: block; font-size: 0.8rem; color: var(--ges-text-2); }
+
 .ges-pays { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
 
 .ges-pay {

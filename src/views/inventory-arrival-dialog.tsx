@@ -2,7 +2,7 @@ import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-import { HttpError, fetchGestionAvailability } from "@/helpers";
+import { HttpError, cleanMoneyInput, fetchGestionAvailability } from "@/helpers";
 import type { ISaleAvailability } from "@/helpers";
 import { receiveProductBatch } from "@/helpers/inventory";
 import { useModalLock } from "@/hooks/useModalLock";
@@ -256,7 +256,7 @@ export const ProductLotDialog = ({
                                 inputMode="decimal"
                                 placeholder="0.00"
                                 value={cost}
-                                onChange={(event) => setCost(event.target.value.replace(/[^d.,]/g, ""))}
+                                onChange={(event) => setCost(cleanMoneyInput(event.target.value))}
                             />
                         </div>
                     </div>

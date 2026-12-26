@@ -78,6 +78,8 @@ export interface PurchaseInput {
     purchasedAt: string;
     expirationDate?: string;
     reference?: string;
+    /** El mismo en cada reintento, para que la compra no se sume dos veces. */
+    requestId?: string;
 }
 export const inventoryHeaders = (token: string, scope: "admin" | "gestion" = "admin") => ({
     headers: scope === "admin" ? getAdminAuthHeaders(token) : { "x-gestion-token": token },

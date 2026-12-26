@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { getPanamaToday } from "@/helpers/admin";
 import type { ISupplyStatus } from "@/helpers/admin";
+import type { PurchaseInput } from "@/helpers/inventory";
 import { compatibleUnits, panamaDateTime, previewPurchase, purchaseInventory } from "@/helpers/inventory";
 import { HttpError } from "@/helpers/getHttp";
+import { createRequestIds, getRetrySafeError } from "@/helpers/request-id";
 import { useModalLock } from "@/hooks/useModalLock";
 export const PurchaseDialog = ({
     token,
@@ -30,6 +32,7 @@ export const PurchaseDialog = ({
     const [preview, setPreview] = useState<{ quantity: string; unit: string } | null>(null),
         [error, setError] = useState(""),
         [busy, setBusy] = useState(false);
+    const [getRequestId] = useState(createRequestIds);
     useEffect(() => {
         let active = true;
         const timer = setTimeout(() => {
@@ -69,23 +72,19 @@ export const PurchaseDialog = ({
         setBusy(true);
         setError("");
         try {
-            await purchaseInventory(
-                token,
-                supply.id,
-                {
-                    quantity: quantity.replace(",", "."),
-                    quantityMode: mode,
-                    ...(mode === "PURCHASE" ? { unitsPerPurchase: content.replace(",", "."), contentUnit: unit } : {}),
-                    purchasedAt: panamaDateTime(date),
-                    ...(expiration ? { expirationDate: panamaDateTime(expiration) } : {}),
-                    reference,
-                },
-                scope,
-            );
+            const input: PurchaseInput = {
+                quantity: quantity.replace(",", "."),
+                quantityMode: mode,
+                ...(mode === "PURCHASE" ? { unitsPerPurchase: content.replace(",", "."), contentUnit: unit } : {}),
+                purchasedAt: panamaDateTime(date),
+                ...(expiration ? { expirationDate: panamaDateTime(expiration) } : {}),
+                reference,
+            };
+            await purchaseInventory(token, supply.id, { ...input, requestId: getRequestId(input) }, scope);
             await onSaved();
             onClose();
         } catch (e) {
-            setError(e instanceof HttpError ? e.message : "No pudimos registrar la compra");
+            setError(getRetrySafeError(e));
             setBusy(false);
         }
     };

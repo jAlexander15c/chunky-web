@@ -747,6 +747,13 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     presentation={getPresentation(pending.supply)}
                     confirmLabel="Guardar conteo"
                     buttonClass="ges-btn"
+                    emptyMessage="Escribe cuánto hay. Si no queda nada, pon 0."
+                    zeroWarning={pending.supply.stock > 0
+                        ? `De ${getPresentation(pending.supply)
+                            ? formatInPresentation(pending.supply.stock, getPresentation(pending.supply)!, pending.supply.unit)
+                            : `${formatQuantity(pending.supply.stock)} ${pending.supply.unit}`} pasa a 0.`
+                        : undefined}
+                    isRetrySafe
                     onConfirm={async (amount) => {
                         await registerGestionCount(token, pending.supply.id, amount);
                         await loadAll();
@@ -763,8 +770,10 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     presentation={getPresentation(pending.supply)}
                     confirmLabel="Guardar merma"
                     buttonClass="ges-btn"
-                    onConfirm={async (amount) => {
-                        await registerGestionWaste(token, pending.supply.id, amount);
+                    emptyMessage="Escribe cuánto se perdió."
+                    isRetrySafe
+                    onConfirm={async (amount, requestId) => {
+                        await registerGestionWaste(token, pending.supply.id, amount, requestId);
                         await loadAll();
                     }}
                     onClose={() => setPending(null)}

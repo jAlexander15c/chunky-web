@@ -81,13 +81,15 @@ interface IGestionCajaProps {
     token: string;
     onSessionExpired: () => void;
     onShiftChange: (shift: IShiftDetail | null) => void;
+    /** Envuelve cada envío a cocina, para no avisarle del pedido al mismo equipo que lo mandó. */
+    onKitchenSend: <T>(send: () => Promise<T>) => Promise<T>;
     /** Con qué vista se entra (los enlaces viejos `?s=creditos` llegan con "creditos"). */
     initialView?: CajaView;
     /** Con qué hoja del turno se entra (el enlace viejo `?s=turno` llega con "ver"). */
     initialSheet?: ShiftSheet | null;
 }
 
-export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialView = "mesas", initialSheet = null }: IGestionCajaProps) => {
+export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenSend, initialView = "mesas", initialSheet = null }: IGestionCajaProps) => {
     const [tables, setTables] = useState<ITableSummary[]>([]);
     const [isWorking, setIsWorking] = useState(false);
     const [shift, setShift] = useState<IShiftDetail | null>(null);
@@ -415,9 +417,29 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
     };
 
     const ticketTitle = tableNumber !== null ? `Mesa ${tableNumber}` : `Cuenta de ${getLowerLabel(label)}`;
-    const showTables = () => {
+    // Una cuenta que quedó vacía se cierra al salir: abierta y en cero no deja cerrar el turno.
+    // En una mesa con varias cuentas no, porque pudo abrirse a propósito para alguien que ya llega
+    const isEmptyAlone = ticket.lines.length === 0 && !hasPartials && !hasSiblings;
+    const showTables = async () => {
         setIsConfirmingRelease(false);
+        if (isEmptyAlone) {
+            setIsReleasing(true);
+            // Si no se pudo cerrar se sale igual: la cuenta sigue en el mapa
+            await releaseTicket(token, ticket.id, true).catch(() => undefined);
+            setIsReleasing(false);
+        }
         setTicket(null);
+    };
+
+    /** Lo pendiente sale a cocina antes de cobrar. Tras un corte se relee la cuenta para no enviarlo dos veces. */
+    const sendPending = async () => {
+        try {
+            setTicket((await onKitchenSend(() => sendTicketToKitchen(token, ticket.id))).ticket);
+        } catch (requestError) {
+            const { ticket: fresh } = await fetchTicket(token, ticket.id);
+            setTicket(fresh);
+            if (fresh.lines.some((line) => !line.sentAt)) throw requestError;
+        }
     };
     const productsCount = ticket.lines.reduce((sum, line) => sum + line.quantity, 0);
     // En el teléfono la cuenta no se pinta junto al catálogo: la barra de abajo abre el ticket en una hoja
@@ -523,7 +545,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             type="button"
             className="ges-btn ges-btn--block"
             disabled={isLocked || pending.length === 0 || !hasShift}
-            onClick={() => void run(() => sendTicketToKitchen(token, ticket.id), "No pudimos enviar a cocina.")}
+            onClick={() => void run(() => onKitchenSend(() => sendTicketToKitchen(token, ticket.id)), "No pudimos enviar a cocina.")}
         >
             {pending.length > 0 ? `Enviar ${pending.length} a cocina` : isDelivered ? "Todo entregado" : "Todo está en cocina"}
         </button>
@@ -577,11 +599,14 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             {isCompact ? (
                 <div className="ges-ticket__head ges-ticket__head--compact">
                     <h2>{ticketTitle}</h2>
-                    <button type="button" className="ges-btn ges-btn--sm" disabled={isLocked} onClick={showTables}>
+                    <button type="button" className="ges-btn ges-btn--sm" disabled={isLocked} onClick={() => void showTables()}>
                         Ver mesas
                     </button>
                 </div>
             ) : null}
+
+            {/* Vacía no hay barra ni ticket que abrir: el botón de cerrar queda aquí */}
+            {isCompact && ticket.lines.length === 0 ? renderCloseButton() : null}
 
             <div className={`ges-account${hasBar ? " has-bar" : ""}`}>
                 <Catalog
@@ -604,7 +629,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                     <aside className="ges-ticket">
                         <div className="ges-ticket__head">
                             <h2>{ticketTitle}</h2>
-                            <button type="button" className="ges-btn ges-btn--sm" disabled={isLocked} onClick={showTables}>
+                            <button type="button" className="ges-btn ges-btn--sm" disabled={isLocked} onClick={() => void showTables()}>
                                 Ver mesas
                             </button>
                         </div>
@@ -761,8 +786,10 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
             {isPaying ? (
                 <PayDialog
                     ticket={ticket}
+                    pendingCount={pending.length}
                     onClose={() => setIsPaying(false)}
-                    onPay={async (payments) => {
+                    onPay={async (payments, shouldSend) => {
+                        if (shouldSend) await sendPending();
                         // Trae las cuentas que siguen abiertas en la mesa: se salta a la siguiente
                         const data = await payTicket(token, ticket.id, payments);
                         setIsPaying(false);
@@ -772,7 +799,8 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, initialVie
                         const data = await removeTicketPayment(token, ticket.id, index);
                         setTicket(data.ticket);
                     }}
-                    onCredit={async (customerName) => {
+                    onCredit={async (customerName, shouldSend) => {
+                        if (shouldSend) await sendPending();
                         // Igual que al cobrar: sale de la mesa y se salta a la siguiente cuenta
                         const data = await giveTicketCredit(token, ticket.id, customerName);
                         setIsPaying(false);

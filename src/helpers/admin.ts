@@ -523,7 +523,7 @@ export const restoreSupply = (token: string, id: number) =>
 /* ============ Colaboradores ============ */
 
 export const fetchCollaborators = (token: string, signal?: AbortSignal) =>
-    httpGet<{ collaborators: ICollaborator[] }>("/admin/collaborators", { signal, headers: getAdminHeaders(token) });
+    httpGet<{ collaborators: ICollaborator[]; selfId?: number | null }>("/admin/collaborators", { signal, headers: getAdminHeaders(token) });
 
 /** El PIN viene en claro solo en esta respuesta: después únicamente queda su hash. */
 export const createCollaborator = (token: string, name: string, roles: CollaboratorRole[]) =>

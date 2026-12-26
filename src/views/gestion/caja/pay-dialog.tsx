@@ -11,14 +11,17 @@ import { MixedPaymentBuilder } from "./mixed-payment-builder";
 
 interface IPayDialogProps extends Omit<ICustomerSuggestProps, "ticket"> {
     ticket: ITicket;
-    onPay: (payments: ITicketPayment[]) => Promise<void>;
+    /** Productos que todavía no salieron a cocina: se avisa antes de cobrar. */
+    pendingCount: number;
+    onPay: (payments: ITicketPayment[], shouldSend: boolean) => Promise<void>;
     onRemovePayment: (index: number) => Promise<void>;
-    onCredit: (customerName: string) => Promise<void>;
+    onCredit: (customerName: string, shouldSend: boolean) => Promise<void>;
     onClose: () => void;
 }
 
 export const PayDialog = ({
     ticket,
+    pendingCount,
     onPay,
     onRemovePayment,
     onCredit,
@@ -37,6 +40,9 @@ export const PayDialog = ({
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
     const [removing, setRemoving] = useState<number | null>(null);
+    // Marcado de entrada: olvidar la cocina es peor que mandar algo que ya se entregó en el mostrador
+    const [isSendWanted, setIsSendWanted] = useState(true);
+    const shouldSend = isSendWanted && pendingCount > 0;
 
     const total = ticket.total;
     const missing = roundMoney(total - ticket.paidAmount);
@@ -48,7 +54,7 @@ export const PayDialog = ({
         setError("");
 
         try {
-            await onPay([{ method, amount: total }]);
+            await onPay([{ method, amount: total }], shouldSend);
         } catch (requestError) {
             setError(requestError instanceof HttpError ? requestError.message : "No se pudo cobrar.");
             setIsSending(false);
@@ -71,7 +77,7 @@ export const PayDialog = ({
     const dialog = useRef<HTMLDivElement>(null);
     useModalLock(dialog, isSending ? undefined : onClose, !isCrediting);
 
-    if (isCrediting) return <CreditDialog ticket={ticket} onCredit={onCredit} onBack={() => setIsCrediting(false)} />;
+    if (isCrediting) return <CreditDialog ticket={ticket} onCredit={(name) => onCredit(name, shouldSend)} onBack={() => setIsCrediting(false)} />;
 
     // Con pagos por partes ese dinero ya está en el cajón: no hay abonos a un crédito
     const creditOption = (
@@ -102,6 +108,26 @@ export const PayDialog = ({
                     <span>{isMixed ? "Total de la cuenta" : "Total a cobrar"}</span>
                     <b>{formatCash(total)}</b>
                 </div>
+
+                {pendingCount > 0 && !hasPartials ? (
+                    <label className="ges-sendpay">
+                        <input
+                            id="caja-enviar-al-cobrar"
+                            type="checkbox"
+                            checked={isSendWanted}
+                            disabled={isSending}
+                            onChange={(event) => setIsSendWanted(event.target.checked)}
+                        />
+                        <span>
+                            <b>Enviar {pendingCount} a cocina al cobrar</b>
+                            <small>
+                                {isSendWanted
+                                    ? "Falta mandarlo. Quita la marca si ya se entregó."
+                                    : "Se cobra sin avisarle a la cocina."}
+                            </small>
+                        </span>
+                    </label>
+                ) : null}
 
                 <div className="ges-pays" role="group" aria-label="Medio de pago">
                     {PAYMENT_METHODS.map((option) => (
@@ -174,7 +200,7 @@ export const PayDialog = ({
                     </>
                 ) : isMixed ? (
                     <>
-                        <MixedPaymentBuilder total={total} onPay={onPay} onClose={onClose} beforeActions={creditOption} />
+                        <MixedPaymentBuilder total={total} onPay={(payments) => onPay(payments, shouldSend)} onClose={onClose} beforeActions={creditOption} />
                     </>
                 ) : (
                     <>

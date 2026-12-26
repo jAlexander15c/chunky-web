@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { HttpError } from "@/helpers";
+import { createRequestIds, getRetrySafeError } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 import { parseAmount, roundMoney } from "./helpers";
 
@@ -13,7 +13,8 @@ interface IMovementDialogProps {
     /** El ajuste puede dejar el fondo en cero; una entrada o salida no puede ser de cero. */
     allowZero?: boolean;
     getPreview?: (amount: number) => ReactNode;
-    onSave: (amount: number, reason: string) => Promise<void>;
+    /** `requestId` es el mismo mientras no cambien el monto ni el motivo: un reintento no se duplica. */
+    onSave: (amount: number, reason: string, requestId: string) => Promise<void>;
     onClose: () => void;
 }
 
@@ -31,6 +32,7 @@ export const MovementDialog = ({
     const [reason, setReason] = useState("");
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
+    const [getRequestId] = useState(createRequestIds);
 
     const parsed = parseAmount(amount);
     const isValidAmount = Number.isFinite(parsed) && (allowZero ? parsed >= 0 : parsed > 0);
@@ -49,9 +51,10 @@ export const MovementDialog = ({
         setError("");
 
         try {
-            await onSave(roundMoney(parsed), reason.trim());
+            const content = { amount: roundMoney(parsed), reason: reason.trim() };
+            await onSave(content.amount, content.reason, getRequestId(content));
         } catch (requestError) {
-            setError(requestError instanceof HttpError ? requestError.message : "No se pudo guardar.");
+            setError(getRetrySafeError(requestError));
             setIsSending(false);
         }
     };

@@ -743,19 +743,8 @@ a.adm-menu__item, a.fsheet__opt { text-decoration: none; }
     .adm-chip:hover[aria-pressed="false"] { background: var(--sky); }
 }
 
-/* El PIN recién creado: se ve una sola vez, así que tiene que saltar a la vista */
-.adm-reveal {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.7rem 1.4rem;
-    background: var(--lima);
-    border-radius: 16px;
-    padding: 0.8rem 1rem;
-    margin-bottom: 0.9rem;
-}
-
-.adm-reveal p { margin: 0; font-size: 0.82rem; flex: 1 1 220px; }
+/* PIN nuevo: centrado en su ventana, sale una sola vez */
+.adm-pin { margin: 0.4rem 0 1rem; padding: 0.9rem; border-radius: 16px; background: var(--lima); text-align: center; }
 
 .adm-reveal__pin {
     font-size: 1.6rem;

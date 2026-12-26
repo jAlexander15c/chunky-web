@@ -127,6 +127,40 @@ const StatusComposer = ({ quote, status, isChanging, onSubmit, onBack }: IStatus
     );
 };
 
+interface IStatusConfirmProps {
+    quote: IQuoteDetail;
+    status: QuoteStatus;
+    isChanging: boolean;
+    onConfirm: () => void;
+    onBack: () => void;
+}
+
+/** Cancelar sin correo o marcar entregada no tiene vuelta atrás: se confirma antes, sin nota. */
+const StatusConfirm = ({ quote, status, isChanging, onConfirm, onBack }: IStatusConfirmProps) => {
+    const isCancel = status === "cancelada";
+
+    return (
+        <div className="qp-compose" role="group" aria-label={`${isCancel ? "Cancelar" : "Entregar"} ${quote.code}`}>
+            <h3 className="qp-compose__title">
+                {isCancel ? `¿Cancelar ${quote.code}?` : `¿Ya se entregó ${quote.code}?`}
+            </h3>
+            <p className="qp-compose__lead">
+                {isCancel
+                    ? `${quote.customerName} no dejó correo: avísale tú. Una cotización cancelada no se puede reabrir.`
+                    : `Suma ${formatPrice(quote.total)} a los ingresos y no se puede deshacer.`}
+            </p>
+            <div className="qp-compose__actions">
+                <button type="button" className={`qp-btn ${isCancel ? "qp-btn--danger" : "qp-btn--solid"}`} disabled={isChanging} onClick={onConfirm}>
+                    {isChanging ? "Guardando…" : isCancel ? "Sí, cancelar cotización" : "Sí, marcar entregada"}
+                </button>
+                <button type="button" className="qp-btn" disabled={isChanging} onClick={onBack}>
+                    Volver
+                </button>
+            </div>
+        </div>
+    );
+};
+
 const QuoteDetail = ({
     quote,
     isChanging,
@@ -144,9 +178,12 @@ const QuoteDetail = ({
     const isShared = quote.ownerId === null;
     const [composing, setComposing] = useState<QuoteStatus | null>(null);
 
-    // Con correo, confirmar o cancelar pide antes la nota; sin correo se guarda directo como siempre
+    const hasNote = (to: QuoteStatus) => Boolean(quote.customerEmail) && MAILED_STATUSES.includes(to);
+
+    // Con correo, confirmar o cancelar pide antes la nota. Sin correo, confirmar se guarda directo;
+    // cancelar y entregar no tienen vuelta atrás y se preguntan siempre
     const requestStatus = (to: QuoteStatus) => {
-        if (quote.customerEmail && MAILED_STATUSES.includes(to)) setComposing(to);
+        if (hasNote(to) || to === "cancelada" || to === "entregada") setComposing(to);
         else onChangeStatus(to);
     };
 
@@ -265,12 +302,20 @@ const QuoteDetail = ({
                 <p className="qp-changed">Último cambio: {quote.statusChangedBy}</p>
             ) : null}
 
-            {composing && quote.customerEmail ? (
+            {composing && quote.customerEmail && hasNote(composing) ? (
                 <StatusComposer
                     quote={{ ...quote, customerEmail: quote.customerEmail }}
                     status={composing}
                     isChanging={isChanging}
                     onSubmit={(note) => onChangeStatus(composing, note)}
+                    onBack={() => setComposing(null)}
+                />
+            ) : composing ? (
+                <StatusConfirm
+                    quote={quote}
+                    status={composing}
+                    isChanging={isChanging}
+                    onConfirm={() => onChangeStatus(composing)}
                     onBack={() => setComposing(null)}
                 />
             ) : (
@@ -301,7 +346,7 @@ const QuoteDetail = ({
                     ) : null}
                     {canCancel ? (
                         <button type="button" className="qp-btn qp-btn--danger qp-actions__end" disabled={isChanging} onClick={() => requestStatus("cancelada")}>
-                            Cancelar
+                            Cancelar cotización
                         </button>
                     ) : null}
                 </div>

@@ -43,6 +43,8 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
     // Solo quien abrió el turno lo cierra: lo decide la API según la sesión
     const [canClose, setCanClose] = useState(false);
     const [error, setError] = useState("");
+    // Va junto al botón de cerrar: arriba de la hoja quedaba fuera de la vista
+    const [closeError, setCloseError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
     const [isSending, setIsSending] = useState(false);
     const closeCard = useRef<HTMLElement>(null);
@@ -122,8 +124,8 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
                     : undefined
             }
             onClose={() => setFundMovement(null)}
-            onSave={async (amount, reason) => {
-                const data = await registerFundMovement(token, { type: fundMovement, amount, reason });
+            onSave={async (amount, reason, requestId) => {
+                const data = await registerFundMovement(token, { type: fundMovement, amount, reason, requestId });
                 setFund(data.fund);
                 setFundMovement(null);
             }}
@@ -373,6 +375,8 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
                                 cierre no deja.
                             </p>
 
+                            {closeError ? <p className="ges-error" role="alert">{closeError}</p> : null}
+
                             <button
                                 type="button"
                                 className="ges-btn ges-btn--solid ges-btn--block"
@@ -381,6 +385,7 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
                                 onClick={async () => {
                                     if (!hasCounted) return;
                                     setIsSending(true);
+                                    setCloseError("");
                                     try {
                                         await closeShift(token, roundMoney(countedValue));
                                         setCounted("");
@@ -389,7 +394,8 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
                                         await reloadFund();
                                         onClosed?.();
                                     } catch (requestError) {
-                                        handleError(requestError, "No pudimos cerrar el turno.");
+                                        if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
+                                        setCloseError(requestError instanceof HttpError ? requestError.message : "No pudimos cerrar el turno.");
                                     } finally {
                                         setIsSending(false);
                                     }
@@ -409,8 +415,8 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
                     {...CASH_DIALOG[movement]}
                     amountLabel="Monto"
                     onClose={() => setMovement(null)}
-                    onSave={async (amount, reason) => {
-                        const data = await registerCashMovement(token, { type: movement, amount, reason });
+                    onSave={async (amount, reason, requestId) => {
+                        const data = await registerCashMovement(token, { type: movement, amount, reason, requestId });
                         apply(data.shift);
                         setMovement(null);
                     }}

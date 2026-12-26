@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
-import { HttpError, roundQuantity, splitInPresentation } from "@/helpers";
+import { HttpError, createRequestIds, getRetrySafeError, parseTypedAmount, roundQuantity, splitInPresentation } from "@/helpers";
 import type { IPresentation } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 
@@ -20,12 +20,15 @@ interface IAmountDialogProps {
      * `onConfirm` recibe igual el total en la unidad de consumo.
      */
     presentation?: IPresentation | null;
-    onConfirm: (amount: number) => Promise<void>;
+    /** Lo que se pide cuando no se escribió nada: un campo vacío no se guarda como cero. */
+    emptyMessage?: string;
+    /** Aviso antes de guardar un cero ("De 4 cartones pasa a 0"). */
+    zeroWarning?: string;
+    /** El API reconoce el reintento por `requestId`: tras un corte se puede guardar otra vez sin duplicar. */
+    isRetrySafe?: boolean;
+    onConfirm: (amount: number, requestId: string) => Promise<void>;
     onClose: () => void;
 }
-
-/** La coma es lo que sale del teclado numérico en español. */
-const parseAmount = (value: string) => (value.trim() ? Number(value.replace(",", ".")) : 0);
 
 /**
  * Pide una cantidad y la confirma. Lo usan el tablero y la pantalla de gestión
@@ -39,26 +42,38 @@ export const AmountDialog = ({
     confirmLabel,
     buttonClass = "adm-btn",
     presentation,
+    emptyMessage = "Escribe una cantidad.",
+    zeroWarning,
+    isRetrySafe = false,
     onConfirm,
     onClose,
 }: IAmountDialogProps) => {
     const initialSplit =
-        presentation && initial.trim() ? splitInPresentation(parseAmount(initial), presentation) : null;
+        presentation && initial.trim() ? splitInPresentation(parseTypedAmount(initial), presentation) : null;
     const [amount, setAmount] = useState(initial);
     const [whole, setWhole] = useState(initialSplit ? String(initialSplit.whole) : "");
     const [loose, setLoose] = useState(initialSplit ? String(initialSplit.loose) : "");
     const [error, setError] = useState("");
     const [isSending, setIsSending] = useState(false);
+    const [getRequestId] = useState(createRequestIds);
+
+    const isEmpty = presentation ? !whole.trim() && !loose.trim() : !amount.trim();
 
     const getTotal = () => {
-        if (!presentation) return parseAmount(amount);
-        const count = parseAmount(whole);
+        if (isEmpty) return NaN;
+        if (!presentation) return parseTypedAmount(amount);
+        // Con uno de los dos escrito, el otro en blanco sí es cero
+        const count = whole.trim() ? parseTypedAmount(whole) : 0;
         if (!Number.isInteger(count)) return NaN;
-        return roundQuantity(count * presentation.size + parseAmount(loose));
+        return roundQuantity(count * presentation.size + (loose.trim() ? parseTypedAmount(loose) : 0));
     };
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
+        if (isEmpty) {
+            setError(emptyMessage);
+            return;
+        }
         const parsed = getTotal();
         if (!Number.isFinite(parsed) || parsed < 0) {
             setError(
@@ -73,15 +88,22 @@ export const AmountDialog = ({
         setError("");
 
         try {
-            await onConfirm(parsed);
+            await onConfirm(parsed, getRequestId(parsed));
             onClose();
         } catch (requestError) {
-            setError(requestError instanceof HttpError ? requestError.message : "No se pudo guardar.");
+            setError(
+                isRetrySafe
+                    ? getRetrySafeError(requestError)
+                    : requestError instanceof HttpError
+                      ? requestError.message
+                      : "Se cortó la conexión y no sabemos si se guardó. Revisa antes de repetir."
+            );
             setIsSending(false);
         }
     };
 
-    const total = presentation ? getTotal() : null;
+    const typed = getTotal();
+    const total = presentation ? typed : null;
 
     const dialog = useRef<HTMLDivElement>(null);
     useModalLock(dialog, isSending ? undefined : onClose);
@@ -145,6 +167,7 @@ export const AmountDialog = ({
                     </div>
                 )}
 
+                {zeroWarning && typed === 0 ? <p className="dlg__total" role="status">{zeroWarning}</p> : null}
                 {error ? <p className="dlg__error" role="alert">{error}</p> : null}
 
                 <div className="dlg__actions">
