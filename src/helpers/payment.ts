@@ -1,6 +1,7 @@
 import { httpGet, httpPost } from "./getHttp";
 import { formatCartLine, formatPrice, getCartTotal, getWhatsAppUrl } from "./order";
 import type { ICartLine } from "./order";
+import type { IPublicOrderChange } from "./order-change";
 import type { IPastaOptions } from "./pasta";
 import { PRIVACY_NOTICE_VERSION } from "./privacy";
 
@@ -95,6 +96,8 @@ export interface IPublicOrder {
     paidAt: string | null;
     /** Pagado con Yappy y rechazado en cocina: se le devuelve el dinero. */
     rejectedAt?: string | null;
+    /** Se acabó un producto: el que falta cambiar o el último cambio que se hizo. */
+    change?: IPublicOrderChange | null;
 }
 
 /** Pedido guardado para coordinar por WhatsApp: no hay pago en la página. */

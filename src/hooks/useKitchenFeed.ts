@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { HttpError, fetchKitchenOrders, isChimeSoundOn, playChime, resumeChimeSound, setKitchenStep, unlockChimeSound } from "@/helpers";
+import { HttpError, fetchKitchenOrders, isChangeForTeam, isChimeSoundOn, playChime, resumeChimeSound, setKitchenStep, undoKitchenStep, unlockChimeSound } from "@/helpers";
 import type { IKitchenOrder, KitchenStep } from "@/helpers";
 
 import { useWakeLock } from "./useWakeLock";
@@ -21,6 +21,10 @@ export interface IKitchenFeed {
     toast: IKitchenOrder | null;
     turnSoundOn: () => Promise<void>;
     updateOrder: (order: IKitchenOrder, step: KitchenStep) => Promise<void>;
+    /** "Deshacer": el pedido vuelve al paso anterior. */
+    undoStep: (order: IKitchenOrder, step: KitchenStep) => Promise<void>;
+    /** Deja el pedido que devolvió una acción sin esperar la próxima consulta. */
+    replaceOrder: (order: IKitchenOrder) => void;
     refresh: () => Promise<void>;
     /** Envuelve un envío a cocina hecho en este equipo: ese pedido suena, pero no saca el aviso en pantalla. */
     runOwnSend: <T>(send: () => Promise<T>) => Promise<T>;
@@ -39,12 +43,15 @@ export const useKitchenFeed = (token: string, isEnabled: boolean, onSessionExpir
     const seenIdsRef = useRef<Set<string> | null>(null);
     const ownSendsRef = useRef(0);
     const ownIdsRef = useRef(new Set<string>());
+    // Cambios de producto que le tocan al equipo y ya sonaron
+    const teamChangeIdsRef = useRef(new Set<string>());
     const onSessionExpiredRef = useRef(onSessionExpired);
     useEffect(() => {
         onSessionExpiredRef.current = onSessionExpired;
     }, [onSessionExpired]);
 
-    const newCount = orders.filter((order) => !order.acceptedAt).length;
+    // En pausa no se puede aceptar: la campana no insiste mientras el cliente elige
+    const newCount = orders.filter((order) => !order.acceptedAt && !order.isPaused).length;
     // Con la pantalla apagada el iPad congela la pagina y no suena nada: en cualquier seccion, no solo en Cocina
     useWakeLock(isEnabled);
 
@@ -68,6 +75,10 @@ export const useKitchenFeed = (token: string, isEnabled: boolean, onSessionExpir
                 if (announced.length > 0) setToast(announced[announced.length - 1]);
                 if (arrived.length > 0) playChime();
             }
+            const teamChangeIds = new Set(nextOrders.filter((order) => isChangeForTeam(order.change)).map((order) => order.id));
+            // El cliente no respondió o prefiere WhatsApp: suena una vez
+            if (seenIds && [...teamChangeIds].some((id) => !teamChangeIdsRef.current.has(id))) playChime();
+            teamChangeIdsRef.current = teamChangeIds;
             seenIdsRef.current = new Set(nextOrders.map((order) => order.id));
         } catch (error) {
             if (signal?.aborted) return;
@@ -146,6 +157,17 @@ export const useKitchenFeed = (token: string, isEnabled: boolean, onSessionExpir
 
     const refresh = useCallback(() => load(), [load]);
 
+    const undoStep = useCallback(async (order: IKitchenOrder, step: KitchenStep) => {
+        await undoKitchenStep(token, order.id, step);
+        // Vuelve a la lista, pero no es un pedido nuevo: que no suene ni salga el aviso
+        seenIdsRef.current?.add(order.id);
+        await load();
+    }, [token, load]);
+
+    const replaceOrder = useCallback((order: IKitchenOrder) => {
+        setOrders((current) => current.map((entry) => (entry.id === order.id ? order : entry)));
+    }, []);
+
     const runOwnSend = useCallback(async <T,>(send: () => Promise<T>) => {
         ownSendsRef.current += 1;
         try {
@@ -158,5 +180,5 @@ export const useKitchenFeed = (token: string, isEnabled: boolean, onSessionExpir
         }
     }, [load]);
 
-    return { orders, newCount, offlineSince, isSoundOn, toast, turnSoundOn, updateOrder, refresh, runOwnSend };
+    return { orders, newCount, offlineSince, isSoundOn, toast, turnSoundOn, updateOrder, undoStep, replaceOrder, refresh, runOwnSend };
 };

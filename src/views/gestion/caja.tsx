@@ -50,6 +50,7 @@ import { TicketLines } from "./caja/ticket-lines";
 import { TogoDialog } from "./caja/togo-dialog";
 import { useIsCompact } from "./caja/use-is-compact";
 import { isNameMatch, useMenuSearch } from "./caja/use-menu-search";
+import { useTopItems } from "./caja/use-top-items";
 import { OptionsDialog } from "./caja/options-dialog";
 import { ComboDialog } from "./caja/combo-dialog";
 import { LineNoteDialog } from "./caja/line-note-dialog";
@@ -68,6 +69,7 @@ const TABLES_REFRESH_MS = 8000;
 /** Pestaña de la pasta armable; no es una categoria del menu. */
 const PASTA_TAB_ID = "pasta";
 const COMBOS_TAB_ID = "combos";
+const TOP_TAB_ID = "mas-vendidos";
 /** Los combos entran y salen por horario: se releen cada minuto. */
 const COMBOS_REFRESH_MS = 60000;
 
@@ -142,21 +144,28 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
         () => (settings.pasta?.modifierIds ? { ...buildPastaItem(settings.pasta), modifier_ids: settings.pasta.modifierIds } : null),
         [settings.pasta]
     );
+    const { topItems, isTopLoading, hasTop } = useTopItems(token, isItemOnSale);
+    // Caja abre en lo más vendido (el día de pasta, en la pasta).
     // Los combos van en su pestaña solo mientras alguno está a la venta en caja
     const categories = useMemo(
         () => [
             ...(pastaItem ? [{ id: PASTA_TAB_ID, name: "Pasta" }] : []),
+            ...(hasTop ? [{ id: TOP_TAB_ID, name: "Más vendidos" }] : []),
             ...(combos.length > 0 ? [{ id: COMBOS_TAB_ID, name: "Combos" }] : []),
             ...menuCategories,
         ],
-        [pastaItem, combos.length, menuCategories]
+        [pastaItem, hasTop, combos.length, menuCategories]
     );
     // Si la pestaña elegida desaparece (se acabó la hora del combo), vuelve a la primera
     const currentCategory = categories.some((category) => category.id === categoryId) ? categoryId! : categories[0]?.id;
     const isPastaTab = currentCategory === PASTA_TAB_ID;
     const isCombosTab = currentCategory === COMBOS_TAB_ID;
-    const { items: categoryItems } = useItems(isPastaTab || isCombosTab ? undefined : currentCategory, "normal", { live: true });
-    const items = useMemo(() => (isPastaTab && pastaItem ? [pastaItem] : categoryItems), [isPastaTab, pastaItem, categoryItems]);
+    const isTopTab = currentCategory === TOP_TAB_ID;
+    const { items: categoryItems } = useItems(isPastaTab || isCombosTab || isTopTab ? undefined : currentCategory, "normal", { live: true });
+    const items = useMemo(
+        () => (isPastaTab && pastaItem ? [pastaItem] : isTopTab ? topItems : categoryItems),
+        [isPastaTab, pastaItem, isTopTab, topItems, categoryItems]
+    );
     const modifiers = useModifiers({ live: true });
 
     const handleError = useCallback(
@@ -540,12 +549,15 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
         </>
     );
 
+    const sendToKitchen = () =>
+        void run(() => onKitchenSend(() => sendTicketToKitchen(token, ticket.id)), "No pudimos enviar a cocina.");
+
     const renderSendButton = () => (
         <button
             type="button"
             className="ges-btn ges-btn--block"
             disabled={isLocked || pending.length === 0 || !hasShift}
-            onClick={() => void run(() => onKitchenSend(() => sendTicketToKitchen(token, ticket.id)), "No pudimos enviar a cocina.")}
+            onClick={sendToKitchen}
         >
             {pending.length > 0 ? `Enviar ${pending.length} a cocina` : isDelivered ? "Todo entregado" : "Todo está en cocina"}
         </button>
@@ -594,7 +606,8 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
     return (
         <>
             {isRegisteringExit ? <InventoryExitDialog token={token} onClose={() => setIsRegisteringExit(false)} onSessionExpired={onSessionExpired} /> : null}
-            <button type="button" className="ges-btn" onClick={() => setIsRegisteringExit(true)}>Salida sin venta</button>
+            {/* En el teléfono está junto al mapa de mesas: aquí el espacio es de la cuenta */}
+            {!isCompact ? <button type="button" className="ges-btn" onClick={() => setIsRegisteringExit(true)}>Salida sin venta</button> : null}
 
             {isCompact ? (
                 <div className="ges-ticket__head ges-ticket__head--compact">
@@ -618,6 +631,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                     onSearchChange={menuSearch.setQuery}
                     combos={shownCombos}
                     visibleItems={shownItems}
+                    isLoading={isTopTab && isTopLoading && !menuSearch.isSearching}
                     modifiers={modifiers}
                     onCategoryChange={setCategoryId}
                     onPickCombo={setComboToAdd}
@@ -657,10 +671,19 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                         </svg>
                         <span>
                             <small>
-                                {productsCount} {productsCount === 1 ? "producto" : "productos"} · ver ticket
+                                {productsCount} {productsCount === 1 ? "producto" : "productos"} · ver cuenta
                             </small>
                             <b><AnimatedPrice value={hasPartials ? missing : ticket.total} format={formatCash} live={false} /></b>
                         </span>
+                    </button>
+                    <button
+                        type="button"
+                        className="ges-btn"
+                        disabled={isLocked || pending.length === 0 || !hasShift}
+                        aria-label={pending.length > 0 ? `Enviar ${pending.length} a cocina` : undefined}
+                        onClick={sendToKitchen}
+                    >
+                        {pending.length > 0 ? `Enviar ${pending.length}` : isDelivered ? "Entregado" : "En cocina"}
                     </button>
                     <button
                         type="button"

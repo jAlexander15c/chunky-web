@@ -1,0 +1,52 @@
+/* Pantalla de espera cuando se acabó un producto: elegir el reemplazo */
+
+.order-change { display: grid; gap: 1.1rem; }
+/* En la letra de la marca, no en la manuscrita: el nombre del producto puede llevar tildes y esa no las trae */
+.order-change__title { margin: 0; font-size: 1.6rem; font-weight: 800; line-height: 1.15; color: var(--mora); overflow-wrap: anywhere; text-wrap: balance; }
+.order-change__title:focus { outline: none; }
+
+/* La decisión siempre a la vista mientras se recorre el menú */
+.order-change__foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: grid;
+    gap: 0.5rem;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 0.8rem var(--gutter) calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    background: #fffdf4;
+    border-top: 1px solid rgb(58 75 142 / 0.16);
+    box-shadow: 0 -12px 24px -20px rgb(var(--shadow-tint) / 0.6);
+}
+
+.order-change__foot p { margin: 0; text-align: center; font-size: 0.9rem; font-weight: 600; line-height: 1.4; }
+.order-change__foot .order-change__error { color: #8f2620; font-weight: 700; }
+.order-change__foot .button:disabled { opacity: 0.55; cursor: default; }
+
+.order-change__chat {
+    min-height: 44px;
+    border: 0;
+    background: none;
+    color: var(--mora);
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+
+.order-change__done {
+    display: grid;
+    gap: 0.15rem;
+    padding: 0.85rem 0.95rem;
+    border-radius: 16px;
+    background: var(--lima);
+    font-size: 0.875rem;
+}
+
+.order-change__done b { font-size: 1rem; }
+
+@media (min-width: 640px) {
+    .order-change__foot { margin-inline: 0; border-radius: 16px 16px 0 0; }
+}

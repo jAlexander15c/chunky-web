@@ -1387,21 +1387,6 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-acts .ges-btn--prep { background: #f3e1f5; border-color: #7a3a80; color: #7a3a80; }
 
 /* Cocina: "Ver receta" en cada línea que tiene receta */
-.kit-recipe-btn {
-    font: inherit;
-    font-size: 0.7rem;
-    font-weight: 800;
-    color: var(--mora);
-    background: transparent;
-    border: 1.5px solid var(--mora);
-    border-radius: 999px;
-    padding: 0.2rem 0.65rem;
-    min-height: 32px;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.kitchen-ticket__items .kit-recipe-btn { grid-column: 2; justify-self: start; }
 .kit-recipe { display: grid; gap: 0; }
 .kit-recipe__sub { margin: -0.4rem 0 0.4rem; font-size: 0.8rem; color: var(--ges-text-2); }
 

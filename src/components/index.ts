@@ -34,3 +34,5 @@ export * from "./full-sheet";
 export * from "./ops-states";
 export * from "./home-carousel";
 export * from "./quote-gallery";
+export * from "./product-photo";
+export * from "./replacement-picker";

@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { AnimatePresence } from "motion/react";
 
 import { formatCash, getChangeToCarry, getDeliveryStage, getMinutesSince, isUnpaidOrder } from "@/helpers";
@@ -57,6 +56,22 @@ const TRACKING_TEXT: Record<ICourierTracking["status"], string> = {
     unavailable: "Este navegador no comparte la ubicación.",
 };
 
+/** Quien lleva pedidos comparte su ubicación mientras esta pantalla siga abierta. */
+export const DeliverySharingNotice = ({ orders, meId, tracking }: { orders: IDeliveryOrder[]; meId: number; tracking: ICourierTracking }) => {
+    const myOrders = orders.filter((order) => order.outAt && order.courierId === meId);
+    if (myOrders.length === 0) return null;
+    return (
+        <section className={`dlv-sharing${tracking.status === "denied" || tracking.status === "unavailable" ? " is-off" : ""}`} role="status">
+            <b><i aria-hidden="true" />{TRACKING_TEXT[tracking.status] || "Compartiendo tu ubicación"}</b>
+            <span>
+                Llevas {myOrders.length === 1 ? `el pedido de ${myOrders[0].customerName}` : `${myOrders.length} pedidos`}.
+                Deja esta pantalla abierta hasta entregar: si la cierras o se apaga, el cliente deja de verte.
+                {tracking.lastSentAt ? ` Última ubicación enviada: ${formatClock(tracking.lastSentAt)}` : ""}
+            </span>
+        </section>
+    );
+};
+
 interface IGestionDeliveryProps {
     meId: number;
     roles: CollaboratorRole[];
@@ -64,13 +79,9 @@ interface IGestionDeliveryProps {
     tracking: ICourierTracking;
     /** Abre el pedido (el diálogo lo muestra Pedidos, para que Retiro y Domicilio usen el mismo). */
     onOpenOrder: (orderId: string) => void;
-    /** Solo estas etapas; sin esto salen todas las del rol. */
-    stages?: DeliveryStage[];
-    /** Lo que se muestra en lugar de la etapa "En cocina" (ahí se aceptan y se marcan listos). */
-    kitchenSlot?: ReactNode;
 }
 
-export const GestionDelivery = ({ meId, roles, feed, tracking, onOpenOrder, stages: onlyStages, kitchenSlot }: IGestionDeliveryProps) => {
+export const GestionDelivery = ({ meId, roles, feed, tracking, onOpenOrder }: IGestionDeliveryProps) => {
     const [now, setNow] = useState(() => Date.now());
 
     useEffect(() => {
@@ -78,29 +89,17 @@ export const GestionDelivery = ({ meId, roles, feed, tracking, onOpenOrder, stag
         return () => window.clearInterval(timer);
     }, []);
 
-    const myOrders = feed.orders.filter((order) => order.outAt && order.courierId === meId);
     // El repartidor sin caja solo ve lo que puede llevar o ya lleva
-    const roleStages = roles.includes("caja") ? STAGES : STAGES.filter((one) => one.stage === "listo-salir" || one.stage === "en-camino");
-    const stages = onlyStages ? roleStages.filter((one) => onlyStages.includes(one.stage)) : roleStages;
+    const stages = roles.includes("caja") ? STAGES : STAGES.filter((one) => one.stage === "listo-salir" || one.stage === "en-camino");
 
     return (
         <div className="ges-cards dlv">
-            {myOrders.length > 0 ? (
-                <section className={`dlv-sharing${tracking.status === "denied" || tracking.status === "unavailable" ? " is-off" : ""}`} role="status">
-                    <b><i aria-hidden="true" />{TRACKING_TEXT[tracking.status] || "Compartiendo tu ubicación"}</b>
-                    <span>
-                        Llevas {myOrders.length === 1 ? `el pedido de ${myOrders[0].customerName}` : `${myOrders.length} pedidos`}.
-                        Deja esta pantalla abierta hasta entregar: si la cierras o se apaga, el cliente deja de verte.
-                        {tracking.lastSentAt ? ` Última ubicación enviada: ${formatClock(tracking.lastSentAt)}` : ""}
-                    </span>
-                </section>
-            ) : null}
+            <DeliverySharingNotice orders={feed.orders} meId={meId} tracking={tracking} />
 
             {!feed.isLoaded ? (
                 <OpsSkeleton label="Cargando pedidos…" />
             ) : (
                 stages.map(({ stage, title, empty }) => {
-                    if (stage === "en-cocina" && kitchenSlot !== undefined) return <div key={stage}>{kitchenSlot}</div>;
                     const orders = feed.orders.filter((order) => getDeliveryStage(order) === stage);
                     return (
                         <section className="ges-card" key={stage} aria-label={title}>

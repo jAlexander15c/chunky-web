@@ -1,4 +1,4 @@
-import { SheetSelect } from "@/components";
+import { OpsSkeleton, SheetSelect } from "@/components";
 import { formatCash, formatComboUntil, getComboSlotsText, getItemPrice, hasItemModifiers } from "@/helpers";
 import type { IPublicCombo, useModifiers } from "@/helpers";
 import type { IItem } from "@/interfaces";
@@ -15,6 +15,7 @@ interface ICatalogProps {
     /** Los combos y productos que se ven ahora: los de la pestaña o, si se busca, los que coinciden. */
     combos: IPublicCombo[];
     visibleItems: IItem[];
+    isLoading: boolean;
     modifiers: ReturnType<typeof useModifiers>;
     onCategoryChange: (id: string) => void;
     onPickCombo: (combo: IPublicCombo) => void;
@@ -32,6 +33,7 @@ export const Catalog = ({
     onSearchChange,
     combos,
     visibleItems,
+    isLoading,
     modifiers,
     onCategoryChange,
     onPickCombo,
@@ -82,6 +84,7 @@ export const Catalog = ({
             ) : null}
 
             <div className="ges-grid">
+                {isLoading ? <OpsSkeleton label="Cargando los productos…" /> : null}
                 {combos.map((combo) => (
                     <button
                         key={combo.id}

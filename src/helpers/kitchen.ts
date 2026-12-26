@@ -1,4 +1,5 @@
 import { httpDelete, httpGet, httpPost } from "./getHttp";
+import type { IStaffOrderChange } from "./order-change";
 import type { IPastaOptions } from "./pasta";
 
 export interface IKitchenOrder {
@@ -36,6 +37,8 @@ export interface IKitchenOrder {
         variantId?: string;
         modifierOptionIds?: string[];
         hasRecipe?: boolean;
+        /** Con promo o de un combo: si falta, se cambia completa. */
+        isBundled?: boolean;
     }[];
     // mapUrl ya viene armado por el API (coordenadas o busqueda de la direccion)
     delivery: { address: string; details: string | null; lat: number | null; lng: number | null; mapUrl: string } | null;
@@ -43,6 +46,9 @@ export interface IKitchenOrder {
     paidAt: string;
     acceptedAt: string | null;
     readyAt: string | null;
+    /** En pausa: falta resolver un cambio de producto y el pedido no avanza. */
+    isPaused?: boolean;
+    change?: IStaffOrderChange | null;
 }
 
 /** Se cobra al entregarlo (pedido de WhatsApp): la cocina no lo cierra, lo cierra Delivery. */
@@ -61,6 +67,10 @@ export const fetchKitchenOrders = (token: string, signal?: AbortSignal) =>
 
 export const setKitchenStep = (token: string, orderId: string, step: KitchenStep) =>
     httpPost<{ order: IKitchenOrder }>(`/gestion/cocina/pedidos/${encodeURIComponent(orderId)}/${step}`, {}, { headers: getKitchenHeaders(token) });
+
+/** "Deshacer": devuelve el pedido al paso anterior. El API lo acepta solo recién marcado. */
+export const undoKitchenStep = (token: string, orderId: string, step: KitchenStep) =>
+    httpPost<{ ok: boolean }>(`/gestion/cocina/pedidos/${encodeURIComponent(orderId)}/deshacer`, { step }, { headers: getKitchenHeaders(token) });
 
 /* ============ Avisos de pedidos nuevos en la tablet de caja ============ */
 

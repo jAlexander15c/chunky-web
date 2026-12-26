@@ -1,0 +1,85 @@
+/* Cuadrícula de productos con foto: elegir un reemplazo (cliente y equipo) y marcar qué falta */
+
+.pgrid-wrap { display: grid; gap: 0.9rem; min-width: 0; }
+
+.pgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.7rem;
+}
+
+@media (min-width: 640px) {
+    .pgrid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}
+
+.pgrid__item {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 0.15rem;
+    padding: 0 0 0.65rem;
+    overflow: hidden;
+    border: 2px solid rgb(58 75 142 / 0.18);
+    border-radius: 16px;
+    background: #fffdf4;
+    color: var(--ink);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.pgrid__item[aria-pressed="true"] { border-color: var(--mora); box-shadow: 0 0 0 2px var(--mora); }
+.pgrid__item:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; }
+.pgrid__item:disabled { opacity: 0.55; cursor: default; }
+.pgrid__item b { padding: 0.4rem 0.65rem 0; font-size: 0.9rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.pgrid__item small { padding: 0 0.65rem; font-size: 0.82rem; font-weight: 700; color: var(--mora); font-variant-numeric: tabular-nums; }
+
+.pgrid__img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: var(--sky);
+}
+
+.pgrid__img--none { display: grid; place-items: center; font-size: 1.4rem; font-weight: 800; color: var(--mora); }
+
+.pgrid-search {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 0.9rem;
+    border: 1.5px solid rgb(58 75 142 / 0.3);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ink);
+    font: inherit;
+    font-size: 1rem;
+}
+
+.pgrid-search:focus-visible { outline: 3px solid var(--mora); outline-offset: 1px; }
+
+.pgrid-options {
+    display: grid;
+    gap: 0.6rem;
+    padding: 0.8rem;
+    border-radius: 16px;
+    background: #fffdf4;
+    border: 1.5px solid rgb(58 75 142 / 0.18);
+}
+
+.pgrid-options p { margin: 0; font-weight: 700; color: #8f2620; }
+
+.pgrid-note { margin: 0; color: var(--text-soft); }
+.pgrid-note p { margin: 0 0 0.6rem; }
+
+.pgrid-more {
+    width: 100%;
+    min-height: 48px;
+    border: 1.5px solid rgb(58 75 142 / 0.35);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--mora);
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}

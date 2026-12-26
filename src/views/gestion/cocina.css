@@ -40,21 +40,33 @@
 .kitchen-board {
   flex: 1;
   display: grid;
-  grid-template-columns: 1.15fr 1fr 0.85fr;
-  gap: 16px;
-  padding: 16px var(--gutter) 2.5rem;
-  align-items: start;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+  padding: 16px var(--gutter) 0;
 }
 
-/* Con pedidos de WhatsApp por confirmar sale una columna más, al principio */
-.kitchen-board--four {
-  grid-template-columns: 0.9fr 1.1fr 1fr 0.85fr;
+/* El tablero mide lo que la pantalla y cada columna corre por dentro:
+   aceptar un pedido no mueve las demás */
+.ges-panel:has(.kitchen-board) { height: 100dvh; }
+.ges-panel:has(.kitchen-board) .ges-top__sub { display: none; }
+.ped:has(.kitchen-board),
+.ped > .kitchen:has(.kitchen-board) { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.kitchen-board .kitchen-col {
+  min-height: 0;
 }
 
-/* Con cuatro columnas el nombre y el tiempo no caben en una línea */
-.kitchen-board--four .kitchen-ticket__top {
-  flex-wrap: wrap;
-  row-gap: 4px;
+.kitchen-board .kitchen-col__list {
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* El borde de los nuevos brilla 9px hacia afuera: sin esto el scroll lo corta */
+  margin: 0 -8px;
+  padding: 4px 8px 2rem;
 }
 
 .kitchen-col {
@@ -90,6 +102,7 @@
 
 .kitchen-col--new .kitchen-count {
   background: var(--orquidea);
+  color: var(--ink);
 }
 
 .kitchen-col__list {
@@ -97,17 +110,6 @@
   position: relative;
   display: grid;
   gap: 12px;
-}
-
-.kitchen-empty {
-  margin: 0;
-  border: 2px dashed rgb(58 75 142 / 0.3);
-  border-radius: 16px;
-  padding: 20px;
-  text-align: center;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-soft);
 }
 
 .kitchen-ticket {
@@ -127,44 +129,6 @@
 
 .kitchen-ticket--ready {
   border-color: var(--kitchen-ok);
-}
-
-.kitchen-ticket__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 12px;
-  background: var(--mantequilla);
-  font-size: 0.85rem;
-  font-weight: 800;
-}
-
-.kitchen-ticket--new .kitchen-ticket__top {
-  background: var(--orquidea);
-}
-
-.kitchen-ticket--ready .kitchen-ticket__top {
-  background: var(--lima);
-}
-
-.kitchen-ticket__name {
-  font-size: 1.1rem;
-  font-weight: 900;
-  overflow-wrap: anywhere;
-}
-
-.kitchen-ticket__time {
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.kitchen-ticket__time b {
-  font-size: 1.1rem;
-}
-
-.kitchen-ticket__time--late {
-  color: var(--kitchen-alert);
 }
 
 .kitchen-ticket__items {
@@ -209,17 +173,6 @@
   border: 1px solid rgb(217 154 30 / 0.55);
   font-size: 0.9rem;
   font-weight: 800;
-}
-
-.kitchen-ticket__meta {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 0 12px 10px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--text-soft);
 }
 
 .kitchen-ticket__action {
@@ -341,54 +294,10 @@
   }
 }
 
-/* iPad en vertical o pantallas angostas: una columna */
-@media (max-width: 820px) {
-  .kitchen-board {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* Pasta armable y entrega a domicilio */
-.kitchen-ticket__badge {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--crema);
-  font-size: 0.68rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  vertical-align: middle;
-}
-
-/* Pedido por WhatsApp que falta confirmar con el cliente */
-.kitchen-ticket__badge--wa {
-  background: #dff3e6;
-  color: #1f7a4d;
-}
-
 .kitchen-ticket__action--confirm {
   background: #1f7a4d;
   border-color: #1f7a4d;
   color: #fff;
-}
-
-/* Rechazar lo que se cobra al recibir: discreto, debajo de la acción principal */
-.kitchen-ticket__reject-link {
-  align-self: center;
-  margin: -4px 10px 10px;
-  padding: 6px 10px;
-  min-height: var(--ops-tap);
-  border: 0;
-  background: none;
-  color: var(--kitchen-alert);
-  font-family: inherit;
-  font-weight: 800;
-  font-size: 0.9rem;
-  text-decoration: underline;
-  cursor: pointer;
 }
 
 .kitchen-ticket__reject {
@@ -396,7 +305,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin: -4px 10px 10px;
+  margin: 0 12px 12px;
   font-weight: 800;
   font-size: 0.9rem;
 }
@@ -423,12 +332,6 @@
   color: #fff;
 }
 
-/* Pedido por WhatsApp: se prepara igual, pero se cobra al entregarlo */
-.kitchen-ticket__badge--due {
-  background: #f8e9c9;
-  color: #8d5d0c;
-}
-
 .kitchen-ticket__options {
   grid-column: 2;
   display: block;
@@ -438,31 +341,253 @@
   color: var(--mora);
 }
 
-.kitchen-ticket__dest {
+/* ---- Tarjeta del pedido: quién, qué lleva y una acción ---- */
+
+.ord-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 8px;
+  padding: 4px 12px 0;
+}
+
+/* En la columna angosta la hora baja de línea antes que partir el nombre */
+.kitchen-board .ord-top { padding-bottom: 6px; }
+
+.ord-name {
+  min-height: var(--ops-tap);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 900;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+button.ord-name { cursor: pointer; }
+.ord-name i { font-style: normal; color: var(--mora); }
+.ord-time { flex: none; font-size: 0.85rem; font-weight: 700; color: var(--ops-text-2); }
+.ord-time.is-late { color: var(--kitchen-alert); font-weight: 900; }
+
+.ord-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px; }
+.ord-pills .ges-pill { margin: 0; font-size: 0.75rem; padding: 0.2rem 0.6rem; text-transform: none; letter-spacing: 0; }
+.ord-pills .ord-pill--home { background: var(--orquidea); color: var(--ink); }
+
+/* El nombre del producto abre su receta: subrayado punteado para que se note que se toca */
+.ord-recipe {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline dotted var(--mora) 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.ord-details {
   display: grid;
   gap: 2px;
   margin: 0 12px 10px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--mantequilla);
-  font-size: 0.9rem;
-  font-weight: 700;
+  background: var(--ops-card-2);
+  font-size: 0.88rem;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.kitchen-ticket__dest b {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.kitchen-ticket__dest a {
+.ord-details a {
   justify-self: start;
-  margin-top: 4px;
-  padding: 6px 0;
-  color: var(--ink);
+  min-height: var(--ops-tap);
+  display: inline-flex;
+  align-items: center;
+  color: var(--mora);
   font-weight: 800;
   text-underline-offset: 3px;
+}
+
+.ord-main {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 0 12px 12px;
+}
+
+.ord-main > b { font-size: 1.15rem; font-weight: 900; }
+.ord-main .kitchen-ticket__action { flex: 1; max-width: 100%; margin: 0; padding: 0 16px; }
+.kitchen-board .ord-main > b { flex: 1 0 100%; }
+.ord-stage .ord-main > b + .kitchen-ticket__action { flex: 0 1 auto; }
+.ord-paused { font-size: 0.85rem; font-weight: 700; color: var(--ops-text-2); }
+
+/* Pedir cambio y Rechazar: a la vista, pero por debajo de la acción principal */
+.ord-second {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: auto;
+  border-top: 1px solid var(--ops-line);
+}
+
+.ord-second button, .ord-link {
+  min-height: var(--ops-tap);
+  border: 0;
+  background: none;
+  color: var(--mora);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.kitchen-board .kitchen-ticket__reject button { flex: 1 0 auto; padding: 0 12px; white-space: nowrap; }
+.kitchen-board .ord-second button { padding: 0 4px; font-size: 0.85rem; }
+.ord-second button + button { border-left: 1px solid var(--ops-line); }
+.ord-second .is-danger { color: var(--ops-crit); }
+.ord-link { text-decoration: underline; text-underline-offset: 3px; }
+.ord-second button:focus-visible, .ord-link:focus-visible, .ord-name:focus-visible, .ord-recipe:focus-visible, .ord-tabs button:focus-visible {
+  outline: 3px solid var(--mora);
+  outline-offset: -3px;
+}
+
+/* ---- Cambio de producto ---- */
+
+.ord-changebox { display: grid; gap: 8px; padding: 0 12px 12px; }
+.ord-changebox:empty { display: none; }
+
+.ord-change {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--ops-warn-bg);
+  color: var(--ops-warn);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ord-change--done { background: var(--ops-good-bg); color: var(--ops-good); }
+.ord-change__text { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--ops-text-2); }
+.ord-changebox a.ord-wa { display: inline-flex; align-items: center; justify-content: center; border-color: #1f7a4d; background: #1f7a4d; color: #fff; text-decoration: none; }
+
+.ord-foot { min-height: var(--ops-tap-lg); }
+.ord-foot p { margin: 0 0 0.4rem; text-align: center; font-size: 0.9rem; font-weight: 700; }
+.ord-hint { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--ops-text-2); }
+
+.ord-qty { display: flex; align-items: center; gap: 10px; }
+.ord-qty b { flex: 1; }
+.ord-qty output { min-width: 4.2rem; text-align: center; font-weight: 800; }
+.ord-qty button {
+  width: var(--ops-tap);
+  height: var(--ops-tap);
+  border: 1px solid var(--ops-line-strong);
+  border-radius: 50%;
+  background: var(--ops-card);
+  color: var(--mora);
+  font: inherit;
+  font-size: 1.3rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ord-qty button:disabled { opacity: 0.4; cursor: default; }
+
+/* ---- Una etapa a la vez: teléfono e iPad vertical ---- */
+
+.ord-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 12px var(--gutter) 10px;
+}
+
+/* En el teléfono se quedan arriba las etapas, no la cabecera, que ocupa un cuarto de la pantalla */
+@media (max-width: 899px) {
+  .ges-panel:has(.ord-tabs) .ges-top { position: static; }
+  .ges-panel:has(.ord-tabs) .ges-top__sub { display: none; }
+
+  .ord-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background: var(--crema);
+  }
+}
+
+.ord-tabs button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1px;
+  min-height: 58px;
+  padding: 4px 2px;
+  border: 1px solid var(--ops-line-strong);
+  border-radius: 14px;
+  background: var(--ops-card);
+  color: var(--mora);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ord-tabs b { font-size: 1.15rem; font-weight: 900; line-height: 1.1; }
+.ord-tabs button[aria-pressed="true"] { background: var(--mora); border-color: var(--mora); color: var(--crema); }
+.ord-tabs i { position: absolute; top: 7px; right: 9px; width: 10px; height: 10px; border-radius: 50%; background: #d99a1e; box-shadow: 0 0 0 2px var(--ops-card); }
+
+.ord-stage { display: grid; gap: 14px; padding: 8px var(--gutter) 5rem; }
+.ord-stage .kitchen-col__list { grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); align-items: start; }
+.ord-stage .ops-empty { grid-column: 1 / -1; }
+
+/* "Deshacer": sobre la navegación de abajo, sin tapar las etapas */
+.ord-snack {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
+  z-index: calc(var(--z-header) + 1);
+  width: max-content;
+  max-width: calc(100% - 1.2rem);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 18px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--crema);
+  font-weight: 700;
+  box-shadow: var(--ops-shadow-2);
+}
+
+.ord-snack button {
+  min-height: var(--ops-tap);
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--mantequilla);
+  font: inherit;
+  font-weight: 900;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 899px) {
+  .ord-snack { bottom: calc(5.8rem + env(safe-area-inset-bottom, 0px)); }
 }
 
 /* Pedidos sin aceptar, en el menú de gestión: se ve desde cualquier sección */

@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { PiWhatsappLogoBold } from "react-icons/pi";
 
@@ -19,12 +19,14 @@ import {
     getWhatsAppUrl,
     getWhatsappOrderChatUrl,
     groupOrderLines,
+    hasOpenChange,
     playChime,
     rememberOrderAccess,
     setLastOrderId,
     trackEvent,
 } from "@/helpers";
 import type { IPublicOrder, OrderStatus } from "@/helpers";
+import { OrderChangeNotice, OrderChangePicker } from "./order-change";
 
 // Leaflet solo se descarga cuando el pedido va en camino
 const DeliveryMap = lazy(() => import("@/components/delivery-map"));
@@ -37,7 +39,8 @@ const READY_POLL_MS = 30000;
 // Una ubicacion mas vieja que esto ya no dice por donde va: se avisa
 const STALE_POSITION_MS = 2 * 60 * 1000;
 
-const getPollDelay = (status?: OrderStatus) => {
+const getPollDelay = (status?: OrderStatus, isChanging = false) => {
+    if (isChanging) return WAITING_POLL_MS;
     if (!status || status === "PENDING_PAYMENT" || status === "PAID") return WAITING_POLL_MS;
     if (status === "ON_THE_WAY") return ON_THE_WAY_POLL_MS;
     if (status === "PENDING_CONFIRMATION" || status === "CONFIRMED" || status === "IN_PREPARATION") return PREPARING_POLL_MS;
@@ -57,9 +60,10 @@ const formatAgo = (value: string, now: number) => {
 const isWhatsappOrder = (order: IPublicOrder) => order.paymentMethod === "whatsapp";
 
 /** Aviso que aparece en la pagina cuando el pedido cambia de paso estando abierta. */
-type StepAlert = "confirmed" | "accepted" | "ready" | "out" | "near";
+type StepAlert = "confirmed" | "accepted" | "ready" | "out" | "near" | "change";
 
 const getStepAlertText = (alert: StepAlert, isDelivery: boolean) => {
+    if (alert === "change") return { title: "Se nos acabó un producto", text: "Elige por cuál te lo cambiamos.", tabTitle: "Elige tu cambio" };
     if (alert === "near") return { title: "¡Tu pedido está cerca!", text: "El repartidor está a menos de 300 m.", tabTitle: "📍 ¡Tu pedido está cerca!" };
     if (alert === "confirmed") return { title: "Confirmamos tu pedido", text: "Ya va a la cocina.", tabTitle: "✅ Pedido confirmado" };
     if (alert === "accepted") return { title: "Estamos preparando tu pedido", text: "La cocina ya lo tomó.", tabTitle: "👩‍🍳 Preparando tu pedido" };
@@ -73,6 +77,7 @@ const getStepAlertText = (alert: StepAlert, isDelivery: boolean) => {
 
 /** Que aviso corresponde al pasar de un estado al siguiente (null si no cambio de paso). */
 const getStepAlert = (previous: IPublicOrder, next: IPublicOrder): StepAlert | null => {
+    if (!hasOpenChange(previous) && hasOpenChange(next)) return "change";
     if (!previous.nearAt && next.nearAt) return "near";
     if (!previous.outAt && next.outAt) return "out";
     if (!previous.readyAt && next.readyAt) return "ready";
@@ -85,6 +90,9 @@ const getStepAlert = (previous: IPublicOrder, next: IPublicOrder): StepAlert | n
 const useOrderStatus = (orderId: string, onStepChange: (alert: StepAlert) => void) => {
     const [order, setOrder] = useState<IPublicOrder | null>(null);
     const [isNotFound, setIsNotFound] = useState(false);
+    // Consulta ya, sin esperar el turno (ej. al elegir un cambio)
+    const reloadRef = useRef<() => Promise<void>>(async () => undefined);
+    const reload = useCallback(() => reloadRef.current(), []);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -92,7 +100,9 @@ const useOrderStatus = (orderId: string, onStepChange: (alert: StepAlert) => voi
         let previous: IPublicOrder | null = null;
 
         const load = async () => {
+            window.clearTimeout(timer);
             let nextStatus: OrderStatus | undefined;
+            let isChanging = false;
             try {
                 const next = await fetchOrder(orderId, controller.signal);
                 setOrder(next);
@@ -101,6 +111,7 @@ const useOrderStatus = (orderId: string, onStepChange: (alert: StepAlert) => voi
                 if (alert) onStepChange(alert);
                 previous = next;
                 nextStatus = next.status;
+                isChanging = hasOpenChange(next);
             } catch (error) {
                 if (controller.signal.aborted) return;
                 if (error instanceof HttpError && error.status === 404) {
@@ -108,10 +119,12 @@ const useOrderStatus = (orderId: string, onStepChange: (alert: StepAlert) => voi
                     return;
                 }
             }
-            const delay = getPollDelay(nextStatus);
+            const delay = getPollDelay(nextStatus, isChanging);
+            window.clearTimeout(timer);
             if (delay) timer = window.setTimeout(load, delay);
         };
 
+        reloadRef.current = load;
         load();
         return () => {
             controller.abort();
@@ -120,7 +133,7 @@ const useOrderStatus = (orderId: string, onStepChange: (alert: StepAlert) => voi
         // onStepChange se mantiene estable con useCallback
     }, [orderId, onStepChange]);
 
-    return { order, isNotFound };
+    return { order, isNotFound, reload };
 };
 
 /** "con $20.00 · vuelto $13.00", o nada si no dijo con cuánto paga. */
@@ -351,7 +364,8 @@ const PlacedOrder = ({ order }: { order: IPublicOrder }) => {
     return (
         <>
             <h1 className="order-page__title script">{copy.title}</h1>
-            <p className="order-page__lede">{copy.lede}</p>
+            <p className="order-page__lede">{order.change?.status === "whatsapp" ? "Tu pedido espera este cambio." : copy.lede}</p>
+            <OrderChangeNotice order={order} />
             {isPending && (
                 <div className="order-callout">
                     <b>Lo coordinamos por WhatsApp</b>
@@ -505,7 +519,7 @@ export const OrderStatusView = () => {
         setAlert(nextAlert);
     }, []);
 
-    const { order, isNotFound } = useOrderStatus(orderId, announceStep);
+    const { order, isNotFound, reload } = useOrderStatus(orderId, announceStep);
 
     const isDelivery = Boolean(order?.delivery);
 
@@ -530,12 +544,14 @@ export const OrderStatusView = () => {
     }, [order, clearCart]);
 
     const isPlaced = order && PLACED_ORDER_STATUSES.includes(order.status);
+    // El cambio ocupa la pantalla: el pedido no avanza hasta que elija
+    const isChanging = Boolean(isPlaced) && order !== null && hasOpenChange(order);
     const isFailed = order && FAILED_ORDER_STATUSES.includes(order.status);
 
     return (
         <main className="section order-page">
             <div className="order-page__inner">
-                {alert && (
+                {alert && alert !== "change" && !isChanging && (
                     <div className={`order-alert order-alert--${alert === "accepted" ? "accepted" : "ready"}`} role="status">
                         <span className="order-alert__icon" aria-hidden>{alert === "accepted" ? "♪" : "✓"}</span>
                         <span>
@@ -550,6 +566,8 @@ export const OrderStatusView = () => {
                         <p className="order-page__lede">Revisa el enlace o escríbenos por WhatsApp con tu código de pedido.</p>
                         <Link to="/menu" className="button button--ghost button--block">Ver el menú</Link>
                     </>
+                ) : isChanging && hasOpenChange(order) ? (
+                    <OrderChangePicker order={order} onChanged={reload} />
                 ) : isPlaced ? (
                     <PlacedOrder order={order} />
                 ) : isFailed ? (

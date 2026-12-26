@@ -12,6 +12,7 @@ import {
     formatCash,
     getEffectiveRoles,
     getGestionToken,
+    isChangeForTeam,
     logoutGestion,
     setGestionToken,
 } from "@/helpers";
@@ -32,7 +33,6 @@ import { KitchenToast } from "./gestion/cocina";
 import { GestionInventario } from "./gestion/inventario";
 import { GestionPasteleria } from "./gestion/pasteleria";
 import { GestionPedidos } from "./gestion/pedidos";
-import type { PedidosFilter } from "./gestion/pedidos";
 import { GestionChoosePin, GestionLogin } from "./gestion/login";
 import { ADMIN_SECTIONS, getAdminSectionHref } from "./admin-sections";
 import { SECTIONS } from "./gestion/sections";
@@ -60,13 +60,6 @@ const storeAdminOpen = (isOpen: boolean) => {
     } catch {
         return;
     }
-};
-
-/** Los avisos viejos abrían ?s=cocina o ?s=delivery: ahora son Pedidos con su chip. */
-const getRequestedPedidosFilter = (requested: string | null, filter: string | null): PedidosFilter => {
-    if (filter === "retiro" || filter === "domicilio" || filter === "todos") return filter;
-    // Un pedido nuevo puede ser a domicilio o de retiro: desde cocina se abre Todos
-    return requested === "delivery" ? "domicilio" : "todos";
 };
 
 /** Por que no se pueden activar los avisos aqui, al tocar "Activar avisos". */
@@ -134,7 +127,6 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
     // Al tocar una notificacion se llega con ?s=cocina o ?s=delivery (hoy, Pedidos). Turno y Créditos ya no son secciones:
     // los enlaces viejos (?s=turno, ?s=creditos) llevan a Caja con la hoja del turno o la pestaña Créditos
     const requested = useMemo(() => new URLSearchParams(window.location.search).get("s"), []);
-    const requestedFilter = useMemo(() => new URLSearchParams(window.location.search).get("f"), []);
     const [section, setSection] = useState<Section>(() => {
         const target =
             requested === "turno" || requested === "creditos" ? "caja" : requested === "cocina" || requested === "delivery" ? "pedidos" : requested;
@@ -148,8 +140,6 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
               ? { view: "creditos", sheet: null }
               : null
     );
-    // Retiro, Domicilio o los dos; queda en la URL (?s=pedidos&f=domicilio)
-    const [pedidosFilter, setPedidosFilter] = useState<PedidosFilter>(() => getRequestedPedidosFilter(requested, requestedFilter));
     const [isAdminOpen, setIsAdminOpen] = useState(readAdminOpen);
     const toggleAdmin = () => {
         const next = !isAdminOpen;
@@ -168,10 +158,10 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
         if (!isPedidosOpen) return;
         const url = new URL(window.location.href);
         url.searchParams.set("s", "pedidos");
-        if (isCaja && pedidosFilter !== "todos") url.searchParams.set("f", pedidosFilter);
-        else url.searchParams.delete("f");
+        // Enlaces viejos con el filtro de Retiro o Domicilio: ya no hay filtro
+        url.searchParams.delete("f");
         if (url.href !== window.location.href) window.history.replaceState(window.history.state, "", url);
-    }, [isPedidosOpen, isCaja, pedidosFilter]);
+    }, [isPedidosOpen]);
     const reportsShift = current?.id === "caja";
     useEffect(() => {
         if (!isCaja || reportsShift) return;
@@ -212,8 +202,9 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
     // Quien cobra ve lo que espera a cocina o a confirmación (sin contar dos veces el mismo pedido); el repartidor, lo listo para salir
     const pedidosBadge = isCaja
         ? new Set([
-            ...kitchen.orders.filter((order) => !order.acceptedAt).map((order) => order.id),
-            ...delivery.orders.filter((order) => order.status === "PENDING_CONFIRMATION").map((order) => order.id),
+            // En pausa cuenta solo si el cambio de producto ya le toca al equipo
+            ...kitchen.orders.filter((order) => (order.isPaused ? isChangeForTeam(order.change) : !order.acceptedAt)).map((order) => order.id),
+            ...delivery.orders.filter((order) => order.status === "PENDING_CONFIRMATION" && !order.isPaused).map((order) => order.id),
         ]).size
         : delivery.readyToGoCount;
 
@@ -441,8 +432,6 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                             kitchen={kitchen}
                             delivery={delivery}
                             tracking={tracking}
-                            filter={pedidosFilter}
-                            onFilterChange={setPedidosFilter}
                             onSessionExpired={onLogout}
                         />
                     ) : current.id === "pasteleria" ? (

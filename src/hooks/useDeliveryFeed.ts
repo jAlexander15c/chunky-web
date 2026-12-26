@@ -68,7 +68,8 @@ export const useDeliveryFeed = (
         };
     }, [isEnabled, load]);
 
-    const pendingCount = orders.filter((order) => order.status === "PENDING_CONFIRMATION").length;
+    // En pausa por un cambio de producto no hay nada que confirmar todavía
+    const pendingCount = orders.filter((order) => order.status === "PENDING_CONFIRMATION" && !order.isPaused).length;
     useEffect(() => {
         if (!isEnabled || !shouldChime || pendingCount === 0) return;
         const timer = window.setInterval(playChime, CHIME_REPEAT_MS);

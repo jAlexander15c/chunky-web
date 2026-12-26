@@ -435,6 +435,10 @@ export const addTicketLine = (
     line: { variantId: string; quantity: number; modifierOptionIds?: string[]; note?: string | null }
 ) => httpPost<{ ticket: ITicket }>(`/gestion/caja/cuentas/${ticketId}/lineas`, line, { headers: getGestionHeaders(token) });
 
+/** Los productos que más se venden en caja y en la web, del primero al último (últimos 30 días). */
+export const fetchTopProducts = async (token: string, signal?: AbortSignal) =>
+    (await httpGet<{ variantIds: string[] }>("/gestion/caja/mas-vendidos", { signal, headers: getGestionHeaders(token) })).variantIds;
+
 /** Combos a la venta en caja ahora mismo (el API ya filtra horario, canal y modo del menú). */
 export const fetchCajaCombos = async (token: string, signal?: AbortSignal) => {
     const data = await httpGet<IPublicCombo[] | { combos: IPublicCombo[] }>("/gestion/caja/combos", {
