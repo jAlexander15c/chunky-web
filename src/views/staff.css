@@ -20,8 +20,8 @@
     transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
 }
 
-.staff-link strong { font-size: 1rem; font-weight: 800; }
-.staff-link span { font-size: 0.78rem; font-weight: 500; color: var(--ges-text-2); }
+.staff-link strong { font-size: var(--fs-md); font-weight: 800; }
+.staff-link span { font-size: var(--fs-xs); font-weight: 500; color: var(--ges-text-2); }
 
 .staff-link:hover { border-color: var(--mora); background: var(--sky); }
 .staff-link:active { transform: scale(0.98); }

@@ -18,7 +18,7 @@
 
     min-height: 100dvh;
     color: var(--ink);
-    font-size: 15px;
+    font-size: var(--fs-md);
     display: flex;
     flex-direction: column;
 }
@@ -39,7 +39,7 @@
 
 .ges-btn {
     font: inherit;
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--mora);
     background: var(--ops-card);
@@ -91,14 +91,14 @@
 
 .ges-gate__mark {
     display: block;
-    font-size: 2.6rem;
+    font-size: var(--fs-2xl);
     color: var(--mora);
     line-height: 1.05;
 }
 
 .ges-gate__panel h1 {
     margin: 0.5rem 0 0.25rem;
-    font-size: 1.3rem;
+    font-size: var(--fs-xl);
     font-weight: 700;
     letter-spacing: -0.01em;
 }
@@ -106,7 +106,7 @@
 .ges-gate__panel p {
     margin: 0 0 1.2rem;
     color: var(--ges-text-2);
-    font-size: 0.88rem;
+    font-size: var(--fs-sm);
 }
 
 /* Los puntos muestran cuántos dígitos van sin revelar el PIN */
@@ -131,7 +131,7 @@
 .ges-gate__error {
     color: var(--ges-crit);
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     margin: 0 0 0.8rem;
     min-height: 1.2em;
 }
@@ -149,7 +149,7 @@
     border: 1px solid var(--ops-line);
     background: var(--ops-card);
     box-shadow: 0 1px 2px rgb(var(--shadow-tint) / 0.06), 0 8px 18px -14px rgb(var(--shadow-tint) / 0.35);
-    font-size: 1.45rem;
+    font-size: var(--fs-xl);
     font-weight: 600;
     color: var(--ink);
     cursor: pointer;
@@ -158,9 +158,9 @@
 
 .ges-key:active { transform: scale(0.95); background: var(--sky); }
 .ges-key:disabled { opacity: 0.5; cursor: default; }
-.ges-key--soft { background: transparent; border-color: transparent; box-shadow: none; font-size: 1.1rem; color: var(--ges-text-2); }
+.ges-key--soft { background: transparent; border-color: transparent; box-shadow: none; font-size: var(--fs-lg); color: var(--ges-text-2); }
 
-.ges-btn--sm { min-height: var(--ops-tap); font-size: 0.82rem; padding: 0.25rem 0.95rem; }
+.ges-btn--sm { min-height: var(--ops-tap); font-size: var(--fs-sm); padding: 0.25rem 0.95rem; }
 .ges-btn--block { width: 100%; }
 
 /* ============ Armazón: menú al lado en computadora, abajo en el teléfono ============ */
@@ -217,7 +217,7 @@
     }
 }
 
-.ges-nav__brand { font-size: 1.4rem; padding: 0 0.6rem 0.8rem; line-height: 1.1; color: var(--mora); }
+.ges-nav__brand { font-size: var(--fs-xl); padding: 0 0.6rem 0.8rem; line-height: 1.1; color: var(--mora); }
 
 .ges-nav__item {
     position: relative;
@@ -230,7 +230,7 @@
     align-items: center;
     gap: 0.65rem;
     font-weight: 600;
-    font-size: 0.92rem;
+    font-size: var(--fs-sm);
     min-height: var(--ops-tap);
     padding: 0.6rem 0.75rem;
     text-align: left;
@@ -256,7 +256,7 @@ a.ges-nav__item { text-decoration: none; }
 
 /* Administración: las secciones del tablero, más compactas que las de la operación */
 .ges-nav__admin { display: flex; flex-direction: column; margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--ops-line); }
-.ges-nav__label { padding: 0.1rem 0.75rem 0.25rem; font-size: 0.78rem; font-weight: 600; color: var(--ops-text-2); }
+.ges-nav__label { padding: 0.1rem 0.75rem 0.25rem; font-size: var(--fs-xs); font-weight: 600; color: var(--ops-text-2); }
 .ges-nav__toggle {
     display: flex;
     align-items: center;
@@ -295,12 +295,12 @@ a.ges-nav__item { text-decoration: none; }
     .ges-chevron { transition: none; }
 }
 
-.ges-nav__item--sub { min-height: var(--ops-tap, 44px); padding-block: 0.2rem; font-size: 0.86rem; }
+.ges-nav__item--sub { min-height: var(--ops-tap, 44px); padding-block: 0.2rem; font-size: var(--fs-sm); }
 .ges-nav__item--sub .ges-nav__ico { width: 18px; height: 18px; }
 
 .ges-nav__foot {
     margin-top: auto;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     padding: 0.8rem 0.6rem 0;
     border-top: 1px solid var(--ops-line);
     font-weight: 700;
@@ -370,15 +370,15 @@ a.ges-nav__item { text-decoration: none; }
     .ges-top { top: 0.6rem; margin: 0.6rem 0.6rem 0; padding: 0.65rem 0.75rem 0.65rem 1rem; }
 }
 
-.ges-top h1 { margin: 0; font-size: 1.35rem; font-weight: 700; letter-spacing: -0.01em; }
-.ges-top__sub { margin: 0.1rem 0 0; font-size: 0.8rem; color: var(--ges-text-2); }
+.ges-top h1 { margin: 0; font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.01em; }
+.ges-top__sub { margin: 0.1rem 0 0; font-size: var(--fs-sm); color: var(--ges-text-2); }
 .ges-top__right { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 
 .ges-chip {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     min-height: 32px;
     padding: 0.3rem 0.8rem;
@@ -392,12 +392,21 @@ a.ges-nav__item { text-decoration: none; }
 /* "Activar sonido" y "Activar avisos": el chip apagado se toca para arreglarlo */
 button.ges-chip { border: 0; font-family: inherit; cursor: pointer; min-height: var(--ops-tap); }
 button.ges-chip:disabled { opacity: 0.6; cursor: default; }
+.ges-chip__short { display: none; }
+
+/* En el teléfono la cabecera es una sola fila: título, avisos y Salir */
+@media (max-width: 899px) {
+    .ges-top { gap: 0.4rem 0.6rem; }
+    .ges-top__sub, .ges-chip.is-wide, .ges-chip__full { display: none; }
+    .ges-chip__short { display: inline; }
+    .ges-top__right { gap: 0.4rem; margin-left: auto; }
+}
 
 .ges-top__hint {
     margin: 0.6rem 0.9rem 0;
     padding: 0.7rem 1rem;
     border-radius: var(--ops-radius);
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 600;
     background: var(--ges-crit-bg);
     color: var(--ges-crit);
@@ -432,7 +441,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     padding: 0.35rem 1rem;
     min-height: var(--ops-tap);
     font-weight: 600;
-    font-size: 0.88rem;
+    font-size: var(--fs-sm);
     color: var(--ges-text-2);
     cursor: pointer;
     transition: background-color 150ms ease, color 150ms ease, box-shadow 150ms ease;
@@ -445,7 +454,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     box-shadow: 0 8px 18px -12px rgb(var(--shadow-tint) / 0.7);
 }
 
-.ges-tab small { font-weight: 700; margin-left: 0.3rem; }
+.ges-tab small { font-size: var(--fs-xs); font-weight: 700; margin-left: 0.3rem; }
 
 /* Los filtros usan aria-pressed en vez de aria-selected: no son pestañas */
 .ges-tab[aria-pressed="true"] {
@@ -484,7 +493,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-seg button {
     font: inherit;
     font-weight: 800;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     border: 0;
     background: transparent;
     color: var(--ges-text-2);
@@ -495,6 +504,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 
 .ges-seg button[aria-selected="true"] { background: var(--ink); color: var(--crema); }
+/* Cuatro pestañas largas (Repostería) en pantalla ancha */
+.ges-seg--four { max-width: 640px; }
 .ges-seg button:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; }
 
 /* ============ Disponibilidad ============ */
@@ -517,15 +528,23 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-avail-states { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; max-width: 420px; }
 .ges-avail-states .ges-tab { padding-inline: 0.4rem; }
 
+/* Tipo de insumo: tres fichas a la vista, también en el teléfono */
+.ges-kinds { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.8rem var(--gutter) 0; }
+.ges-kinds .ges-tab { flex: 1 1 auto; padding-inline: 0.3rem; }
+
+/* Disponibilidad dentro de la hoja «Agotados» de Caja: la hoja ya pone la sangría */
+.ges-sheetpanel { display: grid; min-width: 0; }
+.ges-sheetpanel .ges-seg { margin: 0.6rem 0 0; }
+.ges-sheetpanel .ges-main { padding-inline: 0; }
+
 /* Disponibilidad: productos u opciones de modificador */
-.ges-avail-kind { padding-top: 0.6rem; }
 .ges-avail-kind__count { color: var(--ges-crit); opacity: 1; }
-.ges-tab[aria-selected="true"] .ges-avail-kind__count { color: var(--mantequilla); }
-.ges-avail-hint { margin: 0.8rem 0 0.2rem; font-size: 0.8rem; color: var(--ges-text-2); max-width: 60ch; }
+.ges-seg [aria-selected="true"] .ges-avail-kind__count { color: var(--mantequilla); }
+.ges-avail-hint { margin: 0.8rem 0 0.2rem; font-size: var(--fs-sm); color: var(--ges-text-2); max-width: 60ch; }
 .ges-avail-group { margin-top: 1rem; }
 .ges-avail-group__title {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -544,13 +563,13 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 .ges-avail:last-child { border-bottom: 0; }
 .ges-avail__body { flex: 1; min-width: 0; }
-.ges-avail__name { font-weight: 800; font-size: 0.95rem; line-height: 1.25; }
+.ges-avail__name { font-weight: 800; font-size: var(--fs-md); line-height: 1.25; }
 .ges-avail__name em { font-style: normal; font-weight: 600; color: var(--ges-text-2); }
 .ges-avail.is-off .ges-avail__name { color: var(--ges-text-3); }
 .ges-avail__quick { margin-top: 0.5rem; }
 
 .ges-avail__meta {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--ges-text-2);
     margin-top: 0.15rem;
     font-variant-numeric: tabular-nums;
@@ -568,7 +587,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 
 /* Ancho fijo para que la casilla no se mueva entre "Disponible" y "Apagado" */
-.ges-check__label { font-size: 0.75rem; font-weight: 800; min-width: 6.6em; white-space: nowrap; text-align: right; color: var(--ges-crit); }
+.ges-check__label { font-size: var(--fs-xs); font-weight: 800; min-width: 6.6em; white-space: nowrap; text-align: right; color: var(--ges-crit); }
 .ges-check:has(input:checked) .ges-check__label { color: var(--ges-good); }
 
 .ges-check input {
@@ -589,7 +608,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     align-items: center;
     gap: 0.6rem;
     padding: 1rem 0 1.4rem;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--ges-text-2);
     font-variant-numeric: tabular-nums;
@@ -614,7 +633,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     padding: 0.7rem 0.9rem;
     background: var(--ges-panel-2);
     border-radius: 16px;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--ges-text-2);
 }
@@ -635,10 +654,10 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     gap: 0.7rem;
 }
 
-.ges-row__name { font-weight: 800; font-size: 1rem; line-height: 1.25; }
+.ges-row__name { font-weight: 800; font-size: var(--fs-md); line-height: 1.25; }
 
 .ges-row__meta {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--ges-text-3);
     margin-top: 0.1rem;
 }
@@ -647,7 +666,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 /* Ficha informativa: en qué unidad se mide y con qué mínimo avisa */
 .ges-row__facts {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--ges-text-2);
     margin-top: 0.15rem;
     font-variant-numeric: tabular-nums;
@@ -658,14 +677,14 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-qty { text-align: right; flex: none; }
 
 .ges-qty b {
-    font-size: 1.4rem;
+    font-size: var(--fs-xl);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
 }
 
 .ges-qty span {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--ges-text-2);
     font-weight: 700;
     margin-left: 0.15rem;
@@ -676,7 +695,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 .ges-pill {
     display: inline-block;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -695,7 +714,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-empty {
     margin: 1.4rem 0;
     color: var(--ges-text-2);
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
 }
 
 .ges-error {
@@ -705,7 +724,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     background: var(--ges-crit-bg);
     color: var(--ges-crit);
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
 }
 
 /* ============ Lo de hoy ============ */
@@ -718,7 +737,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 .ges-mine h2 {
     margin: 0 0 0.5rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -733,7 +752,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     align-items: center;
     justify-content: space-between;
     gap: 0.2rem 0.6rem;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
 }
 .ges-mine__what { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 .ges-mine__what .is-void { text-decoration: line-through; color: var(--ges-text-3); }
@@ -762,7 +781,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     background: var(--ges-warn-bg);
     color: var(--ges-warn);
     font-weight: 700;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
 }
 
 /* ============ Cuenta: líneas ============ */
@@ -775,9 +794,9 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-bottom: 1px dotted var(--ges-line);
 }
 
-.ges-tl b { font-weight: 800; font-size: 0.85rem; }
-.ges-tl > span { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 0.85rem; }
-.ges-tl small { grid-column: 1 / -1; color: var(--ges-text-3); font-size: 0.75rem; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.ges-tl b { font-weight: 800; font-size: var(--fs-sm); }
+.ges-tl > span { font-variant-numeric: tabular-nums; font-weight: 800; font-size: var(--fs-sm); }
+.ges-tl small { grid-column: 1 / -1; color: var(--ges-text-3); font-size: var(--fs-xs); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
 .ges-tl small em { font-style: normal; font-weight: 800; color: var(--ink); min-width: 1.2em; text-align: center; }
 .ges-tl.is-sent b, .ges-tl.is-sent > span { opacity: 0.72; }
 
@@ -795,7 +814,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 
 /* Pasar un plato a otra cuenta de la mesa: va al final de la línea, con texto y no redondo */
-.ges-tl small .ges-tl__move { width: auto; height: var(--ops-tap); margin-left: auto; padding: 0 0.7rem; font-size: 0.75rem; color: var(--ink); }
+.ges-tl small .ges-tl__move { width: auto; height: var(--ops-tap); margin-left: auto; padding: 0 0.7rem; font-size: var(--fs-xs); color: var(--ink); }
 /* Nota y Pasar a… van juntas al final de la línea, y si no caben bajan juntas */
 .ges-tl__acts { margin-left: auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.35rem; }
 .ges-tl small .ges-tl__acts .ges-tl__move { margin-left: 0; }
@@ -803,40 +822,40 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-tl small .ges-tl__move.has-note { border-color: #d99a1e; background: #fdebc0; }
 
 /* La nota del plato para la cocina, bajo la línea */
-.ges-tl__note { grid-column: 1 / -1; margin: 0; font-size: 0.76rem; font-style: italic; font-weight: 700; color: var(--ges-warn); }
+.ges-tl__note { grid-column: 1 / -1; margin: 0; font-size: var(--fs-xs); font-style: italic; font-weight: 700; color: var(--ges-warn); }
 .ges-tl__note::before { content: "Nota: "; font-style: normal; font-weight: 800; }
 
 /* Lo quitado después de enviarlo a cocina: al final de la cuenta, tachado y con su motivo */
 .ges-removed ul { list-style: none; margin: 0; padding: 0; }
 .ges-removed li { display: grid; gap: 0.1rem; padding: 0.45rem 0; border-bottom: 1px dotted var(--ges-line); overflow-wrap: anywhere; }
-.ges-removed s { font-size: 0.85rem; font-weight: 700; color: var(--ges-text-2); }
-.ges-removed small { font-size: 0.75rem; color: var(--ops-text-3); }
+.ges-removed s { font-size: var(--fs-sm); font-weight: 700; color: var(--ges-text-2); }
+.ges-removed small { font-size: var(--fs-xs); color: var(--ops-text-3); }
 .ges-ticket__head--compact + .ges-removed { padding-inline: var(--gutter); }
 
 /* Un combo en la cuenta: borde orquídea y lo que lleva debajo */
 .ges-tl--combo { border: 1.5px dashed var(--orquidea); border-radius: 12px; padding: 0.5rem 0.6rem; margin: 0.35rem 0; }
-.ges-tl__parts { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: 0.75rem; color: var(--ges-text-2); }
+.ges-tl__parts { grid-column: 1 / -1; margin: 0; padding: 0; list-style: none; display: grid; gap: 0.2rem; font-size: var(--fs-xs); color: var(--ges-text-2); }
 .ges-tl__parts li { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; min-width: 0; }
 .ges-tl__parts em { font-weight: 700; color: var(--ges-warn); }
-.ges-tl__part-note { font: inherit; font-size: 0.75rem; font-weight: 800; margin-left: auto; min-height: var(--ops-tap); padding: 0 0.8rem; border-radius: var(--radius-pill); border: 1.5px solid var(--sky); background: var(--ges-panel); color: var(--ink); cursor: pointer; }
+.ges-tl__part-note { font: inherit; font-size: var(--fs-xs); font-weight: 800; margin-left: auto; min-height: var(--ops-tap); padding: 0 0.8rem; border-radius: var(--radius-pill); border: 1.5px solid var(--sky); background: var(--ges-panel); color: var(--ink); cursor: pointer; }
 .ges-tl__part-note.has-note { border-color: #d99a1e; background: #fdebc0; }
 .ges-prod__img--combo { background: var(--orquidea); color: var(--ink); }
 
 /* Diálogo para armar un combo: un bloque por hueco */
-.ges-combo-sub { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--ges-text-2); }
+.ges-combo-sub { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ges-text-2); }
 .ges-combo-slot { border: 1px solid var(--ges-line); border-radius: 14px; padding: 0.6rem 0.7rem; margin: 0; display: grid; gap: 0.5rem; min-width: 0; }
-.ges-combo-slot legend { font-size: 0.8rem; font-weight: 800; padding: 0 0.3rem; }
+.ges-combo-slot legend { font-size: var(--fs-sm); font-weight: 800; padding: 0 0.3rem; }
 .ges-combo-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.ges-combo-chip { font: inherit; font-size: 0.8rem; font-weight: 700; min-height: var(--ops-tap); padding: 0.35rem 0.85rem; border-radius: var(--radius-pill); border: 2px solid var(--sky); background: transparent; color: var(--ink); cursor: pointer; }
+.ges-combo-chip { font: inherit; font-size: var(--fs-sm); font-weight: 700; min-height: var(--ops-tap); padding: 0.35rem 0.85rem; border-radius: var(--radius-pill); border: 2px solid var(--sky); background: transparent; color: var(--ink); cursor: pointer; }
 .ges-combo-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--crema); }
 .ges-combo-chip:disabled { text-decoration: line-through; opacity: 0.45; cursor: default; }
 
 /* Cuántas unidades se pasan a otra cuenta */
 .ges-qty { display: flex; align-items: center; gap: 0.8rem; }
-.ges-qty button { font: inherit; width: var(--ops-tap); height: var(--ops-tap); border-radius: 50%; border: 2px solid var(--sky); background: transparent; font-weight: 800; font-size: 1.1rem; color: var(--ink); cursor: pointer; }
+.ges-qty button { font: inherit; width: var(--ops-tap); height: var(--ops-tap); border-radius: 50%; border: 2px solid var(--sky); background: transparent; font-weight: 800; font-size: var(--fs-lg); color: var(--ink); cursor: pointer; }
 .ges-qty button:disabled { opacity: 0.4; cursor: default; }
-.ges-qty b { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: center; }
-.ges-qty em { font-style: normal; font-size: 0.8rem; color: var(--ges-text-2); }
+.ges-qty b { font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 2ch; text-align: center; }
+.ges-qty em { font-style: normal; font-size: var(--fs-sm); color: var(--ges-text-2); }
 
 /* ============ Diálogos de caja ============ */
 
@@ -863,7 +882,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     box-shadow: 0 24px 44px -20px rgb(var(--shadow-tint) / 0.8);
 }
 
-.ges-modal__panel h3 { margin: 0; font-size: 1.4rem; color: var(--mora); }
+.ges-modal__panel h3 { margin: 0; font-size: var(--fs-xl); color: var(--mora); }
 /* Uno al lado del otro; con la letra grande, uno por línea */
 .ges-modal__acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ges-modal__acts > * { flex: 1 1 0; }
@@ -899,8 +918,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     cursor: pointer;
 }
 .ges-sendpay input { flex: none; width: 26px; height: 26px; margin: 0; accent-color: var(--mora); cursor: pointer; }
-.ges-sendpay b { display: block; font-size: 0.95rem; }
-.ges-sendpay small { display: block; font-size: 0.8rem; color: var(--ges-text-2); }
+.ges-sendpay b { display: block; font-size: var(--fs-md); }
+.ges-sendpay small { display: block; font-size: var(--fs-sm); color: var(--ges-text-2); }
 
 .ges-pays { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.35rem; }
 
@@ -911,7 +930,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-radius: 14px;
     padding: 0.5rem 0.2rem;
     font-weight: 800;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--ges-text-2);
     min-height: 52px;
     cursor: pointer;
@@ -920,11 +939,11 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-pay[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--crema); }
 
 .ges-field { display: grid; gap: 0.25rem; }
-.ges-field > span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
+.ges-field > span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
 
 .ges-field input {
     font: inherit;
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     padding: 0.5rem 0.8rem;
@@ -939,7 +958,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 /* Más liviano que lo escrito: un ejemplo no debe parecer una cifra ya puesta */
 .ges-field input::placeholder { color: var(--ges-text-3); opacity: 1; font-weight: 500; }
 
-.ges-field__hint { font-size: 0.75rem; font-weight: 600; color: var(--ges-text-3); }
+.ges-field__hint { font-size: var(--fs-xs); font-weight: 600; color: var(--ges-text-3); }
 
 .ges-quick { display: flex; gap: 0.35rem; flex-wrap: wrap; }
 
@@ -950,22 +969,22 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-radius: var(--radius-pill);
     padding: 0.2rem 0.75rem;
     font-weight: 800;
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     color: var(--ges-text-2);
     min-height: var(--ops-tap, 44px);
     cursor: pointer;
 }
 
 .ges-change { background: var(--lima); border-radius: 14px; padding: 0.6rem 0.9rem; display: flex; justify-content: space-between; align-items: baseline; }
-.ges-change span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.ges-change b { font-size: 1.55rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ges-change span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ges-change b { font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
 .ges-change.is-short { background: var(--ges-crit-bg); color: var(--ges-crit); }
 
 /* Cobro Mixto por partes: cada quien paga lo suyo y el último pago cierra la cuenta */
-.ges-part__lbl { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
+.ges-part__lbl { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
 
 .ges-ledger { display: grid; gap: 0.3rem; }
-.ges-ledger__empty { margin: 0; font-size: 0.8rem; color: var(--ges-text-2); }
+.ges-ledger__empty { margin: 0; font-size: var(--fs-sm); color: var(--ges-text-2); }
 
 .ges-ledger__row {
     display: grid;
@@ -975,7 +994,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     background: var(--ges-panel-2);
     border-radius: 12px;
     padding: 0.4rem 0.4rem 0.4rem 0.6rem;
-    font-size: 0.84rem;
+    font-size: var(--fs-sm);
 }
 
 .ges-ledger__ok {
@@ -987,12 +1006,12 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     display: grid;
     place-items: center;
     font-weight: 800;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
 }
 
 .ges-ledger__who { display: grid; line-height: 1.25; min-width: 0; }
 .ges-ledger__who b { font-weight: 800; overflow-wrap: anywhere; }
-.ges-ledger__who small { color: var(--ges-text-3); font-weight: 600; font-size: 0.75rem; }
+.ges-ledger__who small { color: var(--ges-text-3); font-weight: 600; font-size: var(--fs-xs); }
 .ges-ledger__amt { font-weight: 800; font-variant-numeric: tabular-nums; }
 
 .ges-ledger__drop {
@@ -1009,8 +1028,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 .ges-paidsum { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
 .ges-paidsum > div { border-radius: 14px; padding: 0.5rem 0.8rem; display: grid; }
-.ges-paidsum span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.ges-paidsum b { font-size: 1.25rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ges-paidsum span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ges-paidsum b { font-size: var(--fs-lg); font-weight: 800; font-variant-numeric: tabular-nums; }
 .ges-paidsum .is-paid { background: var(--ges-good-bg); color: var(--ges-good); }
 .ges-paidsum .is-missing { background: var(--ges-warn-bg); color: var(--ges-warn); }
 .ges-paidsum .is-over { background: var(--ges-crit-bg); color: var(--ges-crit); }
@@ -1018,11 +1037,11 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 /* Mixto armado: Total · Suma · Falta/Sobra */
 .ges-paidsum--three { grid-template-columns: repeat(3, 1fr); }
 .ges-paidsum--three > div { background: var(--ges-panel-2); }
-.ges-paidsum--three b { font-size: 1.05rem; }
+.ges-paidsum--three b { font-size: var(--fs-md); }
 
 /* Mixto armado: las partes se editan libres y se cobran juntas al cuadrar */
 .ges-split { display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; }
-.ges-split span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); margin-right: 0.2rem; }
+.ges-split span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); margin-right: 0.2rem; }
 
 .ges-split button {
     font: inherit;
@@ -1046,7 +1065,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     background: transparent;
     color: var(--ges-crit);
     font-weight: 800;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     padding: 0.3rem 0.5rem;
     cursor: pointer;
 }
@@ -1054,7 +1073,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-mixed__add {
     font: inherit;
     font-weight: 800;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     border: 2px dashed var(--sky);
     background: transparent;
     color: var(--mora);
@@ -1070,7 +1089,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-field--sm input,
 .ges-field--sm select {
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--fs-md);
     font-weight: 700;
     padding: 0.5rem 0.7rem;
     border: 2px solid var(--sky);
@@ -1081,10 +1100,10 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     min-width: 0;
 }
 
-.ges-field--sm input[inputmode="decimal"] { font-weight: 800; text-align: right; font-size: 1.1rem; }
+.ges-field--sm input[inputmode="decimal"] { font-weight: 800; text-align: right; font-size: var(--fs-lg); }
 
 .ges-change--sm { padding: 0.5rem 0.85rem; }
-.ges-change--sm b { font-size: 1.3rem; }
+.ges-change--sm b { font-size: var(--fs-xl); }
 
 
 /* En la cuenta: lo ya pagado por partes, junto al total */
@@ -1096,7 +1115,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     color: var(--ges-warn);
     border-radius: 14px;
     padding: 0.55rem 0.8rem;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
 }
 
@@ -1104,7 +1123,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-paid-strip__bar { grid-column: 1 / -1; height: 6px; background: rgb(141 93 12 / 0.18); border-radius: var(--radius-pill); overflow: hidden; }
 .ges-paid-strip__bar i { display: block; height: 100%; background: var(--ges-warn); border-radius: var(--radius-pill); }
 
-.ges-note { margin: 0; background: var(--sky); border-radius: 12px; padding: 0.55rem 0.8rem; font-size: 0.78rem; }
+.ges-note { margin: 0; background: var(--sky); border-radius: 12px; padding: 0.55rem 0.8rem; font-size: var(--fs-xs); }
 
 /* ============ Turno ============ */
 
@@ -1116,7 +1135,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 
 .ges-card { background: var(--ops-card); border: 1px solid var(--ops-line); box-shadow: var(--ops-shadow-1); border-radius: var(--ops-radius); padding: 1rem; display: grid; gap: 0.7rem; align-content: start; }
-.ges-card h2 { margin: 0; font-size: 0.92rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.ges-card h2 { margin: 0; font-size: var(--fs-sm); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 
 .ges-rows { display: grid; gap: 0.4rem; }
 
@@ -1124,7 +1143,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     display: flex;
     justify-content: space-between;
     gap: 0.8rem;
-    font-size: 0.86rem;
+    font-size: var(--fs-sm);
     padding-bottom: 0.4rem;
     border-bottom: 1px dotted var(--ges-line);
 }
@@ -1132,26 +1151,26 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-r:last-child { border-bottom: 0; }
 .ges-r b { font-variant-numeric: tabular-nums; font-weight: 800; }
 .ges-r > b { white-space: nowrap; }
-.ges-r em { font-style: normal; color: var(--ges-text-3); font-size: 0.76rem; }
+.ges-r em { font-style: normal; color: var(--ges-text-3); font-size: var(--fs-xs); }
 
-.ges-r.is-big { font-size: 1rem; padding-top: 0.35rem; border-top: 2px solid var(--ges-line); border-bottom: 0; }
-.ges-r.is-big b { font-size: 1.3rem; }
+.ges-r.is-big { font-size: var(--fs-md); padding-top: 0.35rem; border-top: 2px solid var(--ges-line); border-bottom: 0; }
+.ges-r.is-big b { font-size: var(--fs-xl); }
 
 .ges-diff { border-radius: 14px; padding: 0.7rem 0.9rem; display: flex; justify-content: space-between; align-items: baseline; }
-.ges-diff span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
-.ges-diff b { font-size: 1.45rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ges-diff span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.ges-diff b { font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; }
 .ges-diff.is-ok { background: var(--ges-good-bg); color: var(--ges-good); }
 .ges-diff.is-bad { background: var(--ges-crit-bg); color: var(--ges-crit); }
 
 /* Subtítulo dentro de una tarjeta: separa las ventas por método del efectivo del cajón */
-.ges-sec { margin: 0.3rem 0 -0.2rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ges-text-3); }
+.ges-sec { margin: 0.3rem 0 -0.2rem; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.09em; text-transform: uppercase; color: var(--ges-text-3); }
 .ges-r.is-sub > span { padding-left: 0.9rem; color: var(--ges-text-2); }
 .ges-r b.is-in { color: var(--ges-good); }
 
 .ges-field__req { font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ges-crit); }
 
 /* Lo que el turno saca del fondo aparte o le devuelve */
-.ges-from { display: flex; justify-content: space-between; gap: 0.8rem; font-size: 0.82rem; background: var(--ges-panel-2); border-radius: 12px; padding: 0.55rem 0.8rem; }
+.ges-from { display: flex; justify-content: space-between; gap: 0.8rem; font-size: var(--fs-sm); background: var(--ges-panel-2); border-radius: 12px; padding: 0.55rem 0.8rem; }
 .ges-from b { font-variant-numeric: tabular-nums; font-weight: 800; }
 .ges-from.is-bad { background: var(--ges-crit-bg); color: var(--ges-crit); }
 
@@ -1159,8 +1178,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 .ges-fund__head { display: flex; justify-content: space-between; align-items: end; gap: 1rem; flex-wrap: wrap; }
 .ges-fund__bal { display: grid; gap: 0.2rem; text-align: right; }
-.ges-fund__bal span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
-.ges-fund__bal b { font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
+.ges-fund__bal span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
+.ges-fund__bal b { font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; letter-spacing: -0.02em; }
 .ges-fund__acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 
 .ges-tag {
@@ -1170,7 +1189,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-radius: var(--radius-pill);
     background: var(--ges-panel-2);
     color: var(--ges-text-2);
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -1194,26 +1213,26 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-r.is-refunded b { text-decoration: line-through; color: var(--ges-text-3); }
 
 /* Lo que el cajero tiene que devolver a mano: se lee antes de confirmar */
-.ges-warn { margin: 0; background: var(--ges-warn-bg); color: var(--ges-warn); border-radius: 12px; padding: 0.6rem 0.8rem; font-size: 0.82rem; font-weight: 700; line-height: 1.45; }
+.ges-warn { margin: 0; background: var(--ges-warn-bg); color: var(--ges-warn); border-radius: 12px; padding: 0.6rem 0.8rem; font-size: var(--fs-sm); font-weight: 700; line-height: 1.45; }
 
 .ges-btn--danger { background: var(--ges-crit); border-color: var(--ges-crit); color: var(--crema); }
 
 /* ============ Créditos ============ */
 
 /* "o" entre el cobro y dejar a crédito: son dos salidas distintas de la cuenta */
-.ges-or { display: flex; align-items: center; gap: 0.6rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
+.ges-or { display: flex; align-items: center; gap: 0.6rem; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
 .ges-or::before, .ges-or::after { content: ""; flex: 1; height: 1px; background: var(--ges-line); }
 
 .ges-btn--credit { border-style: dashed; border-color: var(--orquidea); color: var(--mora); background: #fbf1fc; }
 
 /* Cliente de la cuenta: sugerencia arriba del cobro que no frena nada */
 .ges-suggest { display: grid; gap: 0.45rem; background: var(--sky); border-radius: 16px; padding: 0.65rem 0.75rem; }
-.ges-suggest__q { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--mora); }
+.ges-suggest__q { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--mora); }
 .ges-suggest__row { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 
 .ges-suggest__chip {
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--ink);
     background: var(--ges-panel);
@@ -1236,13 +1255,13 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     gap: 0.6rem;
     background: var(--ges-good-bg);
     color: var(--ges-good);
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 600;
 }
 
 .ges-suggest__undo {
     font: inherit;
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     color: var(--ges-good);
     background: none;
@@ -1252,7 +1271,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     cursor: pointer;
 }
 
-.ges-suggest__error { margin: 0; font-size: 0.78rem; font-weight: 700; color: var(--ges-crit); }
+.ges-suggest__error { margin: 0; font-size: var(--fs-xs); font-weight: 700; color: var(--ges-crit); }
 
 @media (hover: hover) and (pointer: fine) {
     .ges-suggest__chip:hover:not(:disabled) { background: var(--crema); }
@@ -1286,16 +1305,16 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 .ges-debt:active { transform: scale(0.97); }
 .ges-debt:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; }
-.ges-debt b { font-size: 0.95rem; font-weight: 800; }
-.ges-debt small { grid-column: 1; font-size: 0.75rem; color: var(--ges-text-2); }
-.ges-debt__amt { grid-row: 1 / span 2; grid-column: 2; font-weight: 800; font-variant-numeric: tabular-nums; font-size: 1.05rem; }
+.ges-debt b { font-size: var(--fs-md); font-weight: 800; }
+.ges-debt small { grid-column: 1; font-size: var(--fs-xs); color: var(--ges-text-2); }
+.ges-debt__amt { grid-row: 1 / span 2; grid-column: 2; font-weight: 800; font-variant-numeric: tabular-nums; font-size: var(--fs-md); }
 
 @media (hover: hover) and (pointer: fine) {
     .ges-debt:hover { border-color: var(--sky); }
 }
 
 /* Hace cuánto se dio: pasada una semana se marca para ir a cobrarlo */
-.ges-age { display: inline-block; margin-left: 0.35rem; padding: 0.12rem 0.45rem; border-radius: var(--radius-pill); background: var(--sky); color: var(--mora); font-size: 0.75rem; font-weight: 800; vertical-align: 1px; }
+.ges-age { display: inline-block; margin-left: 0.35rem; padding: 0.12rem 0.45rem; border-radius: var(--radius-pill); background: var(--sky); color: var(--mora); font-size: var(--fs-xs); font-weight: 800; vertical-align: 1px; }
 .ges-age.is-old { background: var(--ges-warn-bg); color: var(--ges-warn); }
 .ges-debt:disabled { cursor: default; opacity: 0.7; transform: none; }
 
@@ -1317,7 +1336,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-rec-row:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; border-radius: 8px; }
 .ges-rec-row .ges-avail__body { display: grid; }
 .ges-rec-row .ges-chip { flex: none; }
-.ges-rec-row__cat { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
+.ges-rec-row__cat { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
 .ges-chip.is-idle { background: var(--ges-panel-2); color: var(--ges-text-2); }
 
 .ges-rec-sheet { display: grid; gap: 0.8rem; padding-inline: 0.4rem; max-width: 640px; width: 100%; margin-inline: auto; }
@@ -1336,18 +1355,18 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     min-width: 0;
 }
 
-.ges-rec-ing b { flex: 1; min-width: 0; font-size: 0.88rem; overflow-wrap: anywhere; }
+.ges-rec-ing b { flex: 1; min-width: 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .ges-rec-ing__qty { width: 5.2rem; flex: none; }
 .ges-rec-ing__unit { width: 4.4rem; flex: none; }
 
-.ges-rec-state { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--ges-good); }
+.ges-rec-state { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--ges-good); }
 .ges-rec-state.is-off { color: var(--ges-crit); }
 
 .ges-rec-acts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .ges-rec-acts .ges-btn { flex: 1 1 10rem; }
 
 .ges-rec-confirm { border: 1.5px dashed var(--ges-crit); border-radius: 14px; padding: 0.7rem; display: grid; gap: 0.6rem; }
-.ges-rec-confirm p { margin: 0; font-size: 0.82rem; line-height: 1.45; }
+.ges-rec-confirm p { margin: 0; font-size: var(--fs-sm); line-height: 1.45; }
 
 /* ============ Elaborados ============ */
 
@@ -1358,14 +1377,14 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-radius: var(--radius-pill);
     background: #f3e1f5;
     color: #7a3a80;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     vertical-align: 1px;
 }
 
 /* "Preparé": atajos por tandas que se envuelven en el teléfono */
 .ges-prep-shortcuts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.ges-prep-shortcuts .ges-tab { min-height: var(--ops-tap, 44px); font-size: 0.76rem; padding-inline: 0.7rem; }
+.ges-prep-shortcuts .ges-tab { min-height: var(--ops-tap, 44px); font-size: var(--fs-xs); padding-inline: 0.7rem; }
 
 .ges-link {
     font: inherit;
@@ -1375,7 +1394,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     background: transparent;
     color: var(--mora);
     font-weight: 800;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     cursor: pointer;
 }
 .ges-link:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; border-radius: 6px; }
@@ -1389,9 +1408,9 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-radius: 12px;
     padding: 0.55rem 0.75rem;
 }
-.ges-prep-line b { font-size: 0.88rem; min-width: 0; overflow-wrap: anywhere; }
+.ges-prep-line b { font-size: var(--fs-sm); min-width: 0; overflow-wrap: anywhere; }
 .ges-prep-line__qty { font-weight: 800; font-variant-numeric: tabular-nums; }
-.ges-prep-line small { grid-column: 1 / -1; font-size: 0.75rem; color: var(--ges-text-2); }
+.ges-prep-line small { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--ges-text-2); }
 .ges-prep-line.is-short { border-color: #e2c27a; background: #fdf6e3; }
 .ges-prep-line.is-short small { color: var(--ges-warn); font-weight: 700; }
 
@@ -1401,7 +1420,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-radius: 12px;
     background: var(--ges-warn-bg);
     color: var(--ges-warn);
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     font-weight: 600;
     line-height: 1.45;
 }
@@ -1410,7 +1429,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 /* Cocina: "Ver receta" en cada línea que tiene receta */
 .kit-recipe { display: grid; gap: 0; }
-.kit-recipe__sub { margin: -0.4rem 0 0.4rem; font-size: 0.8rem; color: var(--ges-text-2); }
+.kit-recipe__sub { margin: -0.4rem 0 0.4rem; font-size: var(--fs-sm); color: var(--ges-text-2); }
 
 .kit-recipe__row {
     display: grid;
@@ -1420,19 +1439,19 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-top: 1px solid var(--ges-line);
 }
 
-.kit-recipe__row b { font-size: 0.95rem; }
-.kit-recipe__row strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.kit-recipe__row small { grid-column: 1 / -1; font-size: 0.75rem; color: var(--mora); }
-.kit-recipe__removed { margin: 0.4rem 0 0; font-size: 0.78rem; color: var(--ges-text-3); text-decoration: line-through; }
+.kit-recipe__row b { font-size: var(--fs-md); }
+.kit-recipe__row strong { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+.kit-recipe__row small { grid-column: 1 / -1; font-size: var(--fs-xs); color: var(--mora); }
+.kit-recipe__removed { margin: 0.4rem 0 0; font-size: var(--fs-xs); color: var(--ges-text-3); text-decoration: line-through; }
 
 /* Insumo con presentación: "3 cartones y 400 ml" debajo del total */
 .ges-qty:has(.ges-qty__pres) { flex-wrap: wrap; justify-content: flex-end; align-items: baseline; gap: 0 0.15rem; max-width: 9.5rem; }
-.ges-qty__pres { flex-basis: 100%; text-align: right; font-size: 0.75rem; font-weight: 700; color: var(--ges-text-2); line-height: 1.3; }
+.ges-qty__pres { flex-basis: 100%; text-align: right; font-size: var(--fs-xs); font-weight: 700; color: var(--ges-text-2); line-height: 1.3; }
 
 /* ============ Inventario: primero lo que pasó ============ */
 
 .ges-happened { padding: 1rem var(--gutter) 0; }
-.ges-happened h2 { margin: 0 0 0.7rem; font-size: 1.05rem; font-weight: 800; }
+.ges-happened h2 { margin: 0 0 0.7rem; font-size: var(--fs-md); font-weight: 800; }
 
 .ges-happened__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
 
@@ -1455,13 +1474,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 
 .ges-happened__btn svg { width: 24px; height: 24px; }
-.ges-happened__btn b { display: block; font-size: 0.95rem; font-weight: 800; line-height: 1.2; }
-.ges-happened__btn small { display: block; font-size: 0.75rem; font-weight: 600; color: var(--ges-text-2); line-height: 1.3; }
-
-.ges-happened__btn.is-main { grid-column: 1 / -1; background: var(--mora); border-color: var(--mora); color: var(--crema); }
-.ges-happened__btn.is-main svg { width: 30px; height: 30px; }
-.ges-happened__btn.is-main b { font-size: 1.05rem; }
-.ges-happened__btn.is-main small { color: var(--crema); opacity: 0.85; }
+.ges-happened__btn b { display: block; font-size: var(--fs-md); font-weight: 800; line-height: 1.2; }
+.ges-happened__btn small { display: block; font-size: var(--fs-xs); font-weight: 600; color: var(--ges-text-2); line-height: 1.3; }
 
 .ges-happened__btn.is-exit { background: #fbf0d2; border-color: var(--mantequilla); }
 .ges-happened__btn.is-exit small { color: var(--ges-warn); }
@@ -1475,7 +1489,6 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 @media (hover: hover) and (pointer: fine) {
     .ges-happened__btn:hover { background: var(--sky); }
-    .ges-happened__btn.is-main:hover { background: var(--ink); }
     .ges-happened__btn.is-exit:hover { background: var(--mantequilla); }
 }
 
@@ -1484,14 +1497,14 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-seg--five button { min-height: 44px; line-height: 1.15; }
 
 /* Lista de compras, en la cabecera de Inventario */
-.ges-shop { display: flex; justify-content: center; width: calc(100% - 2 * var(--gutter)); margin: 0.8rem var(--gutter) 0; box-sizing: border-box; }
+.ges-shop { display: flex; align-items: center; justify-content: center; width: calc(100% - 2 * var(--gutter)); margin: 0.8rem var(--gutter) 0; box-sizing: border-box; }
 
 /* Producto de menú: cuánto queda de lo hecho hoy, barra neutra */
 /* Lo que queda va al lado del nombre; con la letra grande baja a su propia fila */
 .ges-row__top { flex-wrap: wrap; }
 .ges-row__top > :first-child { flex: 1 1 8rem; min-width: 0; }
 .ges-row__top .adm-made { flex: 0 1 auto; max-width: 9rem; }
-.ges-made__note { flex: 0 1 auto; font-size: 0.78rem; font-weight: 700; color: var(--ges-text-2); text-align: right; }
+.ges-made__note { flex: 0 1 auto; font-size: var(--fs-xs); font-weight: 700; color: var(--ges-text-2); text-align: right; }
 
 .ges-list-search { margin-top: 0.8rem; }
 
@@ -1522,7 +1535,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border-radius: 16px;
     background: transparent;
     color: var(--ink);
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     cursor: pointer;
     transition: transform 160ms var(--ease-out), background-color 150ms ease;
@@ -1536,8 +1549,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-exit-reason:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; }
 
 .ges-stepper { display: inline-flex; align-items: center; gap: 0.4rem; flex: none; }
-.ges-stepper .ges-btn { min-width: 44px; min-height: 44px; padding-inline: 0; font-size: 1.1rem; }
-.ges-stepper b { min-width: 1.6rem; text-align: center; font-size: 1rem; }
+.ges-stepper .ges-btn { min-width: 44px; min-height: 44px; padding-inline: 0; font-size: var(--fs-lg); }
+.ges-stepper b { min-width: 1.6rem; text-align: center; font-size: var(--fs-md); }
 
 @media (prefers-reduced-motion: reduce) {
     .ges-happened__btn, .ges-exit-reason { transition: none; }
@@ -1565,7 +1578,9 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     .ges-seg--five { width: 100%; max-width: 640px; align-self: center; margin-inline: 0; box-sizing: border-box; }
     .ges-shop { width: 100%; max-width: 640px; align-self: center; margin-inline: 0; }
     .ges-main--inv { width: 100%; box-sizing: border-box; padding-inline: 0; }
-    .ges-tabs--inv { width: 100%; max-width: 640px; margin-inline: auto; box-sizing: border-box; padding-inline: 0; }
+    .ges-seg--sub { width: 100%; max-width: 640px; align-self: center; margin-inline: 0; box-sizing: border-box; }
+    .ges-kinds { width: 100%; max-width: 640px; align-self: center; margin-inline: 0; }
+    .ges-kinds .ges-tab { flex: 0 1 auto; padding-inline: 1rem; }
 }
 
 /* ============ Merma de productos por lotes ============ */
@@ -1581,27 +1596,27 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     gap: 0.55rem;
 }
 
-.ges-expired h2 { margin: 0; display: flex; gap: 0.5rem; align-items: center; font-size: 0.98rem; font-weight: 800; color: var(--ges-crit); }
+.ges-expired h2 { margin: 0; display: flex; gap: 0.5rem; align-items: center; font-size: var(--fs-md); font-weight: 800; color: var(--ges-crit); }
 .ges-expired h2 svg { width: 20px; height: 20px; flex: none; }
 .ges-expired ul, .ges-expired__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
-.ges-expired li, .ges-expired__list li { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; font-size: 0.88rem; font-weight: 600; }
+.ges-expired li, .ges-expired__list li { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; font-size: var(--fs-sm); font-weight: 600; }
 .ges-expired li span, .ges-expired__list li span { min-width: 0; overflow-wrap: anywhere; }
 .ges-expired li b, .ges-expired__list li b { font-variant-numeric: tabular-nums; }
-.ges-expired li small, .ges-expired__list li small { color: var(--ges-crit); font-weight: 700; font-size: 0.78rem; white-space: nowrap; }
+.ges-expired li small, .ges-expired__list li small { color: var(--ges-crit); font-weight: 700; font-size: var(--fs-xs); white-space: nowrap; }
 .ges-expired .ges-btn--danger { width: 100%; }
 .ges-expired__list { border: 1px solid var(--ges-line); border-radius: 14px; padding: 0.5rem 0.75rem; background: #fff; }
 
 /* Revisar vencidos: por producto, botar o sigue bueno con días extra */
 .ges-expired__choices { margin: 0; padding: 0; list-style: none; display: grid; gap: 0.6rem; }
 .ges-expired__choice { border: 1px solid var(--ges-line); border-radius: 16px; padding: 0.7rem; background: #fff; display: grid; gap: 0.6rem; }
-.ges-expired__head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; font-size: 0.92rem; font-weight: 600; }
+.ges-expired__head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; font-size: var(--fs-sm); font-weight: 600; }
 .ges-expired__head span { min-width: 0; overflow-wrap: anywhere; }
 .ges-expired__head b { font-variant-numeric: tabular-nums; }
-.ges-expired__head small { color: var(--ges-crit); font-weight: 700; font-size: 0.78rem; white-space: nowrap; }
+.ges-expired__head small { color: var(--ges-crit); font-weight: 700; font-size: var(--fs-xs); white-space: nowrap; }
 .ges-modal .ges-expired__seg { margin: 0; }
 .ges-expired__seg button.is-discard[aria-pressed="true"] { background: var(--ges-crit); color: var(--crema); }
 .ges-expired__seg button.is-keep[aria-pressed="true"] { background: var(--ges-good); color: var(--crema); }
-.ges-expired__days { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--ges-text-2); }
+.ges-expired__days { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: var(--fs-sm); font-weight: 700; color: var(--ges-text-2); }
 .ges-expired__days button {
     font: inherit;
     color: var(--ink);
@@ -1614,7 +1629,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 .ges-expired__days button[aria-pressed="true"] { border-color: var(--ges-good); background: var(--ges-good-bg); color: var(--ges-good); }
 .ges-expired__days button:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; }
-.ges-expired__days small { width: 100%; color: var(--ges-good); font-size: 0.78rem; }
+.ges-expired__days small { width: 100%; color: var(--ges-good); font-size: var(--fs-xs); }
 
 @media (min-width: 720px) {
     .ges-expired { max-width: 640px; margin-inline: auto; width: 100%; box-sizing: border-box; }
@@ -1639,7 +1654,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     background: #fff;
     color: var(--ink);
     font-weight: 800;
-    font-size: 0.95rem;
+    font-size: var(--fs-md);
     text-align: left;
     cursor: pointer;
 }
@@ -1654,7 +1669,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 .ges-waste__reason {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     color: var(--ges-text-2);
     background: transparent;
@@ -1670,11 +1685,11 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 /* Descuentos de la cuenta: el importe lo calcula el API. */
 .ges-tl > b, .ges-tl__free > b { min-width: 0; overflow-wrap: anywhere; }
-.ges-tl__price { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; font-size: 0.85rem; font-weight: 800; }
-.ges-tl__price del { color: var(--ges-text-3); font-size: 0.75rem; font-weight: 500; }
+.ges-tl__price { display: flex; flex-direction: column; align-items: flex-end; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); font-weight: 800; }
+.ges-tl__price del { color: var(--ges-text-3); font-size: var(--fs-xs); font-weight: 500; }
 .ges-tl__free { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.6rem; }
-.ges-tl .ges-promo-chip { grid-column: 1 / -1; justify-self: start; max-width: 100%; overflow-wrap: anywhere; padding: 0.15rem 0.5rem; border-radius: var(--radius-pill); background: #e3f3df; color: #315529; font-size: 0.75rem; font-weight: 800; }
-.ges-promo-total { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.8rem; margin-bottom: 0.3rem; }
+.ges-tl .ges-promo-chip { grid-column: 1 / -1; justify-self: start; max-width: 100%; overflow-wrap: anywhere; padding: 0.15rem 0.5rem; border-radius: var(--radius-pill); background: #e3f3df; color: #315529; font-size: var(--fs-xs); font-weight: 800; }
+.ges-promo-total { display: flex; justify-content: space-between; gap: 0.6rem; font-size: var(--fs-sm); margin-bottom: 0.3rem; }
 .ges-promo-total > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .ges-promo-total > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -1707,29 +1722,29 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     padding: 0.4rem 0.7rem;
     border-radius: 12px;
     background: var(--ges-panel-2);
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
     color: var(--ges-text-2);
 }
-.ges-group__title small { margin-left: 0.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ges-group__title small { font-size: inherit; margin-left: 0.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ges-group:first-of-type .ges-group__title { margin-top: 0.4rem; }
 
 /* Conteo corrido y acciones compactas: la lista empieza en la primera pantalla. */
 .ges-happened__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
-.ges-happened__btn, .ges-happened__btn.is-main, .ges-happened__btn.is-exit {
+.ges-happened__btn, .ges-happened__btn.is-exit {
     grid-column: auto; min-height: 64px; padding: .55rem .35rem; display: flex;
     flex-direction: column; align-items: center; justify-content: center; gap: .3rem; text-align: center;
 }
-.ges-happened__btn b, .ges-happened__btn.is-main b { font-size: .8rem; }
+.ges-happened__btn b { font-size: var(--fs-sm); }
 .ges-happened__btn small { display: none; }
-.ges-happened__btn svg, .ges-happened__btn.is-main svg { width: 20px; height: 20px; }
+.ges-happened__btn svg { width: 20px; height: 20px; }
 .ges-count { display: grid; gap: .8rem; min-width: 0; }
 .ges-count__select { display: flex !important; margin: 0; width: 100%; }
 .ges-count__row { display: grid; grid-template-columns: minmax(0, 1fr) 74px 80px; gap: .5rem; align-items: center; padding-block: .7rem; border-bottom: 1px solid var(--ges-line, #ddd); }
-.ges-count__row small { display: block; color: var(--ges-text-2); font-size: .75rem; overflow-wrap: anywhere; }
-.ges-count__row b { font-size: .9rem; overflow-wrap: anywhere; }
+.ges-count__row small { display: block; color: var(--ges-text-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.ges-count__row b { font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .ges-count__row input { width: 100%; min-width: 0; min-height: 44px; border: 2px solid var(--ges-line, #ccc); border-radius: 10px; background: white; padding: .4rem; color: var(--ink); font: inherit; font-size: 16px; }
 .ges-count__row input:focus { outline: 3px solid var(--mora); outline-offset: 1px; }
 

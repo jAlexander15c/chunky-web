@@ -33,7 +33,7 @@ const getSearchKey = (value: string) =>
     value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
 /** Apagado por falta de insumo (no a mano) y con receta al momento: se puede activar rápido. */
-const canQuickActivate = (product: ISaleAvailability) =>
+const isQuickActivatable = (product: ISaleAvailability) =>
     !product.isAvailable && product.productionMode === "MADE_TO_ORDER" && product.availabilityMode === "AUTOMATIC";
 
 const isInStateFilter = (product: ISaleAvailability, filter: StateFilter) =>
@@ -42,9 +42,10 @@ const isInStateFilter = (product: ISaleAvailability, filter: StateFilter) =>
 interface IGestionDisponibilidadProps {
     token: string;
     onSessionExpired: () => void;
+    canQuickActivate?: boolean;
 }
 
-export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDisponibilidadProps) => {
+export const GestionDisponibilidad = ({ token, onSessionExpired, canQuickActivate = true }: IGestionDisponibilidadProps) => {
     const [products, setProducts] = useState<ISaleAvailability[]>([]);
     const [search, setSearch] = useState("");
     const [categoryId, setCategoryId] = useState(ALL_CATEGORIES);
@@ -185,7 +186,7 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
                     onChange={(id) => changeFilter(() => setCategoryId(id))}
                 />
 
-                <div className="ges-tabs ges-tabs--flush fsheet-wide" aria-label="Categoría">
+                <div className="ges-tabs ges-tabs--flush fsheet-wide" role="group" aria-label="Categoría">
                     <button
                         type="button"
                         className="ges-tab"
@@ -209,7 +210,7 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
                     ))}
                 </div>
 
-                <div className="ges-avail-states" aria-label="Estado">
+                <div className="ges-avail-states" role="group" aria-label="Estado">
                     {STATE_FILTERS.map((option) => (
                         <button
                             key={option.id}
@@ -255,8 +256,8 @@ export const GestionDisponibilidad = ({ token, onSessionExpired }: IGestionDispo
                                         {product.availabilityMode === "MANUAL_ON" ? "Prendido a mano · no se apaga al faltar insumos · " : product.availabilityMode === "AUTOMATIC" ? "Sigue el inventario: se apaga si faltan insumos · " : ""}{product.categoryName}
                                         {product.price !== null ? ` · ${formatCash(product.price)}` : ""}
                                     </div>
-                                    {canQuickActivate(product) ? (
-                                        <button type="button" className="ges-btn ges-btn--solid ges-avail__quick" onClick={() => setActivating(product)}>
+                                    {canQuickActivate && isQuickActivatable(product) ? (
+                                        <button type="button" className="ges-btn ges-avail__quick" onClick={() => setActivating(product)}>
                                             Activar rápido
                                         </button>
                                     ) : null}

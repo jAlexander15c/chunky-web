@@ -32,8 +32,7 @@ import {
 } from "@/helpers";
 import type { ISupplyStatus, SupplyCategory } from "@/helpers";
 
-import { GestionDisponibilidad } from "./disponibilidad";
-import { GestionOpciones } from "./disponibilidad-opciones";
+import { DisponibilidadTabs } from "./disponibilidad-tabs";
 import { ExpiredLotsDialog } from "./expired-lots-dialog";
 import { InventoryExitDialog } from "./inventory-exit-dialog";
 import { ProduceSupplyDialog } from "./produce-supply-dialog";
@@ -58,9 +57,6 @@ const VIEW_LABEL: Record<View, string> = {
     disponibilidad: "Disponibilidad",
     recetas: "Recetas",
 };
-
-/** Dentro de Disponibilidad: productos u opciones de modificador. */
-type AvailabilityView = "productos" | "opciones";
 
 const CATEGORIES: SupplyCategory[] = ["alimento", "limpieza", "mantenimiento"];
 
@@ -165,9 +161,6 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     const [movements, setMovements] = useState<IWasteMovement[]>([]);
     const [expiredLots, setExpiredLots] = useState<IExpiredLot[]>([]);
     const [view, setView] = useState<View>("productos");
-    const [availabilityView, setAvailabilityView] = useState<AvailabilityView>("productos");
-    // Se muestra en la pestaña Opciones; se conoce recien al abrirla
-    const [soldOutOptions, setSoldOutOptions] = useState<number | null>(null);
     const [category, setCategory] = useState<SupplyCategory>("alimento");
     const [isShoppingListOpen, setIsShoppingListOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -321,7 +314,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         <section className="ges-happened" aria-labelledby="ges-happened-title">
             <h2 id="ges-happened-title">¿Qué pasó?</h2>
             <div className="ges-happened__grid">
-                <button type="button" className="ges-happened__btn is-main" onClick={() => setPending({ kind: "arrival" })}>
+                <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "arrival" })}>
                     <QuickIcon>
                         <path d="M3 7l9-4 9 4v10l-9 4-9-4z" />
                         <path d="M3 7l9 4 9-4M12 11v10" />
@@ -467,7 +460,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     <div className="ges-acts ges-acts--two">
                         <button
                             type="button"
-                            className="ges-btn ges-btn--solid"
+                            className="ges-btn"
                             onClick={() => setPending({ kind: isBatch ? "arrival" : "production", product })}
                         >
                             {isBatch ? "+ Lote" : "Llegó un lote"}
@@ -530,67 +523,27 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     if (view === "recetas") {
         content = <GestionRecetas token={token} onSessionExpired={onSessionExpired} onSuppliesChanged={() => void loadAll()} />;
     } else if (view === "disponibilidad") {
-        content = (
-            <>
-                <div className="ges-tabs ges-avail-kind" role="tablist" onKeyDown={handleTabKeys} aria-label="Qué vas a prender o apagar">
-                    <button
-                        type="button"
-                        role="tab"
-                        className="ges-tab"
-                        aria-selected={availabilityView === "productos"}
-                        onClick={() => setAvailabilityView("productos")}
-                    >
-                        Productos
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        className="ges-tab"
-                        aria-selected={availabilityView === "opciones"}
-                        onClick={() => setAvailabilityView("opciones")}
-                    >
-                        Opciones
-                        {soldOutOptions ? <small className="ges-avail-kind__count">{soldOutOptions} agotada{soldOutOptions === 1 ? "" : "s"}</small> : null}
-                    </button>
-                </div>
-                {availabilityView === "opciones" ? (
-                    <GestionOpciones token={token} onSessionExpired={onSessionExpired} onSoldOutCountChange={setSoldOutOptions} />
-                ) : (
-                    <GestionDisponibilidad token={token} onSessionExpired={onSessionExpired} />
-                )}
-            </>
-        );
+        content = <DisponibilidadTabs token={token} onSessionExpired={onSessionExpired} />;
     } else {
         const isProducts = view === "productos";
 
         content = (
             <>
                 {view === "comprados" ? (
-                    <>
-                        <SheetSelect<SupplyCategory>
-                            label="Qué insumos"
-                            className="ges-select"
-                            value={category}
-                            options={CATEGORIES.map((option) => ({ id: option, label: SUPPLY_CATEGORY_LABEL[option], count: counts[option] }))}
-                            onChange={openCategory}
-                        />
-
-                        <div className="ges-tabs ges-tabs--inv fsheet-wide" role="tablist" onKeyDown={handleTabKeys} aria-label="Qué insumos">
-                            {CATEGORIES.map((option) => (
-                                <button
-                                    key={option}
-                                    type="button"
-                                    role="tab"
-                                    className="ges-tab"
-                                    aria-selected={category === option}
-                                    onClick={() => openCategory(option)}
-                                >
-                                    {SUPPLY_CATEGORY_LABEL[option]}
-                                    <small>{counts[option]}</small>
-                                </button>
-                            ))}
-                        </div>
-                    </>
+                    <div className="ges-kinds" role="group" aria-label="Qué insumos">
+                        {CATEGORIES.map((option) => (
+                            <button
+                                key={option}
+                                type="button"
+                                className="ges-tab"
+                                aria-pressed={category === option}
+                                onClick={() => openCategory(option)}
+                            >
+                                {SUPPLY_CATEGORY_LABEL[option]}
+                                <small>{counts[option]}</small>
+                            </button>
+                        ))}
+                    </div>
                 ) : null}
 
                 <main className="ges-main ges-main--inv">

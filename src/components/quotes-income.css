@@ -25,7 +25,7 @@
 
 .qi-range {
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--text-soft);
 }
@@ -47,7 +47,7 @@
     border-radius: var(--radius-pill);
     background: transparent;
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     color: var(--text-soft);
     cursor: pointer;
@@ -66,7 +66,7 @@
     border-radius: 12px;
     background: var(--qi-crit-bg);
     color: var(--qi-crit);
-    font-size: 0.88rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
 }
 
@@ -118,7 +118,7 @@
 }
 
 .qi-tile__label {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -135,7 +135,7 @@
 }
 
 .qi-tile__detail {
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     color: var(--text-soft);
 }
 
@@ -160,7 +160,7 @@
     margin-right: 0.3rem;
     padding: 0.05rem 0.45rem;
     border-radius: var(--radius-pill);
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
 }
 
@@ -203,7 +203,7 @@
 
 .qi-h {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -213,7 +213,7 @@
 .qi-legend {
     display: flex;
     gap: 0.9rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     color: var(--text-soft);
 }
@@ -242,7 +242,7 @@
 
 .qi-chart__label {
     fill: var(--text-soft);
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -263,7 +263,7 @@
     display: grid;
     gap: 0.5rem;
     margin: 0;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
 }
 
 .qi-sources div {
@@ -281,7 +281,7 @@
 
 .qi-note {
     margin: 0;
-    font-size: 0.76rem;
+    font-size: var(--fs-xs);
     color: var(--text-soft);
 }
 
@@ -292,14 +292,14 @@
 .qi-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.88rem;
+    font-size: var(--fs-sm);
     font-variant-numeric: tabular-nums;
 }
 
 .qi-table thead th {
     padding: 0 0.5rem 0.5rem 0;
     border-bottom: 2px solid var(--qi-line);
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-align: left;

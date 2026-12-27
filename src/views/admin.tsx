@@ -235,6 +235,19 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
             <header className="adm-bar">
                 <div className="adm-bar__in">
                     <img className="adm-bar__logo" src={LOGO_SRC} alt="Chunky Bites Bakery" width={140} height={42} />
+                    {/* En el teléfono va en lugar del logo: se cambia de sección desde cualquier punto de la página */}
+                    <button type="button" className="adm-nav-trigger" aria-haspopup="dialog" onClick={() => setIsNavOpen(true)}>
+                        <SectionIcon icon={sectionInfo.icon} />
+                        <span className="adm-nav-trigger__text">
+                            <small>{ADMIN_GROUPS.find((group) => group.sections.some((one) => one.id === section))?.label}</small>
+                            <b>{sectionInfo.label}</b>
+                        </span>
+                        {ADMIN_SECTIONS.some((one) => one.id !== section && getSectionBadge(one.id)) ? (
+                            <span className="adm-nav-trigger__dot" aria-label="Hay pendientes en otras secciones" />
+                        ) : null}
+                        {getSectionBadge(section)}
+                        <SheetChevron />
+                    </button>
                     <span className="adm-bar__where">{personName ? `${today} · ${personName}` : today}</span>
                     {openIncidents > 0 ? (
                         <button
@@ -283,19 +296,6 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
                         </div>
                     ) : null}
                 </nav>
-
-                <button type="button" className="adm-nav-trigger" aria-haspopup="dialog" onClick={() => setIsNavOpen(true)}>
-                    <SectionIcon icon={sectionInfo.icon} />
-                    <span className="adm-nav-trigger__text">
-                        <small>{ADMIN_GROUPS.find((group) => group.sections.some((one) => one.id === section))?.label}</small>
-                        <b>{sectionInfo.label}</b>
-                    </span>
-                    {ADMIN_SECTIONS.some((one) => one.id !== section && getSectionBadge(one.id)) ? (
-                        <span className="adm-nav-trigger__dot" aria-label="Hay pendientes en otras secciones" />
-                    ) : null}
-                    {getSectionBadge(section)}
-                    <SheetChevron />
-                </button>
 
                 {isNavOpen ? (
                     <FullSheet title="Ir a…" onClose={closeNav}>

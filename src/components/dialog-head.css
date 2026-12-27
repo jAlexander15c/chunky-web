@@ -13,7 +13,7 @@
     flex: 1 1 0;
     min-width: 0;
     margin: 0;
-    font-size: 1.25rem;
+    font-size: var(--fs-lg);
     font-weight: 700;
     color: var(--ink);
     overflow-wrap: anywhere;

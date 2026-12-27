@@ -118,6 +118,14 @@ const ChevronIcon = ({ isOpen }: { isOpen: boolean }) => (
     </svg>
 );
 
+/** Texto de un aviso de la cabecera: completo en pantalla ancha, corto en el teléfono. */
+const ChipText = ({ full, short }: { full: string; short: string }) => (
+    <>
+        <span className="ges-chip__full">{full}</span>
+        <span className="ges-chip__short">{short}</span>
+    </>
+);
+
 const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGestionShellProps) => {
     const navigate = useNavigate();
     useUnsavedNavigation();
@@ -383,23 +391,28 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                         <p className="ges-top__sub">{current.sub}</p>
                     </div>
                     <div className="ges-top__right">
+                        {/* En el teléfono la cabecera es una sola fila: lo que está bien no ocupa lugar (is-wide) */}
                         {current.id === "pedidos" && isCaja ? (
-                            <>
-                                <span className={`ges-chip${kitchen.offlineSince !== null ? " is-off" : ""}`} role="status">
-                                    <i aria-hidden="true" />
-                                    {kitchen.offlineSince !== null ? "Sin conexión" : "En línea"}
-                                </span>
-                            </>
+                            <span className={`ges-chip${kitchen.offlineSince !== null ? " is-off" : " is-wide"}`} role="status">
+                                <i aria-hidden="true" />
+                                {kitchen.offlineSince !== null ? "Sin conexión" : "En línea"}
+                            </span>
                         ) : null}
                         {isSoundMissing || areAlertsMissing ? (
-                            <button type="button" className="ges-chip is-off" disabled={alerts.isSaving} onClick={activateSoundAndAlerts}>
+                            <button
+                                type="button"
+                                className="ges-chip is-off"
+                                aria-label={alerts.isSaving ? "Activando avisos" : soundAlertsLabel}
+                                disabled={alerts.isSaving}
+                                onClick={activateSoundAndAlerts}
+                            >
                                 <i aria-hidden="true" />
-                                {alerts.isSaving ? "Activando…" : soundAlertsLabel}
+                                <ChipText full={alerts.isSaving ? "Activando…" : soundAlertsLabel} short="Avisos" />
                             </button>
                         ) : isCaja || canReceiveAlerts ? (
                             <span className="ges-chip" role="status">
                                 <i aria-hidden="true" />
-                                {activeSoundAlertsLabel}
+                                <ChipText full={activeSoundAlertsLabel} short="Avisos" />
                             </span>
                         ) : null}
                         {tracking.status !== "off" ? (
@@ -408,12 +421,15 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                                 role="status"
                             >
                                 <i aria-hidden="true" />
-                                {tracking.status === "sharing" ? "Compartiendo ubicación" : "Ubicación sin compartir"}
+                                <ChipText
+                                    full={tracking.status === "sharing" ? "Compartiendo ubicación" : "Ubicación sin compartir"}
+                                    short={tracking.status === "sharing" ? "Ubicación" : "Sin ubicación"}
+                                />
                             </span>
                         ) : null}
                         {/* Dentro de Caja la barra del turno ya lo dice */}
                         {roles.includes("caja") && current.id !== "caja" ? (
-                            <span className={`ges-chip${shift ? "" : " is-off"}`} role="status">
+                            <span className={`ges-chip is-wide${shift ? "" : " is-off"}`} role="status">
                                 <i aria-hidden="true" />
                                 {shift ? `Turno abierto · ${formatCash(shift.expected)}` : "Sin turno abierto"}
                             </span>

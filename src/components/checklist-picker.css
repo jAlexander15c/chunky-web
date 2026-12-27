@@ -3,7 +3,7 @@
 .cpick { display: grid; gap: 0.5rem; min-width: 0; }
 
 .cpick__label {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -23,7 +23,7 @@
     background: var(--sky);
     color: var(--ink);
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     cursor: pointer;
 }
@@ -42,7 +42,7 @@
     background: #fff;
     color: var(--ink);
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--fs-md);
 }
 
 .cpick__only {
@@ -54,7 +54,7 @@
     background: #fff;
     color: var(--ink);
     font: inherit;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     cursor: pointer;
 }
@@ -75,7 +75,7 @@
     gap: 0.6rem;
     min-height: 46px;
     padding: 0.45rem 0.85rem;
-    font-size: 0.92rem;
+    font-size: var(--fs-sm);
     font-weight: 600;
     cursor: pointer;
 }
@@ -83,10 +83,10 @@
 .cpick__row + .cpick__row { border-top: 1px solid #e4dec6; }
 .cpick__row input { width: 18px; height: 18px; flex: none; accent-color: var(--mora); }
 .cpick__row span { flex: 1; min-width: 0; }
-.cpick__row small { font-size: 0.75rem; color: var(--text-soft); white-space: nowrap; }
-.cpick__row em { font-style: normal; font-size: 0.78rem; color: var(--text-soft); font-variant-numeric: tabular-nums; }
+.cpick__row small { font-size: var(--fs-xs); color: var(--text-soft); white-space: nowrap; }
+.cpick__row em { font-style: normal; font-size: var(--fs-xs); color: var(--text-soft); font-variant-numeric: tabular-nums; }
 
-.cpick__empty { margin: 0; padding: 0.7rem 0.85rem; font-size: 0.85rem; color: var(--text-soft); }
+.cpick__empty { margin: 0; padding: 0.7rem 0.85rem; font-size: var(--fs-sm); color: var(--text-soft); }
 
 .cpick__input:focus-visible,
 .cpick__only:focus-visible,

@@ -26,8 +26,8 @@
 .dlv-row.is-new { border-color: var(--dlv-wa); box-shadow: 0 0 0 3px var(--dlv-wa-bg); }
 
 .dlv-row__top { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-.dlv-row__top b { font-size: 0.98rem; font-weight: 800; }
-.dlv-row__meta { font-size: 0.75rem; color: var(--ges-text-2); font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+.dlv-row__top b { font-size: var(--fs-md); font-weight: 800; }
+.dlv-row__meta { font-size: var(--fs-xs); color: var(--ges-text-2); font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
 
 /* Aviso del repartidor: su ubicación sale mientras la pantalla esté abierta */
 .dlv-sharing {
@@ -37,10 +37,10 @@
     border-radius: 16px;
     background: var(--ink);
     color: var(--crema);
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
 }
 
-.dlv-sharing b { display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; }
+.dlv-sharing b { display: flex; align-items: center; gap: 0.5rem; font-size: var(--fs-sm); }
 .dlv-sharing i { width: 9px; height: 9px; border-radius: 50%; background: #5fd08f; animation: dlv-live 1.6s ease-in-out infinite; }
 .dlv-sharing span { color: var(--sky); }
 .dlv-sharing.is-off { background: var(--ges-crit); }
@@ -51,8 +51,8 @@
 /* Ficha */
 .dlv-dialog { width: min(480px, 100%); }
 .dlv-dialog__head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
-.dlv-dialog__meta { margin: -0.4rem 0 0; font-size: 0.75rem; color: var(--ges-text-2); }
-.dlv-dialog .ges-field input { font-size: 0.95rem; font-weight: 600; }
+.dlv-dialog__meta { margin: -0.4rem 0 0; font-size: var(--fs-xs); color: var(--ges-text-2); }
+.dlv-dialog .ges-field input { font-size: var(--fs-md); font-weight: 600; }
 
 /* Enlaces con forma de botón (WhatsApp, Maps, enviar el enlace) */
 .dlv-dialog a.ges-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
@@ -70,7 +70,7 @@
 .dlv-seg button {
     font: inherit;
     font-weight: 800;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     border: 0;
     border-radius: 999px;
     padding: 0.5rem;
@@ -95,15 +95,15 @@
     border-radius: 12px;
     background: var(--ges-good-bg);
     color: var(--ges-good);
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
 }
 
 .dlv-point code { font-family: ui-monospace, Consolas, monospace; color: var(--ink); font-weight: 600; }
-.dlv-point a, .dlv-point button { font: inherit; font-size: 0.75rem; color: var(--mora); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.dlv-point a, .dlv-point button { font: inherit; font-size: var(--fs-xs); color: var(--mora); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
 
 .dlv-point span { font-weight: 800; color: inherit; }
-.dlv-point em { flex-basis: 100%; font-style: normal; font-size: 0.75rem; }
+.dlv-point em { flex-basis: 100%; font-style: normal; font-size: var(--fs-xs); }
 .dlv-point.is-far { background: var(--ges-warn-bg); color: var(--ges-warn); }
 .dlv-point.is-out { background: var(--ges-crit-bg); color: var(--ges-crit); }
 
@@ -121,23 +121,23 @@
     background: var(--ges-warn-bg);
     color: var(--ges-warn);
     font-weight: 800;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
 }
 
-.dlv-carry b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.dlv-carry b { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
 
-.dlv-dest { display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--ges-panel-2); font-size: 0.85rem; }
-.dlv-dest b { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
+.dlv-dest { display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--ges-panel-2); font-size: var(--fs-sm); }
+.dlv-dest b { font-size: var(--fs-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
 
 .dlv-track { display: grid; gap: 0.4rem; padding: 0.7rem; border-radius: 14px; background: var(--sky); }
-.dlv-track code { font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; overflow-wrap: anywhere; }
+.dlv-track code { font-family: ui-monospace, Consolas, monospace; font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .dlv-track .ges-acts { grid-template-columns: 1fr 1.6fr; }
 .dlv-track a { text-decoration: none; text-align: center; }
 
 
 .dlv-minor { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
 .dlv-minor:empty { display: none; }
-.dlv-cancel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.78rem; font-weight: 700; }
+.dlv-cancel { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: var(--fs-xs); font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
     .dlv-row { transition: none; }

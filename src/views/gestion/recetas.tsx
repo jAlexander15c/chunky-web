@@ -420,13 +420,12 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
     };
 
     const kindSwitch = (
-        <div className="ges-tabs ges-avail-kind" role="tablist" onKeyDown={handleTabKeys} aria-label="Recetas de">
+        <div className="ges-seg ges-seg--sub" role="tablist" onKeyDown={handleTabKeys} aria-label="Recetas de">
             {(["productos", "elaborados"] as RecipeKind[]).map((option) => (
                 <button
                     key={option}
                     type="button"
                     role="tab"
-                    className="ges-tab"
                     aria-selected={kind === option}
                     onClick={() => openKind(option)}
                 >

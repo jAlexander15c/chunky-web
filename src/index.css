@@ -67,6 +67,14 @@
   --mantequilla: #f8e3af;
   --crema: #fcfae9;
 
+  /* Seis tamaños de letra para las pantallas del equipo: 12, 14, 16, 18, 22 y 30 */
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.875rem;
+
   /* Tokens de shadcn; la marca se mantiene en modo claro. */
   --background: var(--crema);
   --foreground: var(--ink);

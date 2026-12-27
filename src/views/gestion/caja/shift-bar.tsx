@@ -1,10 +1,12 @@
 import { useCallback, useState } from "react";
 
 import { FullSheet } from "@/components";
-import { formatCash, registerCashMovement } from "@/helpers";
-import type { IShiftDetail } from "@/helpers";
+import { formatCash, getShiftEntries, registerCashMovement } from "@/helpers";
+import type { IShiftDetail, IShiftTicket } from "@/helpers";
 import { GestionTurno } from "../turno";
 import { MovementDialog } from "../turno/movement-dialog";
+import { RefundDialog } from "../turno/refund-dialog";
+import { ShiftTicketsCard } from "../turno/shift-tickets-card";
 import { CASH_DIALOG } from "../turno/helpers";
 
 export type ShiftSheet = "ver" | "abrir" | "cerrar";
@@ -26,13 +28,16 @@ interface IShiftBarProps {
 
 /**
  * Barra del turno arriba de las mesas: quién lo abrió y cuánto efectivo se espera, con los botones
- * para abrir, mover efectivo, ver el detalle y cerrar. El detalle, la apertura y el cierre son los de
+ * para abrir, mover efectivo, ver lo cobrado (y reembolsar), ver el detalle y cerrar. El detalle, la apertura y el cierre son los de
  * siempre (GestionTurno) dentro de una hoja.
  */
 export const ShiftBar = ({ token, shift, initialSheet = null, onShiftChange, onSessionExpired }: IShiftBarProps) => {
     const [sheet, setSheet] = useState<ShiftSheet | null>(initialSheet);
     const [movement, setMovement] = useState<"entrada" | "salida" | null>(null);
+    const [isPaidOpen, setIsPaidOpen] = useState(false);
+    const [refunding, setRefunding] = useState<IShiftTicket | null>(null);
     const closeSheet = useCallback(() => setSheet(null), []);
+    const closePaid = useCallback(() => setIsPaidOpen(false), []);
 
     return (
         <div className="ges-shiftbar" role="region" aria-label="Turno">
@@ -51,6 +56,9 @@ export const ShiftBar = ({ token, shift, initialSheet = null, onShiftChange, onS
                     <>
                         <button type="button" className="ges-btn ges-btn--sm" onClick={() => setMovement("entrada")}>Entrada</button>
                         <button type="button" className="ges-btn ges-btn--sm" onClick={() => setMovement("salida")}>Sacar efectivo</button>
+                        <button type="button" className="ges-btn ges-btn--sm" aria-haspopup="dialog" onClick={() => setIsPaidOpen(true)}>
+                            Cobradas · {getShiftEntries(shift).length}
+                        </button>
                         <button type="button" className="ges-btn ges-btn--sm" onClick={() => setSheet("ver")}>Ver turno</button>
                         <button type="button" className="ges-btn ges-btn--sm ges-btn--solid" onClick={() => setSheet("cerrar")}>Cerrar caja</button>
                     </>
@@ -72,6 +80,26 @@ export const ShiftBar = ({ token, shift, initialSheet = null, onShiftChange, onS
                         />
                     )}
                 </FullSheet>
+            ) : null}
+
+            {isPaidOpen && shift ? (
+                <FullSheet title="Cobradas en este turno" onClose={closePaid}>
+                    {() => <ShiftTicketsCard shift={shift} onRefund={setRefunding} />}
+                </FullSheet>
+            ) : null}
+
+            {/* Después de la hoja: así queda encima de ella y al terminar se vuelve a la lista */}
+            {refunding ? (
+                <RefundDialog
+                    token={token}
+                    ticket={refunding}
+                    onClose={() => setRefunding(null)}
+                    onSessionExpired={onSessionExpired}
+                    onRefunded={(next) => {
+                        onShiftChange(next);
+                        setRefunding(null);
+                    }}
+                />
             ) : null}
 
             {movement ? (

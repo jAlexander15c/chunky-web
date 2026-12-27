@@ -9,7 +9,7 @@
     background: transparent;
     color: var(--mora);
     font: inherit;
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     cursor: pointer;
 }

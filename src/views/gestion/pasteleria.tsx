@@ -37,13 +37,12 @@ export const GestionPasteleria = ({ token, onSessionExpired }: IGestionPasteleri
                 onChange={changeTab}
             />
 
-            <div className="ges-tabs fsheet-wide" role="tablist" onKeyDown={handleTabKeys} aria-label="Repostería">
+            <div className="ges-seg ges-seg--four fsheet-wide" role="tablist" onKeyDown={handleTabKeys} aria-label="Repostería">
                 {TABS.map((one) => (
                     <button
                         key={one.id}
                         type="button"
                         role="tab"
-                        className="ges-tab"
                         aria-selected={tab === one.id}
                         onClick={() => changeTab(one.id)}
                     >

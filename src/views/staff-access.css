@@ -26,7 +26,7 @@
     align-items: center;
     gap: 0.6rem;
     color: var(--text-soft);
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -53,7 +53,7 @@
     color: #8d5d0c;
     border-radius: 14px;
     padding: 0.7rem 0.8rem;
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     line-height: 1.45;
     margin: 0 0 1rem;
 }
@@ -65,7 +65,7 @@
 .sa-steps i { width: 28px; height: 4px; border-radius: 4px; background: var(--sky); }
 .sa-steps i.is-on { background: var(--mora); }
 
-.sa-hint { font-size: 0.75rem; color: var(--text-soft); margin: 0.8rem 0 0; }
+.sa-hint { font-size: var(--fs-xs); color: var(--text-soft); margin: 0.8rem 0 0; }
 
 /* Mi acceso */
 .sa-panel { display: grid; gap: 1rem; max-width: 640px; }
@@ -83,9 +83,9 @@
     align-content: start;
 }
 
-.sa-block h3 { margin: 0; font-size: 0.95rem; font-weight: 800; color: var(--ink); }
+.sa-block h3 { margin: 0; font-size: var(--fs-md); font-weight: 800; color: var(--ink); }
 
-.sa-muted { margin: 0; font-size: 0.8rem; line-height: 1.5; color: var(--text-soft); }
+.sa-muted { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--text-soft); }
 
 .sa-row { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .sa-row h3 { margin-right: auto; }
@@ -99,17 +99,17 @@
     gap: 0.6rem;
     padding: 0.55rem 0;
     border-top: 1px dashed #e4dec6;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
 }
 
 .sa-devices li:first-child { border-top: 0; }
 .sa-devices li > span { margin-right: auto; min-width: 0; }
-.sa-devices small { display: block; font-weight: 600; font-size: 0.75rem; color: var(--text-soft); }
+.sa-devices small { display: block; font-weight: 600; font-size: var(--fs-xs); color: var(--text-soft); }
 
 .sa-pill {
     justify-self: start;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     border-radius: 999px;
     padding: 0.2rem 0.7rem;
@@ -123,7 +123,7 @@
 .sa-pin-form label { display: grid; gap: 0.25rem; max-width: 220px; }
 
 .sa-pin-form label > span {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -132,7 +132,7 @@
 
 .sa-pin-form input {
     font: inherit;
-    font-size: 1.2rem;
+    font-size: var(--fs-lg);
     font-weight: 800;
     letter-spacing: 0.35em;
     padding: 0.5rem 0.7rem;

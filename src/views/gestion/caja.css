@@ -55,16 +55,16 @@
     .ges-table:hover:not(:disabled), .ges-prod:hover:not(:disabled) { border-color: var(--mora); box-shadow: var(--ops-shadow-2); }
 }
 
-.ges-table__n { font-weight: 800; font-size: 1.05rem; }
+.ges-table__n { font-weight: 800; font-size: var(--fs-md); }
 /* A nombre de quién va el pedido para llevar */
-.ges-table__who { font-weight: 700; font-size: 0.78rem; color: var(--ops-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ges-table__free { font-size: 0.78rem; color: var(--ops-text-3); font-weight: 700; }
+.ges-table__who { font-weight: 700; font-size: var(--fs-xs); color: var(--ops-text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ges-table__free { font-size: var(--fs-xs); color: var(--ops-text-3); font-weight: 700; }
 
 /* Para llevar va arriba y siempre se puede abrir uno más: puede haber varios a la vez */
 .ges-tables__group {
     margin: 0;
     padding: 1rem var(--gutter) 0;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -85,15 +85,15 @@
     box-shadow: none;
 }
 
-.ges-table--new b { font-size: 1.9rem; line-height: 1; font-weight: 700; }
-.ges-table--new span { font-weight: 800; font-size: 0.9rem; }
-.ges-table__t { font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-.ges-table__m { font-size: 0.75rem; color: var(--ops-text-2); font-weight: 700; }
+.ges-table--new b { font-size: var(--fs-2xl); line-height: 1; font-weight: 700; }
+.ges-table--new span { font-weight: 800; font-size: var(--fs-sm); }
+.ges-table__t { font-size: var(--fs-xl); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.ges-table__m { font-size: var(--fs-xs); color: var(--ops-text-2); font-weight: 700; }
 
 .ges-table__pend,
 .ges-table__due,
 .ges-table__ok {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -104,8 +104,8 @@
 .ges-table__pend { color: var(--ops-warn); background: var(--ops-warn-bg); padding: 0.05rem 0.45rem; border-radius: var(--radius-pill); }
 .ges-table__ok { color: var(--ops-good); }
 .ges-table__due { color: var(--ops-warn); }
-.ges-table__paid { font-size: 0.75rem; font-weight: 800; color: var(--ops-warn); font-variant-numeric: tabular-nums; }
-.ges-table__accounts { justify-self: start; font-size: 0.75rem; font-weight: 800; color: var(--ops-warn); background: var(--ops-warn-bg); padding: 0.05rem 0.45rem; border-radius: var(--radius-pill); }
+.ges-table__paid { font-size: var(--fs-xs); font-weight: 800; color: var(--ops-warn); font-variant-numeric: tabular-nums; }
+.ges-table__accounts { justify-self: start; font-size: var(--fs-xs); font-weight: 800; color: var(--ops-warn); background: var(--ops-warn-bg); padding: 0.05rem 0.45rem; border-radius: var(--radius-pill); }
 
 /* ============ Catálogo y cuenta ============ */
 
@@ -128,7 +128,7 @@
     /* Tres por fila con la foto arriba: se reconoce más rápido de lo que se lee */
     .ges-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; }
     .ges-grid .ges-prod__txt { padding: 0.4rem 0.5rem 0.55rem; }
-    .ges-grid .ges-prod b { font-size: 0.8rem; overflow-wrap: anywhere; }
+    .ges-grid .ges-prod b { font-size: var(--fs-sm); overflow-wrap: anywhere; }
 }
 
 .ges-prod {
@@ -166,15 +166,15 @@
     display: grid;
     place-items: center;
     font-weight: 800;
-    font-size: 1.4rem;
+    font-size: var(--fs-xl);
     letter-spacing: 0.02em;
     color: var(--mora);
 }
 
 .ges-prod__txt { display: grid; gap: 0.15rem; align-content: start; padding: 0.55rem 0.7rem 0.7rem; }
-.ges-prod b { font-weight: 800; font-size: 0.86rem; line-height: 1.25; }
+.ges-prod b { font-weight: 800; font-size: var(--fs-sm); line-height: 1.25; }
 .ges-prod__txt > span { font-weight: 800; color: var(--mora); font-variant-numeric: tabular-nums; }
-.ges-prod em { font-style: normal; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ops-text-3); }
+.ges-prod em { font-style: normal; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ops-text-3); }
 
 /* La cuenta es una tarjeta sólida; lo único que flota (en vidrio) es el total con sus botones */
 .ges-ticket {
@@ -204,7 +204,7 @@
 
 .ges-ticket__head h2 {
     margin: 0;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -215,7 +215,7 @@
 
 .ges-grp {
     margin: 0.6rem 0 0.1rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -251,19 +251,19 @@
 
 /* Cobrar es la única acción primaria; el resto es secundaria. Todo con toque grande */
 .ges-account .ges-btn:not(.ges-btn--sm) { min-height: var(--ops-tap-lg); }
-.ges-ticket__foot .ges-btn--solid { font-size: 1.02rem; }
+.ges-ticket__foot .ges-btn--solid { font-size: var(--fs-md); }
 
 /* iPad acostado: el pie apretado para que la lista de platos no quede en un hilo.
    Cobrar sigue en 52; las secundarias bajan al mínimo de 44 */
 @media (min-width: 900px) and (max-height: 860px) {
     .ges-ticket__foot { padding: 0.7rem 0.85rem; gap: 0.4rem; margin: 0.5rem; }
     .ges-ticket__foot .ges-btn:not(.ges-btn--solid) { min-height: var(--ops-tap); padding-block: 0.4rem; }
-    .ges-ticket__foot .ges-total b { font-size: 1.6rem; }
+    .ges-ticket__foot .ges-total b { font-size: var(--fs-xl); }
 }
 
 .ges-total { display: flex; justify-content: space-between; align-items: baseline; }
-.ges-total span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ops-text-2); }
-.ges-total b { font-size: 1.9rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.ges-total span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ops-text-2); }
+.ges-total b { font-size: var(--fs-2xl); font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
 /* ============ Cuentas de una mesa ============ */
 
@@ -285,11 +285,11 @@
     cursor: pointer;
 }
 
-.ges-account-chip b { font-size: 0.8rem; font-weight: 800; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ges-account-chip span { font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ops-text-2); }
+.ges-account-chip b { font-size: var(--fs-sm); font-weight: 800; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ges-account-chip span { font-size: var(--fs-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ops-text-2); }
 .ges-account-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--crema); }
 .ges-account-chip[aria-pressed="true"] span { color: var(--crema); }
-.ges-account-chip.is-add { border-style: dashed; place-items: center; font-size: 0.78rem; font-weight: 800; }
+.ges-account-chip.is-add { border-style: dashed; place-items: center; font-size: var(--fs-xs); font-weight: 800; }
 .ges-account-chip:disabled { opacity: 0.45; cursor: default; }
 
 /* ============ Barra del turno y filtros de Caja ============ */
@@ -314,7 +314,7 @@
     margin: 0;
     min-width: 0;
     flex: 1 1 240px;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     color: var(--ges-text-2);
 }
 
@@ -323,10 +323,11 @@
 .ges-shiftbar__state b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .ges-shiftbar__acts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 
-/* En el teléfono los cuatro botones caben en una sola fila bajo el texto */
+/* En el teléfono van de dos en dos y Cerrar caja, a lo ancho */
 @media (max-width: 520px) {
-    .ges-shiftbar__acts { flex: 1 1 100%; flex-wrap: nowrap; gap: 0.3rem; }
-    .ges-shiftbar__acts .ges-btn { flex: 1 1 auto; padding-inline: 0.4rem; font-size: 0.78rem; white-space: nowrap; }
+    .ges-shiftbar__acts { flex: 1 1 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ges-shiftbar__acts .ges-btn { padding-inline: 0.4rem; }
+    .ges-shiftbar__acts .ges-btn--solid { grid-column: 1 / -1; }
 }
 
 .ges-cajafilters {
@@ -338,8 +339,13 @@
 }
 
 .ges-cajafilters .ges-seg { flex: 1 1 280px; margin: 0; max-width: 460px; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(5.4rem, 1fr)); }
-.ges-cajafilters .ges-seg button { font-size: 0.78rem; padding: 0 0.3rem; line-height: 1.15; }
-.ges-cajafilters > .ges-btn { flex: none; }
+.ges-cajafilters .ges-seg button { font-size: var(--fs-xs); padding: 0 0.3rem; line-height: 1.15; }
+.ges-cajafilters__acts { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+@media (max-width: 520px) {
+    .ges-cajafilters__acts { flex: 1 1 100%; }
+    .ges-cajafilters__acts .ges-btn { flex: 1 1 8rem; padding-inline: 0.4rem; }
+}
 
 /* ============ Caja en una columna (< 900 px): buscador, barra de cuenta y ticket en hoja ============ */
 
@@ -366,7 +372,7 @@
     box-shadow: var(--ops-shadow-3);
 }
 
-.ges-accountbar .ges-btn { min-height: var(--ops-tap-lg); padding-inline: 0.8rem; font-size: 1.02rem; flex: 1; }
+.ges-accountbar .ges-btn { min-height: var(--ops-tap-lg); padding-inline: 0.8rem; font-size: var(--fs-md); flex: 1; }
 .ges-accountbar .ges-btn--solid { flex: 1.5; }
 
 .ges-accountbar__sum {
@@ -388,8 +394,8 @@
 
 .ges-accountbar__sum svg { width: 1.5rem; height: 1.5rem; flex: 0 0 auto; }
 .ges-accountbar__sum span { flex: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 0.6rem; min-width: 0; }
-.ges-accountbar__sum small { font-size: 0.88rem; font-weight: 700; color: var(--ops-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ges-accountbar__sum b { font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ges-accountbar__sum small { font-size: var(--fs-sm); font-weight: 700; color: var(--ops-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ges-accountbar__sum b { font-size: var(--fs-lg); font-weight: 800; font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-transparency: reduce) {
     .ges-accountbar { background: var(--ops-card); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -408,5 +414,4 @@
 /* Con letra grande los botones del turno bajan de fila en vez de salirse */
 .ges-shiftbar__acts, .ges-shiftbar__acts .ges-btn { min-width: 0; }
 .ges-shiftbar__acts { flex-wrap: wrap; }
-.ges-shiftbar__acts .ges-btn, .ges-cajafilters > .ges-btn { white-space: normal; }
-.ges-cajafilters > .ges-btn { flex: 0 1 auto; max-width: 100%; }
+.ges-shiftbar__acts .ges-btn, .ges-cajafilters__acts .ges-btn { white-space: normal; max-width: 100%; }

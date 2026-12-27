@@ -131,7 +131,7 @@
 }
 
 .ops-empty img { width: 56px; height: 56px; object-fit: contain; flex: none; }
-.ops-empty b { display: block; font-size: 0.95rem; font-weight: 700; }
+.ops-empty b { display: block; font-size: var(--fs-md); font-weight: 700; }
 .ops-empty p { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ops-text-2); }
 
 /* Tabla que en el teléfono pasa a tarjetas: cada celda lleva data-label con su columna.
@@ -174,7 +174,7 @@
     }
 
     /* La primera celda es el título de la tarjeta */
-    .ops-stack tbody td:first-child { justify-content: flex-start; text-align: left; font-size: 0.95rem; }
+    .ops-stack tbody td:first-child { justify-content: flex-start; text-align: left; font-size: var(--fs-md); }
     .ops-stack tbody td:first-child::before { display: none; }
     .ops-stack tbody td.ops-stack__actions { justify-content: flex-end; padding-top: 0.3rem !important; }
     .ops-stack tbody td.ops-stack__actions::before { display: none; }

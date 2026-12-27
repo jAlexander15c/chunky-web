@@ -12,11 +12,11 @@
     gap: 0.7rem;
 }
 
-.ropt-hint { margin: 0; font-size: 0.78rem; line-height: 1.45; color: var(--text-soft); max-width: 60ch; }
+.ropt-hint { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--text-soft); max-width: 60ch; }
 
 .ropt-mod { border: 1.5px solid var(--ropt-line); border-radius: 14px; padding: 0.7rem 0.8rem; min-width: 0; }
-.ropt-mod h4 { margin: 0; font-size: 0.92rem; font-weight: 800; }
-.ropt-mod__note { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.4; color: var(--text-soft); }
+.ropt-mod h4 { margin: 0; font-size: var(--fs-sm); font-weight: 800; }
+.ropt-mod__note { margin: 0.15rem 0 0; font-size: var(--fs-xs); line-height: 1.4; color: var(--text-soft); }
 
 .ropt-list { list-style: none; margin: 0.3rem 0 0; padding: 0; }
 
@@ -30,8 +30,8 @@
 
 .ropt-opt:first-child { border-top: 0; }
 .ropt-opt__body { flex: 1; min-width: 0; display: grid; gap: 0.25rem; }
-.ropt-opt__body b { font-size: 0.86rem; }
-.ropt-opt__rules { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; font-size: 0.76rem; line-height: 1.35; }
+.ropt-opt__body b { font-size: var(--fs-sm); }
+.ropt-opt__rules { display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; font-size: var(--fs-xs); line-height: 1.35; }
 .ropt-opt__rule { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-width: 0; overflow-wrap: anywhere; }
 
 .ropt-chip {
@@ -39,7 +39,7 @@
     align-items: center;
     border-radius: 999px;
     padding: 0.1rem 0.5rem;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     white-space: nowrap;
     background: #eef0f6;
@@ -53,7 +53,7 @@
 .ropt-edit {
     flex: none;
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     color: var(--mora);
     background: transparent;
@@ -89,7 +89,7 @@
     box-shadow: 0 24px 44px -20px rgb(var(--shadow-tint) / 0.8);
 }
 
-.ropt-modal__panel h3 { margin: 0; font-size: 1.1rem; font-weight: 800; color: var(--mora); }
+.ropt-modal__panel h3 { margin: 0; font-size: var(--fs-lg); font-weight: 800; color: var(--mora); }
 .ropt-modal__acts { display: grid; grid-template-columns: 1fr 1.5fr; gap: 0.5rem; }
 
 /* Guardar opción queda pegado abajo aunque la opción tenga varios insumos */
@@ -116,7 +116,7 @@
 
 .ropt-seg button {
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     padding: 0.6rem 0.3rem;
     min-height: 44px;
@@ -132,7 +132,7 @@
 .ropt-row { display: flex; align-items: end; gap: 0.4rem; min-width: 0; }
 
 .ropt-field { display: grid; gap: 0.2rem; min-width: 0; }
-.ropt-field > span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ops-text-3, #5e6699); }
+.ropt-field > span { font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ops-text-3, #5e6699); }
 .ropt-field--grow { flex: 1; }
 .ropt-field--qty { width: 5.5rem; flex: none; }
 .ropt-field--unit { width: 4.6rem; flex: none; }
@@ -159,7 +159,7 @@
     width: 40px;
     height: 44px;
     font: inherit;
-    font-size: 1.3rem;
+    font-size: var(--fs-xl);
     border: 0;
     background: transparent;
     color: var(--text-soft);
@@ -168,7 +168,7 @@
 
 .ropt-add {
     font: inherit;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     color: var(--mora);
     background: transparent;
@@ -179,11 +179,11 @@
     cursor: pointer;
 }
 
-.ropt-error { margin: 0; font-size: 0.82rem; font-weight: 700; color: #a33a2a; }
+.ropt-error { margin: 0; font-size: var(--fs-sm); font-weight: 700; color: #a33a2a; }
 
 .ropt-btn {
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     color: var(--text-soft);
     background: transparent;
@@ -206,7 +206,7 @@
     padding: 12px 14px;
     border: 1px solid currentColor;
     border-radius: 14px;
-    font-size: .9rem;
+    font-size: var(--fs-sm);
     overflow-wrap: anywhere;
 }
 .recipe-preview summary { cursor: pointer; font-weight: 700; }

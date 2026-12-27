@@ -3,7 +3,7 @@
 .spick { display: grid; gap: 0.35rem; min-width: 0; }
 
 .spick__label {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -19,7 +19,7 @@
     background: #fff;
     color: var(--ink);
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--fs-md);
 }
 
 .spick__input:focus-visible { outline: 3px solid var(--mora); outline-offset: 1px; border-color: var(--mora); }
@@ -48,7 +48,7 @@
     background: transparent;
     color: var(--ink);
     font: inherit;
-    font-size: 0.92rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
     text-align: left;
     cursor: pointer;
@@ -59,7 +59,7 @@
 
 .spick__option small,
 .spick__chosen small {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--text-soft);
     white-space: nowrap;
@@ -74,7 +74,7 @@
 .spick__empty,
 .spick__more {
     padding: 0.65rem 0.85rem;
-    font-size: 0.82rem;
+    font-size: var(--fs-sm);
     color: var(--text-soft);
 }
 
@@ -101,7 +101,7 @@
     background: transparent;
     color: var(--mora);
     font: inherit;
-    font-size: 0.85rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     text-decoration: underline;
     cursor: pointer;

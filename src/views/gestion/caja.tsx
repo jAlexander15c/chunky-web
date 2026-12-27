@@ -69,6 +69,7 @@ import { RemovedLines } from "./caja/removed-lines";
 import { PayDialog } from "./caja/pay-dialog";
 import { ShiftBar } from "./caja/shift-bar";
 import type { ShiftSheet } from "./caja/shift-bar";
+import { SoldOutButton } from "./caja/sold-out-button";
 
 import "./caja.css";
 
@@ -374,7 +375,10 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                             Créditos{creditsCount > 0 ? ` · ${creditsCount}` : ""}
                         </button>
                     </div>
-                    <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsRegisteringExit(true)}>Sacar producto (sin cobrar)</button>
+                    <div className="ges-cajafilters__acts">
+                        <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsRegisteringExit(true)}>Sacar sin cobrar</button>
+                        <SoldOutButton token={token} onSessionExpired={onSessionExpired} />
+                    </div>
                 </div>
 
                 {error || tablesError ? <p className="ges-error" role="alert">{error || tablesError}</p> : null}

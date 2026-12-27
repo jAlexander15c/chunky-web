@@ -82,7 +82,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 0 4px;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 900;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -144,12 +144,12 @@
   grid-template-columns: 38px 1fr;
   gap: 6px;
   align-items: baseline;
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
 .kitchen-ticket__items b {
-  font-size: 1.2rem;
+  font-size: var(--fs-lg);
   font-weight: 900;
   color: var(--mora);
 }
@@ -159,7 +159,7 @@
   grid-column: 1 / -1;
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   color: var(--ops-text-3);
 }
 
@@ -169,7 +169,7 @@
   border-radius: 999px;
   background: var(--ges-crit-bg);
   color: var(--ges-crit);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 800;
 }
 
@@ -179,7 +179,7 @@
   border-radius: 10px;
   background: #fdebc0;
   border: 1px solid rgb(217 154 30 / 0.55);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
 }
 
@@ -190,7 +190,7 @@
   border-radius: 8px;
   background: #fdebc0;
   border: 1px solid rgb(217 154 30 / 0.55);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 800;
 }
 
@@ -201,7 +201,7 @@
   border-radius: 999px;
   font-family: inherit;
   font-weight: 900;
-  font-size: 1rem;
+  font-size: var(--fs-md);
   cursor: pointer;
 }
 
@@ -279,12 +279,12 @@
 }
 
 .kitchen-toast b {
-  font-size: 1.05rem;
+  font-size: var(--fs-md);
 }
 
 .kitchen-toast small {
   display: block;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--ops-text-2);
   font-weight: 600;
   overflow: hidden;
@@ -326,7 +326,7 @@
   gap: 8px;
   margin: 0 12px 12px;
   font-weight: 800;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
 }
 
 .kitchen-ticket__reject span {
@@ -355,7 +355,7 @@
   grid-column: 2;
   display: block;
   margin-top: 2px;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   color: var(--mora);
 }
@@ -385,7 +385,7 @@
   background: none;
   color: var(--ink);
   font: inherit;
-  font-size: 1.1rem;
+  font-size: var(--fs-lg);
   font-weight: 900;
   text-align: left;
   overflow-wrap: break-word;
@@ -393,11 +393,11 @@
 
 button.ord-name { cursor: pointer; }
 .ord-name i { font-style: normal; color: var(--mora); }
-.ord-time { flex: none; font-size: 0.85rem; font-weight: 700; color: var(--ops-text-2); }
+.ord-time { flex: none; font-size: var(--fs-sm); font-weight: 700; color: var(--ops-text-2); }
 .ord-time.is-late { color: var(--kitchen-alert); font-weight: 900; }
 
 .ord-pills { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px; }
-.ord-pills .ges-pill { margin: 0; font-size: 0.75rem; padding: 0.2rem 0.6rem; text-transform: none; letter-spacing: 0; }
+.ord-pills .ges-pill { margin: 0; font-size: var(--fs-xs); padding: 0.2rem 0.6rem; text-transform: none; letter-spacing: 0; }
 .ord-pills .ord-pill--home { background: var(--orquidea); color: var(--ink); }
 
 /* El nombre del producto abre su receta: subrayado punteado para que se note que se toca */
@@ -421,7 +421,7 @@ button.ord-name { cursor: pointer; }
   padding: 8px 10px;
   border-radius: 10px;
   background: var(--ops-card-2);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -446,11 +446,11 @@ button.ord-name { cursor: pointer; }
   padding: 0 12px 12px;
 }
 
-.ord-main > b { font-size: 1.15rem; font-weight: 900; }
+.ord-main > b { font-size: var(--fs-lg); font-weight: 900; }
 .ord-main .kitchen-ticket__action { flex: 1; max-width: 100%; margin: 0; padding: 0 16px; }
 .kitchen-board .ord-main > b { flex: 1 0 100%; }
 .ord-stage .ord-main > b + .kitchen-ticket__action { flex: 0 1 auto; }
-.ord-paused { font-size: 0.85rem; font-weight: 700; color: var(--ops-text-2); }
+.ord-paused { font-size: var(--fs-sm); font-weight: 700; color: var(--ops-text-2); }
 
 /* Pedir cambio y Rechazar: a la vista, pero por debajo de la acción principal */
 .ord-second {
@@ -466,13 +466,13 @@ button.ord-name { cursor: pointer; }
   background: none;
   color: var(--mora);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 800;
   cursor: pointer;
 }
 
 .kitchen-board .kitchen-ticket__reject button { flex: 1 0 auto; padding: 0 12px; white-space: nowrap; }
-.kitchen-board .ord-second button { padding: 0 4px; font-size: 0.85rem; }
+.kitchen-board .ord-second button { padding: 0 4px; font-size: var(--fs-sm); }
 .ord-second button + button { border-left: 1px solid var(--ops-line); }
 .ord-second .is-danger { color: var(--ops-crit); }
 .ord-link { text-decoration: underline; text-underline-offset: 3px; }
@@ -492,18 +492,18 @@ button.ord-name { cursor: pointer; }
   border-radius: 10px;
   background: var(--ops-warn-bg);
   color: var(--ops-warn);
-  font-size: 0.9rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   line-height: 1.4;
 }
 
 .ord-change--done { background: var(--ops-good-bg); color: var(--ops-good); }
-.ord-change__text { margin: 0; font-size: 0.85rem; line-height: 1.45; color: var(--ops-text-2); }
+.ord-change__text { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--ops-text-2); }
 .ord-changebox a.ord-wa { display: inline-flex; align-items: center; justify-content: center; border-color: #1f7a4d; background: #1f7a4d; color: #fff; text-decoration: none; }
 
 .ord-foot { min-height: var(--ops-tap-lg); }
-.ord-foot p { margin: 0 0 0.4rem; text-align: center; font-size: 0.9rem; font-weight: 700; }
-.ord-hint { margin: 0; font-size: 0.9rem; line-height: 1.45; color: var(--ops-text-2); }
+.ord-foot p { margin: 0 0 0.4rem; text-align: center; font-size: var(--fs-sm); font-weight: 700; }
+.ord-hint { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--ops-text-2); }
 
 .ord-qty { display: flex; align-items: center; gap: 10px; }
 .ord-qty b { flex: 1; }
@@ -516,7 +516,7 @@ button.ord-name { cursor: pointer; }
   background: var(--ops-card);
   color: var(--mora);
   font: inherit;
-  font-size: 1.3rem;
+  font-size: var(--fs-xl);
   font-weight: 800;
   cursor: pointer;
 }
@@ -558,12 +558,12 @@ button.ord-name { cursor: pointer; }
   background: var(--ops-card);
   color: var(--mora);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   cursor: pointer;
 }
 
-.ord-tabs b { font-size: 1.15rem; font-weight: 900; line-height: 1.1; }
+.ord-tabs b { font-size: var(--fs-lg); font-weight: 900; line-height: 1.1; }
 .ord-tabs button[aria-pressed="true"] { background: var(--mora); border-color: var(--mora); color: var(--crema); }
 .ord-tabs i { position: absolute; top: 7px; right: 9px; width: 10px; height: 10px; border-radius: 50%; background: #d99a1e; box-shadow: 0 0 0 2px var(--ops-card); }
 
@@ -621,7 +621,7 @@ button.ord-name { cursor: pointer; }
   place-items: center;
   background: var(--orquidea);
   color: var(--ink);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }

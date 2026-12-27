@@ -49,7 +49,7 @@
     padding: 1rem var(--gutter) 0.6rem;
 }
 
-.fsheet__head h2 { margin: 0; font-size: 1.25rem; font-weight: 700; }
+.fsheet__head h2 { margin: 0; font-size: var(--fs-lg); font-weight: 700; }
 
 .fsheet__close {
     display: grid;
@@ -93,15 +93,15 @@
 
 .fsheet__foot > * { flex: 1; }
 .fsheet__foot > .fsheet__foot-sum { flex: 0 1 auto; display: grid; line-height: 1.15; }
-.fsheet__foot-sum small { font-size: 0.75rem; font-weight: 600; color: var(--fsheet-soft); }
-.fsheet__foot-sum b { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.fsheet__foot-sum small { font-size: var(--fs-xs); font-weight: 600; color: var(--fsheet-soft); }
+.fsheet__foot-sum b { font-size: var(--fs-lg); font-variant-numeric: tabular-nums; }
 
 /* Lista agrupada con icono y descripción (secciones del tablero y de gestión) */
 .fsheet__group { display: grid; gap: 0.15rem; }
 
 .fsheet__label {
     padding: 0 0.5rem 0.25rem;
-    font-size: 0.78rem;
+    font-size: var(--fs-xs);
     font-weight: 600;
     color: var(--fsheet-faint);
 }
@@ -141,10 +141,10 @@
 .fsheet__opt[aria-current="true"] .fsheet__ico { background: var(--mora); color: var(--crema); }
 
 .fsheet__text { display: grid; flex: 1; min-width: 0; }
-.fsheet__text b { font-size: 0.95rem; font-weight: 700; }
+.fsheet__text b { font-size: var(--fs-md); font-weight: 700; }
 
 .fsheet__text small {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     color: var(--fsheet-soft);
     white-space: nowrap;
     overflow: hidden;
@@ -171,7 +171,7 @@
 }
 
 .fsheet__choice > span { flex: 1; min-width: 0; }
-.fsheet__choice small { font-size: 0.78rem; font-weight: 600; color: var(--fsheet-soft); font-variant-numeric: tabular-nums; }
+.fsheet__choice small { font-size: var(--fs-xs); font-weight: 600; color: var(--fsheet-soft); font-variant-numeric: tabular-nums; }
 .fsheet__choice[aria-current="true"] { color: var(--mora); font-weight: 800; }
 .fsheet__choice[aria-current="true"]::after { content: "✓"; font-weight: 900; }
 .fsheet__choice.is-action { color: var(--mora); font-weight: 800; }
@@ -214,7 +214,7 @@
 .fsheet-select__text { display: grid; min-width: 0; line-height: 1.25; }
 
 .fsheet-select__text small {
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -224,7 +224,7 @@
 .fsheet-select__text em {
     font-style: normal;
     font-weight: 700;
-    font-size: 0.8rem;
+    font-size: var(--fs-sm);
     color: var(--text-soft);
     margin-left: 0.4rem;
     font-variant-numeric: tabular-nums;
