@@ -16,10 +16,16 @@ export const isNameMatch = (name: string, query: string) => {
 
 /**
  * Busca por nombre en todo el menú, no solo en la categoría abierta. Los productos de cada
- * categoría se piden (con caché) la primera vez que se escribe algo.
+ * categoría se piden (con caché) la primera vez que se escribe algo. Al cambiar de cuenta
+ * (`ticketId`) la búsqueda empieza vacía.
  */
-export const useMenuSearch = (categories: { id: string }[], extraItems: IItem[]) => {
+export const useMenuSearch = (categories: { id: string }[], extraItems: IItem[], ticketId?: number) => {
     const [query, setQuery] = useState("");
+    const [searchedTicketId, setSearchedTicketId] = useState(ticketId);
+    if (ticketId !== searchedTicketId) {
+        setSearchedTicketId(ticketId);
+        setQuery("");
+    }
     const [pool, setPool] = useState<IItem[]>([]);
     const revision = useInventoryRevision(Boolean(query));
     const isSearching = normalizeSearchText(query).length > 0;

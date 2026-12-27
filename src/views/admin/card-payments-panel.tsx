@@ -1,3 +1,4 @@
+import { ConfirmOffDialog } from "./confirm-off-dialog";
 import { FormError } from "./form-error";
 import { useState } from "react";
 
@@ -9,6 +10,7 @@ import { HttpError, formatUsd, loadSettings, setCardPayments, useSettings } from
 export const CardPaymentsPanel = ({ token, onSessionExpired }: { token: string; onSessionExpired: () => void }) => {
     const { settings, isReady } = useSettings();
     const [isSaving, setIsSaving] = useState(false);
+    const [isConfirming, setIsConfirming] = useState(false);
     const [error, setError] = useState("");
 
     const isOn = Boolean(settings.cardPayments);
@@ -26,6 +28,7 @@ export const CardPaymentsPanel = ({ token, onSessionExpired }: { token: string; 
             setError(requestError instanceof HttpError ? requestError.message : "No pudimos cambiar el pago con tarjeta.");
         } finally {
             setIsSaving(false);
+            setIsConfirming(false);
         }
     };
 
@@ -38,7 +41,7 @@ export const CardPaymentsPanel = ({ token, onSessionExpired }: { token: string; 
 
             <div className="adm-pasta__row">
                 <label className="adm-switch">
-                    <input type="checkbox" checked={isOn} onChange={() => void toggle()} disabled={!isReady || isSaving} />
+                    <input type="checkbox" checked={isOn} onChange={() => (isOn ? setIsConfirming(true) : void toggle())} disabled={!isReady || isSaving} />
                     <span className="adm-switch__track" aria-hidden />
                     <span className="adm-switch__label">Pago con tarjeta</span>
                 </label>
@@ -54,6 +57,17 @@ export const CardPaymentsPanel = ({ token, onSessionExpired }: { token: string; 
             </p>
 
             {error ? <FormError className="adm-error">{error}</FormError> : null}
+
+            {isConfirming ? (
+                <ConfirmOffDialog
+                    title="¿Apagar el pago con tarjeta?"
+                    detail="El carrito solo ofrecerá Yappy y coordinar por WhatsApp."
+                    confirmLabel="Apagar tarjeta"
+                    isSaving={isSaving}
+                    onConfirm={() => void toggle()}
+                    onClose={() => setIsConfirming(false)}
+                />
+            ) : null}
         </section>
     );
 };

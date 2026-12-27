@@ -229,3 +229,6 @@
     margin-left: 0.4rem;
     font-variant-numeric: tabular-nums;
 }
+
+/* Un diálogo abierto desde la hoja (registrar una compra de la lista) va encima de ella */
+.fsheet ~ .adm-modal, .fsheet ~ .ges-modal { z-index: 90; }

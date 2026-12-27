@@ -10,7 +10,7 @@ interface IShoppingListSheetProps {
     /** Todos los insumos: la hoja saca sola lo que hay que comprar y preparar. Sin fetch propio. */
     supplies: ISupplyStatus[];
     onClose: () => void;
-    /** Abre el registro de compra de un insumo (la hoja se cierra antes). Sin esto no se muestra el botón. */
+    /** Abre el registro de compra de un insumo encima de la hoja, que conserva lo tachado. Sin esto no se muestra el botón. */
     onRegisterPurchase?: (supply: ISupplyStatus) => void;
 }
 
@@ -79,13 +79,13 @@ export const ShoppingListSheet = ({ supplies, onClose, onRegisterPurchase }: ISh
     };
 
     // Lo elaborado no se compra: "Registrar compra" va solo en el bloque Para comprar
-    const renderLine = (item: IShoppingItem, close: (after?: () => void) => void, canRegister: boolean) => (
+    const renderLine = (item: IShoppingItem, canRegister: boolean) => (
         <ShoppingLine
             key={item.supply.id}
             item={item}
             isChecked={checked.has(item.supply.id)}
             onToggle={() => toggle(item.supply.id)}
-            onRegister={canRegister && onRegisterPurchase ? () => close(() => onRegisterPurchase(item.supply)) : undefined}
+            onRegister={canRegister && onRegisterPurchase ? () => onRegisterPurchase(item.supply) : undefined}
         />
     );
 
@@ -101,7 +101,7 @@ export const ShoppingListSheet = ({ supplies, onClose, onRegisterPurchase }: ISh
                 </button>
             )}
         >
-            {(close) =>
+            {() =>
                 list.count === 0 ? (
                     <p className="adm-empty">Todo en orden por ahora: no hay nada que comprar ni preparar.</p>
                 ) : (
@@ -114,7 +114,7 @@ export const ShoppingListSheet = ({ supplies, onClose, onRegisterPurchase }: ISh
                                 {list.toBuy.map((group) => (
                                     <div key={group.label}>
                                         <p className="adm-grp__sup">{group.label}</p>
-                                        <ul className="adm-li-list">{group.items.map((item) => renderLine(item, close, true))}</ul>
+                                        <ul className="adm-li-list">{group.items.map((item) => renderLine(item, true))}</ul>
                                     </div>
                                 ))}
                             </section>
@@ -124,7 +124,7 @@ export const ShoppingListSheet = ({ supplies, onClose, onRegisterPurchase }: ISh
                                 <h4>
                                     Para preparar <span className="adm-grp__tag is-make">{list.toPrepare.length} {list.toPrepare.length === 1 ? "elaborado" : "elaborados"}</span>
                                 </h4>
-                                <ul className="adm-li-list">{list.toPrepare.map((item) => renderLine(item, close, false))}</ul>
+                                <ul className="adm-li-list">{list.toPrepare.map((item) => renderLine(item, false))}</ul>
                             </section>
                         ) : null}
                     </div>

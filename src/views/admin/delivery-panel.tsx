@@ -1,3 +1,4 @@
+import { ConfirmOffDialog } from "./confirm-off-dialog";
 import { FormError } from "./form-error";
 import { useState } from "react";
 
@@ -5,10 +6,11 @@ import { HttpError, isPastaDeliveryOnly, loadSettings, setDeliveryMode, useSetti
 
 /* ============ Delivery ============ */
 
-/** Interruptor del delivery de la web. No pide confirmacion: no cambia el menu ni los pedidos ya hechos. */
+/** Interruptor del delivery de la web. Apagarlo pide confirmacion; los pedidos ya hechos no cambian. */
 export const DeliveryModePanel = ({ token, onSessionExpired }: { token: string; onSessionExpired: () => void }) => {
     const { settings, isReady } = useSettings();
     const [isSaving, setIsSaving] = useState(false);
+    const [isConfirming, setIsConfirming] = useState(false);
     const [error, setError] = useState("");
 
     const isOn = settings.deliveryMode;
@@ -25,6 +27,7 @@ export const DeliveryModePanel = ({ token, onSessionExpired }: { token: string; 
             setError(requestError instanceof HttpError ? requestError.message : "No pudimos cambiar el delivery.");
         } finally {
             setIsSaving(false);
+            setIsConfirming(false);
         }
     };
 
@@ -37,7 +40,7 @@ export const DeliveryModePanel = ({ token, onSessionExpired }: { token: string; 
 
             <div className="adm-pasta__row">
                 <label className="adm-switch">
-                    <input type="checkbox" checked={isOn} onChange={() => void toggle()} disabled={!isReady || isSaving} />
+                    <input type="checkbox" checked={isOn} onChange={() => (isOn ? setIsConfirming(true) : void toggle())} disabled={!isReady || isSaving} />
                     <span className="adm-switch__track" aria-hidden />
                     <span className="adm-switch__label">Delivery</span>
                 </label>
@@ -54,6 +57,17 @@ export const DeliveryModePanel = ({ token, onSessionExpired }: { token: string; 
 
             {isPastaDeliveryOnly(settings) ? <p className="adm-warning">Hoy es día de pasta: todo pedido es delivery igual.</p> : null}
             {error ? <FormError className="adm-error">{error}</FormError> : null}
+
+            {isConfirming ? (
+                <ConfirmOffDialog
+                    title="¿Apagar el delivery?"
+                    detail="Los pedidos nuevos de la web serán solo para retirar en el local."
+                    confirmLabel="Apagar delivery"
+                    isSaving={isSaving}
+                    onConfirm={() => void toggle()}
+                    onClose={() => setIsConfirming(false)}
+                />
+            ) : null}
         </section>
     );
 };

@@ -1,3 +1,4 @@
+import { handleTabKeys } from "@/helpers/tab-keys";
 import { normalizeSearchText } from "@/helpers/search-picker";
 import { showSavedNotice } from "@/helpers/saved-notice";
 import { confirmUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -402,7 +403,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 }))}
                 onChange={openView}
             />
-            <div className="ges-seg ges-seg--five fsheet-wide" role="tablist" aria-label="Qué vas a ver">
+            <div className="ges-seg ges-seg--five fsheet-wide" role="tablist" onKeyDown={handleTabKeys} aria-label="Qué vas a ver">
                 {VIEWS.map((option) => (
                     <button
                         key={option}
@@ -531,7 +532,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     } else if (view === "disponibilidad") {
         content = (
             <>
-                <div className="ges-tabs ges-avail-kind" role="tablist" aria-label="Qué vas a prender o apagar">
+                <div className="ges-tabs ges-avail-kind" role="tablist" onKeyDown={handleTabKeys} aria-label="Qué vas a prender o apagar">
                     <button
                         type="button"
                         role="tab"
@@ -574,7 +575,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                             onChange={openCategory}
                         />
 
-                        <div className="ges-tabs ges-tabs--inv fsheet-wide" role="tablist" aria-label="Qué insumos">
+                        <div className="ges-tabs ges-tabs--inv fsheet-wide" role="tablist" onKeyDown={handleTabKeys} aria-label="Qué insumos">
                             {CATEGORIES.map((option) => (
                                 <button
                                     key={option}

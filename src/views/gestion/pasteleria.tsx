@@ -1,3 +1,4 @@
+import { handleTabKeys } from "@/helpers/tab-keys";
 import { confirmUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useState } from "react";
 
@@ -36,7 +37,7 @@ export const GestionPasteleria = ({ token, onSessionExpired }: IGestionPasteleri
                 onChange={changeTab}
             />
 
-            <div className="ges-tabs fsheet-wide" role="tablist" aria-label="Repostería">
+            <div className="ges-tabs fsheet-wide" role="tablist" onKeyDown={handleTabKeys} aria-label="Repostería">
                 {TABS.map((one) => (
                     <button
                         key={one.id}

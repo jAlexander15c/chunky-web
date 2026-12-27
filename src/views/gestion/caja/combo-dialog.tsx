@@ -114,9 +114,6 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
                         onChange={(event) => setNote(event.target.value)}
                     />
                 </label>
-                {!isLoading && missing.length > 0 ? (
-                    <p className="ges-note">Falta elegir: {missing.map((slot) => slot.label).join(", ")}</p>
-                ) : null}
                 <div className="ges-modal__acts">
                     <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose}>Cancelar</button>
                     <button
@@ -125,7 +122,7 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
                         disabled={isLoading || missing.length > 0}
                         onClick={() => onAdd(ready, note.trim() || null)}
                     >
-                        Agregar · {formatCash(pricing.unit)}
+                        {!isLoading && missing.length > 0 ? `Elige ${missing.map((slot) => slot.label.toLowerCase()).join(" y ")}` : `Agregar · ${formatCash(pricing.unit)}`}
                     </button>
                 </div>
             </div>

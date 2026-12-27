@@ -227,9 +227,14 @@ export const DeliveryOrderDialog = ({ token, order, meId, roles, onChanged, onCl
                 ) : null}
 
                 {contactPhone ? (
-                    <a className="ges-btn ges-btn--sm dlv-wa" href={getCustomerWhatsAppUrl(contactPhone)} target="_blank" rel="noopener noreferrer">
-                        WhatsApp {formatPhone(contactPhone)}
-                    </a>
+                    <div className="ges-acts">
+                        <a className="ges-btn ges-btn--sm dlv-wa" href={getCustomerWhatsAppUrl(contactPhone)} target="_blank" rel="noopener noreferrer">
+                            WhatsApp {formatPhone(contactPhone)}
+                        </a>
+                        <a className="ges-btn ges-btn--sm" href={`tel:+507${contactPhone}`} aria-label={`Llamar a ${order.customerName}`}>
+                            Llamar
+                        </a>
+                    </div>
                 ) : null}
 
                 <div className="ges-rows">

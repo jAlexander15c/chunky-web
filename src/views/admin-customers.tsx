@@ -697,7 +697,17 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
                                 />
                             </div>
 
-                            {report.customers.length === 0 ? (
+                            {filtered.length === 0 && period !== "todo" && (query.trim() || report.customers.length === 0) ? (
+                                <OpsEmpty
+                                    title={query.trim() ? `Nadie con «${query.trim()}» en este período.` : "Nadie compró en este período."}
+                                    hint="Puede ser un cliente que compró antes."
+                                    action={
+                                        <button type="button" className="adm-btn adm-btn--sm" onClick={() => { setSegment("all"); changePeriod("todo"); }}>
+                                            {query.trim() ? "Buscar en todos" : "Ver todos"}
+                                        </button>
+                                    }
+                                />
+                            ) : report.customers.length === 0 ? (
                                 <OpsEmpty title="Todavía no hay clientes. Se registran solos al pagar un pedido en la web con el aviso de privacidad aceptado; después la caja les puede asignar sus compras del local." />
                             ) : filtered.length === 0 ? (
                                 <OpsEmpty title="Nadie coincide con ese filtro." />

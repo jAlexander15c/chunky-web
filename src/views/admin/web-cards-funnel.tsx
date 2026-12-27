@@ -168,7 +168,7 @@ export const QuoteTopCard = ({ quotes }: { quotes: IQuoteWebReport }) => {
                 <OpsEmpty title="Nadie envió una cotización en este período." />
             ) : (
                 <div className="adm-scroll">
-                    <table className="adm-web-table">
+                    <table className="adm-web-table ops-stack">
                         <thead>
                             <tr>
                                 <th>Qué</th>
@@ -186,8 +186,8 @@ export const QuoteTopCard = ({ quotes }: { quotes: IQuoteWebReport }) => {
                                             <i style={{ width: `${(one.count / highest) * 100}%` }} />
                                         </span>
                                     </td>
-                                    <td className="is-num"><b>{formatCount(one.count)}</b></td>
-                                    <td className="is-num">{one.averageTotal === null ? "—" : formatUsd(one.averageTotal)}</td>
+                                    <td data-label="Enviadas" className="is-num"><b>{formatCount(one.count)}</b></td>
+                                    <td data-label="Total est." className="is-num">{one.averageTotal === null ? "—" : formatUsd(one.averageTotal)}</td>
                                 </tr>
                             ))}
                         </tbody>

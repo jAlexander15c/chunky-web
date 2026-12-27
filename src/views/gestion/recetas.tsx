@@ -1,3 +1,4 @@
+import { handleTabKeys } from "@/helpers/tab-keys";
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -39,8 +40,10 @@ const getFullName = (product: IRecipeCatalogProduct) =>
 const isMadeWithRecipe = (product: IRecipeCatalogProduct) =>
     product.hasRecipe && product.productionMode === "MADE_TO_ORDER";
 
+/** Lo que va por lotes no necesita receta: solo sale en "Todos". */
 const isInFilter = (product: IRecipeCatalogProduct, filter: RecipeFilter) =>
-    filter === "todos" || (filter === "con" ? isMadeWithRecipe(product) : !isMadeWithRecipe(product));
+    filter === "todos" ||
+    (filter === "con" ? isMadeWithRecipe(product) : !isMadeWithRecipe(product) && product.productionMode !== "BATCH");
 
 /** La línea de estado de cada producto en la lista. */
 const getProductMeta = (product: IRecipeCatalogProduct) => {
@@ -417,7 +420,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
     };
 
     const kindSwitch = (
-        <div className="ges-tabs ges-avail-kind" role="tablist" aria-label="Recetas de">
+        <div className="ges-tabs ges-avail-kind" role="tablist" onKeyDown={handleTabKeys} aria-label="Recetas de">
             {(["productos", "elaborados"] as RecipeKind[]).map((option) => (
                 <button
                     key={option}

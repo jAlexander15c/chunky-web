@@ -17,7 +17,6 @@ import {
     getCatalogSizeText,
     getCatalogVariants,
     getManualQuoteMissing,
-    getPanamaTodayText,
     getQuoteQuantityTotal,
     resolveCatalogPick,
     resolveMeasureChange,
@@ -43,7 +42,7 @@ type IManualDetails = Omit<IManualQuoteDraft, keyof ICatalogPick | "quantity">;
 const getEmptyDetails = (): IManualDetails => ({
     customerName: "",
     customerPhone: "",
-    desiredDate: getPanamaTodayText(),
+    desiredDate: "",
     note: "",
     status: "confirmada",
 });

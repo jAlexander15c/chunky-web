@@ -68,7 +68,7 @@ export const Catalog = ({
                         key={category.id}
                         type="button"
                         className="ges-tab"
-                        aria-selected={currentCategory === category.id}
+                        aria-pressed={currentCategory === category.id}
                         onClick={() => onCategoryChange(category.id)}
                     >
                         {category.name}

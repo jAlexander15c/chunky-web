@@ -18,7 +18,7 @@ export const QuoteSourcesCard = ({ sources }: { sources: IWebSource[] }) => {
                 <OpsEmpty title="Nadie envió una cotización en este período." />
             ) : (
                 <div className="adm-scroll">
-                    <table className="adm-web-table">
+                    <table className="adm-web-table ops-stack">
                         <thead>
                             <tr>
                                 <th>Origen</th>
@@ -36,9 +36,9 @@ export const QuoteSourcesCard = ({ sources }: { sources: IWebSource[] }) => {
                                             <i style={{ width: `${(entry.quotes / topQuotes) * 100}%` }} />
                                         </span>
                                     </td>
-                                    <td className="is-num">{formatCount(entry.sessions)}</td>
-                                    <td className="is-num"><b>{formatCount(entry.quotes)}</b></td>
-                                    <td className="is-num">
+                                    <td data-label="Visitas" className="is-num">{formatCount(entry.sessions)}</td>
+                                    <td data-label="Enviaron" className="is-num"><b>{formatCount(entry.quotes)}</b></td>
+                                    <td data-label="Tasa" className="is-num">
                                         {entry.sessions >= MIN_SESSIONS_FOR_RATE ? (
                                             formatPercent(Math.min(1, entry.quotes / entry.sessions))
                                         ) : (

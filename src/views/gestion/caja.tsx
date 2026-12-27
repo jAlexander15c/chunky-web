@@ -1,3 +1,4 @@
+import { handleTabKeys } from "@/helpers/tab-keys";
 import { getPaidNotice } from "@/helpers/payment-notice";
 import { NetworkError } from "@/helpers/getHttp";
 import { showSavedNotice } from "@/helpers/saved-notice";
@@ -315,7 +316,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
 
     // Con texto en el buscador se busca en todo el menú; sin texto, se ve la pestaña elegida
     const pastaSearchItems = useMemo(() => (pastaItem ? [pastaItem] : []), [pastaItem]);
-    const menuSearch = useMenuSearch(menuCategories, pastaSearchItems);
+    const menuSearch = useMenuSearch(menuCategories, pastaSearchItems, ticket?.id);
     const shownItems = menuSearch.isSearching ? menuSearch.matches.filter(isItemOnSale) : isCombosTab ? [] : visibleItems;
     const shownCombos = menuSearch.isSearching
         ? combos.filter((combo) => isNameMatch(combo.name, menuSearch.query))
@@ -362,7 +363,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                 />
 
                 <div className="ges-cajafilters">
-                    <div className="ges-seg ges-seg--filters" role="tablist" aria-label="Qué vas a ver en Caja">
+                    <div className="ges-seg ges-seg--filters" role="tablist" onKeyDown={handleTabKeys} aria-label="Qué vas a ver en Caja">
                         <button type="button" role="tab" aria-selected={view === "mesas"} onClick={() => setView("mesas")}>
                             Mesas
                         </button>
@@ -472,6 +473,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
         }
         setIsConfirmingRelease(false);
         addProduct(item);
+        menuSearch.setQuery("");
     };
 
     const ticketTitle = tableNumber !== null ? `Mesa ${tableNumber}` : `Cuenta de ${getLowerLabel(label)}`;
@@ -800,6 +802,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                     onAdd={(chosen, note) => {
                         setIsConfirmingRelease(false);
                         addProduct(options, chosen, note);
+                        menuSearch.setQuery("");
                         setOptions(null);
                     }}
                 />
@@ -812,6 +815,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                     onAdd={(choices, note) => {
                         setIsConfirmingRelease(false);
                         addCombo(comboToAdd, choices, note);
+                        menuSearch.setQuery("");
                         setComboToAdd(null);
                     }}
                 />
