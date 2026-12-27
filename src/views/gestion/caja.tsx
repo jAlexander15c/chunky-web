@@ -861,6 +861,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                 <MoveDialog
                     line={moving}
                     accounts={otherAccounts}
+                    willClose={(quantity) => willCloseAfterRemoval(ticket, moving.id, quantity)}
                     onClose={() => setMoving(null)}
                     onMove={async (target, quantity) => {
                         const toTicketId =

@@ -13,12 +13,14 @@ type IMoveTarget = { ticketId: number } | { newName: string };
 interface IMoveDialogProps {
     line: ITicketLine;
     accounts: ITableAccount[];
+    /** Lo que quedaría ya está pagado: al pasar, la cuenta de origen se cierra. */
+    willClose: (quantity: number) => boolean;
     onMove: (target: IMoveTarget, quantity: number) => Promise<void>;
     onClose: () => void;
 }
 
 /** Pasa un plato, o parte de sus unidades, a otra cuenta de la misma mesa. */
-export const MoveDialog = ({ line, accounts, onMove, onClose }: IMoveDialogProps) => {
+export const MoveDialog = ({ line, accounts, willClose, onMove, onClose }: IMoveDialogProps) => {
     const [quantity, setQuantity] = useState(1);
     const [targetId, setTargetId] = useState<number | "new">(accounts[0]?.id ?? "new");
     const [newName, setNewName] = useState("");
@@ -108,6 +110,11 @@ export const MoveDialog = ({ line, accounts, onMove, onClose }: IMoveDialogProps
                     Al pasar el plato se actualizarán los totales y las promos de ambas cuentas.
                 </p>
 
+                {willClose(units) ? (
+                    <p className="ges-warning ges-warning--inline" role="status">
+                        Lo que queda ya está pagado: esta cuenta se cerrará. Si vas a agregar otra cosa, agrégala primero.
+                    </p>
+                ) : null}
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts">

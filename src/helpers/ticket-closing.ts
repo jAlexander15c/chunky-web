@@ -3,8 +3,8 @@ import type { ITicket } from "./gestion";
 const isSameMoney = (one: number, other: number) => Math.round(one * 100) === Math.round(other * 100);
 
 /**
- * El API cierra y factura la cuenta sola cuando lo que queda ya estaba pagado: puede pasar al quitar,
- * al cambiar una cantidad y al enviar a cocina.
+ * El API cierra y factura la cuenta sola cuando lo que queda ya estaba pagado: puede pasar al quitar
+ * o pasar algo, al cambiar una cantidad y al enviar a cocina.
  */
 export const isTicketPaid = (ticket: Pick<ITicket, "status">) => ticket.status === "cobrada";
 
