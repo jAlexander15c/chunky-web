@@ -6,6 +6,7 @@ import { discardExpiredLots, extendExpiredLots } from "@/helpers/inventory";
 import { EXTEND_DAY_OPTIONS, getExpiredAgoLabel, getExtendedUntilLabel, groupExpiredLots } from "@/helpers/product-waste";
 import type { ExtendDays, IExpiredLot } from "@/helpers/product-waste";
 import { useModalLock } from "@/hooks/useModalLock";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IExpiredLotsDialogProps {
     token: string;
@@ -73,7 +74,7 @@ export const ExpiredLotsDialog = ({ token, lots, onDiscarded, onSessionExpired, 
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Revisar vencidos">
             <div className="ges-modal__panel">
-                <h3 className="script">Revisar vencidos</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Revisar vencidos</DialogHead>
 
                 {skipped !== null ? (
                     <p className="ges-note" role="status">
@@ -82,7 +83,7 @@ export const ExpiredLotsDialog = ({ token, lots, onDiscarded, onSessionExpired, 
                 ) : (
                     <>
                         <p className="ges-note">
-                            Elige qué se bota y qué sigue bueno. Lo que se bota queda como merma por vencimiento y no se deshace; lo que sigue bueno vuelve a venderse con la fecha nueva.
+                            Elige qué se bota y qué sigue bueno. Lo que se bota queda registrado como vencido y no se deshace; lo que sigue bueno vuelve a venderse con la fecha nueva.
                         </p>
                         <ul className="ges-expired__choices" aria-label="Lotes vencidos">
                             {groups.map((group) => {

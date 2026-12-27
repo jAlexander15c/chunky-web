@@ -2,7 +2,7 @@ import { FormError } from "./admin/form-error";
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
 
-import { HttpError, formatMoney, formatQuantity } from "@/helpers";
+import { HttpError, formatUsd, formatQuantity } from "@/helpers";
 import { fetchWasteReport } from "@/helpers/inventory";
 import { WASTE_REASON_LABEL, formatWastePercent, getWasteTone } from "@/helpers/product-waste";
 import type { IWasteReport, WasteByReason, WasteReason } from "@/helpers/product-waste";
@@ -87,7 +87,6 @@ export const AdminWaste = ({ token, onSessionExpired, refreshKey, from, to }: IA
             <div className="adm-band__head">
                 <h2 className="script">Merma</h2>
                 <span className="adm-band__sub">Productos por lotes</span>
-                <span className="adm-src is-own">Postgres</span>
             </div>
 
             <div className="adm-card adm-waste">
@@ -114,8 +113,8 @@ export const AdminWaste = ({ token, onSessionExpired, refreshKey, from, to }: IA
                                     </div>
                                     <div>
                                         {/* La moneda va en la etiqueta: así el monto cabe en una línea a 390 px */}
-                                        <span>Costo B/.</span>
-                                        <b>{formatMoney(report.totals.cost)}</b>
+                                        <span>Costo</span>
+                                        <b>{formatUsd(report.totals.cost)}</b>
                                         <small>{report.totals.unitsWithoutCost > 0 ? `${formatQuantity(report.totals.unitsWithoutCost)} u. sin costo` : "todo con costo"}</small>
                                     </div>
                                 </div>
@@ -146,7 +145,7 @@ export const AdminWaste = ({ token, onSessionExpired, refreshKey, from, to }: IA
                                                     Merma<b>{formatQuantity(product.waste)}</b>
                                                 </span>
                                                 <span>
-                                                    Costo<b>{product.cost === null ? "sin costo" : `B/. ${formatMoney(product.cost)}`}</b>
+                                                    Costo<b>{product.cost === null ? "sin costo" : `${formatUsd(product.cost)}`}</b>
                                                     {product.cost !== null && product.unitsWithoutCost > 0 ? <em>{formatQuantity(product.unitsWithoutCost)} u. sin costo</em> : null}
                                                 </span>
                                             </div>

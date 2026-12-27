@@ -10,6 +10,7 @@ import type { IItem } from "@/interfaces";
 import { INVENTORY_EXIT_LABELS, fetchInventoryExitCatalog, fetchInventoryExits, prepareInventoryExitRequest, registerInventoryExit } from "@/helpers/inventory-exits";
 import type { IInventoryExit, IInventoryExitRequest, InventoryExitReason } from "@/helpers/inventory-exits";
 import { useModalLock } from "@/hooks/useModalLock";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IExitDraftLine { key: string; variantId: string; name: string; quantity: number; modifiers: ICartModifier[] }
 interface IInventoryExitDialogProps {
@@ -141,9 +142,9 @@ export const InventoryExitDialog = ({ token, onClose, onSessionExpired, initialV
     useModalLock(dialog, pending ? undefined : onClose);
 
     return (
-        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Salida sin venta">
+        <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Sacar producto (sin cobrar)">
             <div className="ges-modal__panel">
-                <h3 className="script">Salida sin venta</h3>
+                <DialogHead onClose={onClose} disabled={pending}>Sacar producto (sin cobrar)</DialogHead>
                 <p className="ges-note">Descuenta inventario. No es venta ni cobro.</p>
                 {registered ? <div className="ges-note" role="status"><b>Salida #{registered.id} registrada</b><br />{registered.actorName} · {formatDate(registered.createdAt)}</div> : null}
                 <fieldset disabled={pending} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "0.7rem", minWidth: 0 }}>

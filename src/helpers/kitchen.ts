@@ -30,6 +30,8 @@ export interface IKitchenOrder {
     lines: {
         name: string;
         quantity: number;
+        /** De `quantity`, lo que la caja quitó después de enviarlo: ya no se prepara. */
+        removedQuantity?: number;
         options?: IPastaOptions;
         modifiers?: { name: string; option: string }[];
         note?: string;
@@ -53,6 +55,19 @@ export interface IKitchenOrder {
 
 /** Se cobra al entregarlo (pedido de WhatsApp): la cocina no lo cierra, lo cierra Delivery. */
 export const isUnpaidOrder = (order: Pick<IKitchenOrder, "isPaid">) => order.isPaid === false;
+
+interface IKitchenQuantity {
+    quantity: number;
+    removedQuantity?: number;
+}
+
+/** Lo que falta preparar de una línea: lo enviado menos lo que la caja quitó. */
+export const getKitchenLineLeft = (line: IKitchenQuantity) =>
+    Math.max(0, Math.round((line.quantity - (line.removedQuantity ?? 0)) * 1000) / 1000);
+
+/** Solo lo que queda por preparar, con su cantidad ya descontada. */
+export const getActiveKitchenLines = <T extends IKitchenQuantity>(lines: T[]) =>
+    lines.map((line) => ({ ...line, quantity: getKitchenLineLeft(line) })).filter((line) => line.quantity > 0);
 
 export type KitchenStep = "accept" | "ready" | "deliver";
 

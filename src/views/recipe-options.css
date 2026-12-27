@@ -3,7 +3,7 @@
 
 .ropt {
     --ropt-line: #e4dec6;
-    --ropt-faint: #8d93b4;
+    --ropt-faint: var(--ops-text-3, #5e6699);
     --ropt-add: #e3e8a7;
     --ropt-add-text: #4a5016;
     --ropt-out-bg: #f6ddd7;
@@ -16,7 +16,7 @@
 
 .ropt-mod { border: 1.5px solid var(--ropt-line); border-radius: 14px; padding: 0.7rem 0.8rem; min-width: 0; }
 .ropt-mod h4 { margin: 0; font-size: 0.92rem; font-weight: 800; }
-.ropt-mod__note { margin: 0.15rem 0 0; font-size: 0.72rem; line-height: 1.4; color: var(--text-soft); }
+.ropt-mod__note { margin: 0.15rem 0 0; font-size: 0.75rem; line-height: 1.4; color: var(--text-soft); }
 
 .ropt-list { list-style: none; margin: 0.3rem 0 0; padding: 0; }
 
@@ -39,7 +39,7 @@
     align-items: center;
     border-radius: 999px;
     padding: 0.1rem 0.5rem;
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 800;
     white-space: nowrap;
     background: #eef0f6;
@@ -60,7 +60,7 @@
     border: 1.5px solid var(--sky);
     border-radius: 999px;
     padding: 0.35rem 0.8rem;
-    min-height: 36px;
+    min-height: var(--ops-tap, 44px);
     cursor: pointer;
 }
 
@@ -132,7 +132,7 @@
 .ropt-row { display: flex; align-items: end; gap: 0.4rem; min-width: 0; }
 
 .ropt-field { display: grid; gap: 0.2rem; min-width: 0; }
-.ropt-field > span { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #8d93b4; }
+.ropt-field > span { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ops-text-3, #5e6699); }
 .ropt-field--grow { flex: 1; }
 .ropt-field--qty { width: 5.5rem; flex: none; }
 .ropt-field--unit { width: 4.6rem; flex: none; }
@@ -152,7 +152,7 @@
 }
 
 .ropt-field input[inputmode="decimal"] { text-align: right; }
-.ropt-field input::placeholder { color: #8d93b4; opacity: 0.7; font-weight: 600; text-align: left; }
+.ropt-field input::placeholder { color: var(--ops-text-3, #5e6699); opacity: 1; font-weight: 600; text-align: left; }
 
 .ropt-remove {
     flex: none;

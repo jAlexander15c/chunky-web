@@ -166,7 +166,7 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                         <label className="adm-form__row">
                             <span>Precio</span>
                             <span className="adm-money">
-                                <b aria-hidden>B/.</b>
+                                <b aria-hidden>$</b>
                                 <input
                                     id="menu-item-price"
                                     className="adm-form__input adm-menu-input"

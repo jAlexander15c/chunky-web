@@ -38,16 +38,16 @@ export const ProduceSupplyDialog = ({ token, elaborados, supply: initialSupply, 
                     <input
                         className="ges-search"
                         type="search"
-                        placeholder="Buscar elaborado"
-                        aria-label="Buscar elaborado"
+                        placeholder="Buscar preparación"
+                        aria-label="Buscar preparación"
                         value={search}
                         onChange={(event) => setSearch(event.target.value)}
                     />
                     <div className="fsheet__choices">
                         {elaborados.length === 0 ? (
-                            <p className="ges-empty">Todavía no hay elaborados. Créalos en Recetas → Preparaciones.</p>
+                            <p className="ges-empty">Todavía no hay preparaciones. Créalas en Recetas → Preparaciones.</p>
                         ) : matches.length === 0 ? (
-                            <p className="ges-empty">Ningún elaborado coincide.</p>
+                            <p className="ges-empty">Ninguna preparación coincide.</p>
                         ) : null}
                         {matches.map((entry) => (
                             <button key={entry.id} type="button" className="fsheet__choice" onClick={() => setSupply(entry)}>
@@ -161,7 +161,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                                     onClose();
                                 })
                                 .catch((requestError) =>
-                                    setError(requestError instanceof HttpError ? requestError.message : "No pudimos registrar la tanda.")
+                                    setError(requestError instanceof HttpError ? requestError.message : "No pudimos registrar el lote.")
                                 )
                                 .finally(() => setBusy(false));
                         }}
@@ -169,7 +169,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                         {!recipe ? (
                             error ? null : <OpsSkeleton label="Cargando…" />
                         ) : !recipe.yieldQuantity || recipe.ingredients.length === 0 ? (
-                            <p className="ges-empty">Este elaborado no tiene receta. Ponla en Recetas → Preparaciones.</p>
+                            <p className="ges-empty">Esta preparación no tiene receta. Ponla en Recetas → Preparaciones.</p>
                         ) : (
                             <>
                                 <label className="ges-field">
@@ -180,7 +180,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                                         onChange={(event) => changeAmounts({ prepared: event.target.value })}
                                     />
                                 </label>
-                                <div className="ges-prep-shortcuts" aria-label="Tandas de la receta">
+                                <div className="ges-prep-shortcuts" aria-label="Lotes de la receta">
                                     {getBatchShortcuts(recipe.yieldQuantity, supply.unit).map((shortcut) => (
                                         <button
                                             key={shortcut.batches}
@@ -217,7 +217,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                                     </button>
                                 )}
                                 <p className="ropt-hint">
-                                    {recipe.shelfLifeDays ? `Este lote vence en ${recipe.shelfLifeDays} días.` : "Este elaborado no vence."}
+                                    {recipe.shelfLifeDays ? `Este lote vence en ${recipe.shelfLifeDays} días.` : "Esta preparación no vence."}
                                 </p>
 
                                 <h3 className="ges-avail-group__title">Se va a gastar</h3>
@@ -241,7 +241,7 @@ const ProduceSupplySheet = ({ token, supply, onSaved, onClose }: IProduceSupplyS
                                 )}
                                 {shortfalls.length ? (
                                     <p className="ges-prep-warn">
-                                        Según el sistema no alcanza {shortfalls.map((entry) => entry.name).join(", ")}. Revisa el conteo o registra la entrada antes de guardar la tanda.
+                                        Según el sistema no alcanza {shortfalls.map((entry) => entry.name).join(", ")}. Revisa el conteo o registra la entrada antes de guardar el lote.
                                     </p>
                                 ) : null}
                             </>

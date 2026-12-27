@@ -13,14 +13,14 @@
 }
 
 .ovw-row:first-child { border-top: 0; }
-.ovw-row small { display: block; font-size: 0.72rem; font-weight: 500; color: var(--adm-text-2); }
+.ovw-row small { display: block; font-size: 0.75rem; font-weight: 500; color: var(--adm-text-2); }
 .ovw-row__when { font-weight: 800; white-space: nowrap; }
 .ovw-row__what { min-width: 0; overflow-wrap: anywhere; }
 .ovw-row .adm-attention__tag { justify-self: end; white-space: nowrap; }
 
 .ovw-kind {
     margin-right: 0.4rem;
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.1em;
     text-transform: uppercase;
@@ -34,7 +34,7 @@
 
 .ovw-restock__head {
     margin: 0.2rem 0 0.1rem;
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.14em;
     text-transform: uppercase;
@@ -52,7 +52,7 @@
 }
 
 .ovw-restock__item:first-child { border-top: 0; }
-.ovw-restock__item small { display: block; font-size: 0.72rem; color: var(--adm-text-2); }
+.ovw-restock__item small { display: block; font-size: 0.75rem; color: var(--adm-text-2); }
 .ovw-restock__badge { font-size: 0.75rem; font-weight: 800; white-space: nowrap; }
 .ovw-restock__badge.is-crit { color: var(--adm-crit); }
 .ovw-restock__badge.is-warn { color: var(--adm-warn); }

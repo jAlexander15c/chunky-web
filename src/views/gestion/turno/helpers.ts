@@ -15,7 +15,7 @@ export const CASH_DIALOG = {
         reasonPlaceholder: "Cambio del banco",
     },
     salida: {
-        title: "Sale efectivo",
+        title: "Sacar efectivo",
         note: "Dinero que sale del cajón, por ejemplo una compra o las propinas repartidas.",
         reasonPlaceholder: "Compra de hielo",
     },

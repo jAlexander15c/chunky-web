@@ -1,5 +1,5 @@
 import { StatTile } from "../admin/stat-tile";
-import { formatPrice, formatShortDate, getDelta } from "@/helpers";
+import { formatUsd, formatShortDate, getDelta } from "@/helpers";
 import type { IWebReport } from "@/helpers";
 import { formatCount, formatPercent } from "./web-helpers";
 import { VisitsChart } from "./web-visits-chart";
@@ -124,7 +124,7 @@ export const QuotesBody = ({ report }: { report: IWebReport }) => {
                 />
                 <StatTile
                     label="Total estimado promedio"
-                    value={quotes.sent.all.averageTotal === null ? "—" : formatPrice(quotes.sent.all.averageTotal)}
+                    value={quotes.sent.all.averageTotal === null ? "—" : formatUsd(quotes.sent.all.averageTotal)}
                     detail={`${formatCount(whatsapp)} abrieron WhatsApp después de enviar`}
                 />
                 <StatTile

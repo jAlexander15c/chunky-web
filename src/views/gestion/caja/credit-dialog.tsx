@@ -5,6 +5,7 @@ import { HttpError, formatCash } from "@/helpers";
 import type { ITicket } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 import { TicketLinePricing } from "../ticket-pricing";
+import { DialogHead } from "@/components/dialog-head";
 
 interface ICreditDialogProps {
     ticket: ITicket;
@@ -44,7 +45,7 @@ export const CreditDialog = ({ ticket, onCredit, onBack }: ICreditDialogProps) =
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Dejar a crédito">
             <div className="ges-modal__panel">
-                <h3 className="script">Dejar a crédito</h3>
+                <DialogHead onClose={onBack} disabled={isSending}>Dejar a crédito</DialogHead>
 
                 <div className="ges-total">
                     <span>Queda debiendo</span>

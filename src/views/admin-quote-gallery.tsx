@@ -361,7 +361,7 @@ export const AdminQuoteGallery = ({ token, onSessionExpired }: { token: string; 
 
             <div className="ahs-toolbar">
                 <p className="aqg-lede">Fotos de referencia arriba del cotizador. Pasan solas cada 5 segundos. Hasta {QUOTE_GALLERY_MAX_PHOTOS}.</p>
-                <button type="button" className="ahs-primary ahs-primary--sm" disabled={isFull} onClick={() => setSheet({ photo: null })}>+ Agregar foto</button>
+                <button type="button" className="adm-btn adm-btn--solid" disabled={isFull} onClick={() => setSheet({ photo: null })}>+ Nueva foto</button>
             </div>
 
             {photos.length === 0 && !error ? (

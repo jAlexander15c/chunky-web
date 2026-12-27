@@ -5,6 +5,7 @@ import { HttpError } from "@/helpers";
 import type { ITicketLine } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 import { LINE_NOTE_MAX } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 interface ILineNoteDialogProps {
     line: ITicketLine;
@@ -42,7 +43,7 @@ export const LineNoteDialog = ({ line, onSave, onClose }: ILineNoteDialogProps) 
                     void save(note.trim() || null);
                 }}
             >
-                <h3 className="script">Nota para {line.name}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Nota para {line.name}</DialogHead>
                 <label className="ges-field">
                     <span>Qué debe saber la cocina</span>
                     <input

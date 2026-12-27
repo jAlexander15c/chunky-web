@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatPrice } from "@/helpers";
+import { formatUsd } from "@/helpers";
 import type { IQuoteWebReport, IWebReport, QuoteReportKind } from "@/helpers";
 import { FUNNEL_LABEL, QUOTE_KIND_OPTIONS, QUOTE_STEP_LABEL, CAKE_STEP_LABEL, getQuoteStepHint, formatCount } from "./web-helpers";
 import { OpsEmpty } from "@/components";
@@ -142,7 +142,7 @@ export const QuoteFunnelCard = ({ quotes }: { quotes: IQuoteWebReport }) => {
                         <span>de los que arman envían</span>
                     </div>
                     <div>
-                        <b>{sent.averageTotal === null ? "—" : formatPrice(sent.averageTotal)}</b>
+                        <b>{sent.averageTotal === null ? "—" : formatUsd(sent.averageTotal)}</b>
                         <span>total estimado promedio</span>
                     </div>
                     <div>
@@ -187,7 +187,7 @@ export const QuoteTopCard = ({ quotes }: { quotes: IQuoteWebReport }) => {
                                         </span>
                                     </td>
                                     <td className="is-num"><b>{formatCount(one.count)}</b></td>
-                                    <td className="is-num">{one.averageTotal === null ? "—" : formatPrice(one.averageTotal)}</td>
+                                    <td className="is-num">{one.averageTotal === null ? "—" : formatUsd(one.averageTotal)}</td>
                                 </tr>
                             ))}
                         </tbody>

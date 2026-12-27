@@ -26,7 +26,7 @@
     align-items: center;
     gap: 0.6rem;
     color: var(--text-soft);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -105,11 +105,11 @@
 
 .sa-devices li:first-child { border-top: 0; }
 .sa-devices li > span { margin-right: auto; min-width: 0; }
-.sa-devices small { display: block; font-weight: 600; font-size: 0.72rem; color: var(--text-soft); }
+.sa-devices small { display: block; font-weight: 600; font-size: 0.75rem; color: var(--text-soft); }
 
 .sa-pill {
     justify-self: start;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     border-radius: 999px;
     padding: 0.2rem 0.7rem;
@@ -123,7 +123,7 @@
 .sa-pin-form label { display: grid; gap: 0.25rem; max-width: 220px; }
 
 .sa-pin-form label > span {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;

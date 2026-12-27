@@ -1,4 +1,4 @@
-import { httpGet, httpPost } from "./getHttp";
+import { httpGet, httpPatch, httpPost } from "./getHttp";
 import { formatPrice } from "./order";
 import { formatPhone, getPhoneDigits } from "./payment";
 import { getCatalogGroupsMissing } from "./pastry";
@@ -222,6 +222,18 @@ export interface IQuote {
 export interface IQuoteDetail extends IQuote {
     cakeImage: string | null;
     topperImage: string | null;
+    // Opcionales mientras la API vieja siga en línea: sin ellos no se ofrece Editar
+    editedAt?: string | null;
+    editedByName?: string | null;
+}
+
+/** Lo que se corrige de una cotización. Null borra el celular, el correo o la nota. */
+export interface IQuoteChanges {
+    customerName?: string;
+    customerPhone?: string | null;
+    customerEmail?: string | null;
+    desiredDate?: string;
+    note?: string | null;
 }
 
 const getCustomerBody = (draft: IQuoteDraft) => ({
@@ -274,6 +286,10 @@ export const changeQuoteStatus = (token: string, id: number, status: QuoteStatus
         { status, note: note?.trim() || null },
         { headers: getQuoteHeaders(token) }
     );
+
+/** Solo con los campos que cambiaron. No toca productos ni precio, ni manda correo. */
+export const editQuote = (token: string, id: number, changes: IQuoteChanges) =>
+    httpPatch<{ quote: IQuoteDetail }>(`/gestion/quotes/${id}`, changes, { headers: getQuoteHeaders(token) });
 
 /** Lo que la pastelera anota a mano: una receta del catálogo con sus opciones, sin fotos ni topper. */
 export interface IManualQuoteDraft {

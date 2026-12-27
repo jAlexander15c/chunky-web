@@ -82,6 +82,7 @@
 .fsheet__foot {
     flex-shrink: 0;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.6rem;
     padding: 0.7rem var(--gutter);
@@ -143,7 +144,7 @@
 .fsheet__text b { font-size: 0.95rem; font-weight: 700; }
 
 .fsheet__text small {
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     color: var(--fsheet-soft);
     white-space: nowrap;
     overflow: hidden;
@@ -180,7 +181,7 @@
 .fsheet__opt:focus-visible,
 .fsheet__choice:focus-visible,
 .fsheet-select:focus-visible {
-    outline: 3px solid var(--orquidea);
+    outline: 3px solid var(--mora);
     outline-offset: 2px;
 }
 
@@ -213,7 +214,7 @@
 .fsheet-select__text { display: grid; min-width: 0; line-height: 1.25; }
 
 .fsheet-select__text small {
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;

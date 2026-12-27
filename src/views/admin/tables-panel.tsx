@@ -58,7 +58,6 @@ export const TablesPanel = ({ token, onSessionExpired }: { token: string; onSess
             <div className="adm-band__head">
                 <h2 className="script">Mesas del local</h2>
                 <span className="adm-band__sub">Es lo que ve el cajero en Gestión{tables !== null ? `. Hoy son ${tables}` : ""}</span>
-                <span className="adm-src is-own">Postgres</span>
             </div>
 
             <div className="adm-tables">

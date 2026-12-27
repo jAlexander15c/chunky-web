@@ -238,7 +238,7 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
         return (
             <div ref={editor} className="pa" aria-busy={isLoading}>
                 <button type="button" className="pa-btn pa-btn--small" style={{ justifySelf: "start" }} data-discard-close="true" onClick={onBack}>
-                    ← Recetas
+                    ← Recetas de costo
                 </button>
                 {error ? <p className="pa-error" role="alert">{error}</p> : <div className="pa-skeleton" />}
             </div>
@@ -253,7 +253,7 @@ export const PastryRecipeEditor = ({ token, productId, tabs, onBack, onChanged, 
         <div ref={editor} className="pa">
             <div className="pa-head">
                 <button type="button" className="pa-btn pa-btn--small" data-discard-close="true" onClick={goBack}>
-                    ← Recetas
+                    ← Recetas de costo
                 </button>
                 <span className={`pa-pill${product.active ? " pa-pill--good" : ""}`}>{product.active ? "En la web" : "Borrador"}</span>
             </div>

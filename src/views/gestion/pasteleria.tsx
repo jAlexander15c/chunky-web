@@ -9,7 +9,7 @@ const TABS: { id: PasteleriaTab; label: string }[] = [
     { id: "cotizaciones", label: "Cotizaciones" },
     { id: "ingresos", label: "Ingresos" },
     { id: "ingredientes", label: "Ingredientes" },
-    { id: "recetas", label: "Recetas" },
+    { id: "recetas", label: "Recetas de costo" },
 ];
 
 interface IGestionPasteleriaProps {

@@ -37,7 +37,7 @@
 }
 
 .mq-seg button {
-    min-height: 38px;
+    min-height: var(--ops-tap, 44px);
     padding: 0.4rem 0.9rem;
     border: 0;
     border-radius: var(--radius-pill);
@@ -86,7 +86,7 @@
 .mq-fs legend {
     margin-bottom: 0.5rem;
     padding: 0;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -99,7 +99,6 @@
     letter-spacing: 0;
     text-transform: none;
     color: var(--text-soft);
-    opacity: 0.8;
 }
 
 .mq-chips {
@@ -112,7 +111,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-    min-height: 40px;
+    min-height: var(--ops-tap, 44px);
     padding: 0.35rem 0.85rem;
     border: 2px solid var(--qp-line);
     border-radius: var(--radius-pill);
@@ -126,7 +125,7 @@
 }
 
 .mq-chip small {
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--text-soft);
     font-variant-numeric: tabular-nums;
@@ -181,7 +180,6 @@
 
 .mq-field label small {
     font-weight: 600;
-    opacity: 0.8;
 }
 
 .mq-field input,
@@ -276,7 +274,7 @@
 }
 
 .mq-switch:focus-visible {
-    outline: 3px solid var(--orquidea);
+    outline: 3px solid var(--mora);
     outline-offset: 2px;
     border-radius: var(--radius-pill);
 }

@@ -1,3 +1,4 @@
+import { DialogHead } from "@/components/dialog-head";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -95,7 +96,7 @@ export const QuickActivationDialog = ({
     return (
         <div className="dlg" ref={dialog} role="dialog" aria-modal="true" aria-label={`Activar rápido ${product.name}`}>
             <form className="dlg__panel lot" onSubmit={submit}>
-                <h3 className="script">Activar rápido</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Activar rápido</DialogHead>
                 <div className="lot__chosen">
                     <span>
                         <b>{product.name}</b>

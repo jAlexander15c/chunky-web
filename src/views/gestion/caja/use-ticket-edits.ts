@@ -2,6 +2,7 @@ import { NETWORK_ERROR_MESSAGE } from "@/helpers/getHttp";
 import { useRef, useState } from "react";
 import { HttpError, addTicketCombo, addTicketLine, changeTicketLine, fetchTicket } from "@/helpers";
 import type { ICartModifier, IComboChoice, IPublicCombo, ITicket } from "@/helpers";
+import { applyTicketReply } from "@/helpers/ticket-closing";
 import type { IItem } from "@/interfaces";
 import { previewCombo, previewProduct, previewTicket } from "./ticket-preview";
 import type { TicketEdit } from "./ticket-preview";
@@ -22,12 +23,27 @@ const saveEdit = (token: string, ticket: ITicket, edit: TicketEdit) => {
         : addTicketLine(token, ticket.id, { ...choices[0], quantity: 1, note: first.note });
 };
 
-export const useTicketEdits = (token: string, onSessionExpired: () => void, setError: (message: string) => void) => {
+/** `onPaid` avisa que la cuenta quedó cobrada y devuelve la que se abre después, o null para volver a las mesas. */
+export const useTicketEdits = (
+    token: string,
+    onSessionExpired: () => void,
+    setError: (message: string) => void,
+    onPaid: (ticket: ITicket) => Promise<ITicket | null>
+) => {
     const [confirmed, setTicket] = useState<ITicket | null>(null);
     const [edits, setEdits] = useState<TicketEdit[]>([]);
     const queue = useRef<TicketEdit[]>([]);
     const nextId = useRef(-1);
     const preview = confirmed && previewTicket(confirmed, edits);
+
+    /** El único punto por donde entra una respuesta que cambia la cuenta. False: llegó cobrada y ya se cerró. */
+    const applyTicket = (next: ITicket) => applyTicketReply(next, setTicket, async (paid) => {
+        const following = await onPaid(paid);
+        // Los toques que quedaban eran de la cuenta que se cerró
+        queue.current = [];
+        setEdits([]);
+        setTicket(following);
+    });
 
     // Se dibuja cada toque de inmediato. Una sola escritura en vuelo mantiene el orden de las respuestas.
     const enqueue = async (edit: TicketEdit) => {
@@ -41,7 +57,7 @@ export const useTicketEdits = (token: string, onSessionExpired: () => void, setE
             const first = queue.current[0];
             try {
                 current = (await saveEdit(token, current, first)).ticket;
-                setTicket(current);
+                if (!(await applyTicket(current))) return;
             } catch (error) {
                 if (error instanceof HttpError && error.status === 401) {
                     queue.current = [];
@@ -56,7 +72,7 @@ export const useTicketEdits = (token: string, onSessionExpired: () => void, setE
                     // Si se perdió la respuesta, repetir el POST podría agregarlo dos veces.
                     try {
                         current = (await fetchTicket(token, current.id)).ticket;
-                        setTicket(current);
+                        if (!(await applyTicket(current))) return;
                         setError(error instanceof HttpError ? error.message : NETWORK_ERROR_MESSAGE);
                     } catch (reloadError) {
                         queue.current = [];
@@ -87,7 +103,7 @@ export const useTicketEdits = (token: string, onSessionExpired: () => void, setE
     };
 
     return {
-        ticket: preview?.ticket ?? null, setTicket, addProduct, addCombo, changeQuantity,
+        ticket: preview?.ticket ?? null, setTicket, applyTicket, addProduct, addCombo, changeQuantity,
         lastEdit: edits.at(-1), target: preview?.target, isSaving: edits.length > 0,
     };
 };

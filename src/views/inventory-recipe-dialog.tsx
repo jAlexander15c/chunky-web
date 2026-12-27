@@ -1,3 +1,4 @@
+import { DialogHead } from "@/components/dialog-head";
 import { normalizeSearchText } from "@/helpers/search-picker";
 import { confirmUnsavedChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
@@ -140,7 +141,7 @@ export const RecipeDialog = ({
             aria-label={"Receta de " + item.name}
         >
             <div className="adm-modal__panel adm-modal__panel--wide">
-                <h3 className="script">{item.name} · Receta</h3>
+                <DialogHead onClose={onClose} disabled={busy}>{item.name} · Receta</DialogHead>
                 {variants.length > 1 ? (
                     <label className="adm-form__row">
                         <span>Variante</span>
@@ -255,7 +256,7 @@ export const RecipeDialog = ({
                             ) : null}
                         </div>
                         <p className="adm-form__note">
-                            Guardar la receta no cambia las existencias. {recipe.productionMode === "BATCH" ? "Los ingredientes se descuentan al producir la tanda." : "Los ingredientes se descuentan al vender."}
+                            Esta es la receta que descuenta inventario. Guardar la receta no cambia las existencias. {recipe.productionMode === "BATCH" ? "Los ingredientes se descuentan al preparar el lote." : "Los ingredientes se descuentan al vender."}
                         </p>
                         <div className="adm-scroll">
                             <table className="adm-table adm-table--compact ops-stack">
@@ -388,7 +389,7 @@ export const RecipeDialog = ({
                         <RecipePreview token={token} scope="admin" draft={recipe} batch={recipe.productionMode === "BATCH"}
                             options={recipe.productionMode === "BATCH" ? undefined : modifiers.flatMap((mod) => mod.options.filter((opt) =>
                                 getEffectiveOptionRules(rules, ruleOverrides, variantId, opt.id).length > 0))}
-                            variantId={variantId} label={recipe.productionMode === "BATCH" ? "Al preparar 1 tanda" : "Al vender 1 " + item.name} />
+                            variantId={variantId} label={recipe.productionMode === "BATCH" ? "Al preparar 1 lote" : "Al vender 1 " + item.name} />
                         <div className="adm-modal__actions">
                             <button
                                 className="adm-btn adm-btn--solid"
@@ -480,10 +481,10 @@ export const RecipeDialog = ({
                                     </p>
                                 ) : null}
                                 {recipe.productionMode === "BATCH" && isDiscontinued(item) ? (
-                                    <p className="adm-note">Este producto ya no se prepara: no se pueden producir lotes. Vuelve a prepararlo desde Editar.</p>
+                                    <p className="adm-note">Este producto ya no se prepara: no se pueden registrar lotes. Vuelve a prepararlo desde Editar.</p>
                                 ) : recipe.productionMode === "BATCH" ? (
                                     <>
-                                        <h4>Producir lote</h4>
+                                        <h4>Llegó un lote</h4>
                                         <div className="adm-form">
                                             <label className="adm-form__row">
                                                 <span>Cantidad</span>
@@ -500,7 +501,7 @@ export const RecipeDialog = ({
                                                 />
                                             </label>
                                             <label className="adm-form__row">
-                                                <span>Fecha de producción</span>
+                                                <span>Fecha del lote</span>
                                                 <input
                                                     type="date"
                                                     max={getPanamaToday()}
@@ -526,7 +527,7 @@ export const RecipeDialog = ({
                                         </div>
                                         <p className="adm-note">
                                             {!expiration && recipe.isPerishable && recipe.shelfLifeDays
-                                                ? "Vence " + recipe.shelfLifeDays + " días después de producir."
+                                                ? "Vence " + recipe.shelfLifeDays + " días después de prepararse."
                                                 : "Sin vida útil ni fecha explícita, el lote no tendrá vencimiento."}
                                         </p>
                                         <button
@@ -590,7 +591,7 @@ export const RecipeDialog = ({
                                                         })
                                                     }
                                                 >
-                                                    Confirmar producción de {quantity}
+                                                    Confirmar lote de {quantity}
                                                 </button>
                                             </>
                                         ) : null}
@@ -598,7 +599,7 @@ export const RecipeDialog = ({
                                 ) : null}
                             </>
                         ) : (
-                            <p className="adm-note">Guarda la receta antes de cambiar disponibilidad o producir.</p>
+                            <p className="adm-note">Guarda la receta antes de cambiar disponibilidad o registrar un lote.</p>
                         )}
                     </>
                 )}

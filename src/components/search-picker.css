@@ -3,7 +3,7 @@
 .spick { display: grid; gap: 0.35rem; min-width: 0; }
 
 .spick__label {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -22,7 +22,7 @@
     font-size: 1rem;
 }
 
-.spick__input:focus-visible { outline: 3px solid var(--orquidea); outline-offset: 1px; border-color: var(--mora); }
+.spick__input:focus-visible { outline: 3px solid var(--mora); outline-offset: 1px; border-color: var(--mora); }
 
 .spick__options {
     list-style: none;
@@ -54,7 +54,7 @@
     cursor: pointer;
 }
 
-.spick__option:focus-visible { outline: 3px solid var(--orquidea); outline-offset: -3px; }
+.spick__option:focus-visible { outline: 3px solid var(--mora); outline-offset: -3px; }
 .spick__option span { display: grid; min-width: 0; }
 
 .spick__option small,
@@ -95,7 +95,7 @@
 
 .spick__change {
     flex: none;
-    min-height: 40px;
+    min-height: var(--ops-tap, 44px);
     padding: 0 0.4rem;
     border: 0;
     background: transparent;

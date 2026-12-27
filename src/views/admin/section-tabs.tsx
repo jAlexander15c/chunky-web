@@ -13,6 +13,7 @@ export const SectionTabs = <T extends string>({ label, tabs, value, onChange }: 
         {tabs.map((one) => (
             <button key={one.id} type="button" role="tab" className="adm-tab" aria-selected={value === one.id} onClick={() => onChange(one.id)}>
                 {one.label}
+                {one.count !== undefined ? <span className="adm-tab__count">{one.count}</span> : null}
             </button>
         ))}
     </div>

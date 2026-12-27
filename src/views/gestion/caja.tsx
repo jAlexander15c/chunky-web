@@ -1,6 +1,8 @@
 import { getPaidNotice } from "@/helpers/payment-notice";
 import { NetworkError } from "@/helpers/getHttp";
 import { showSavedNotice } from "@/helpers/saved-notice";
+import { continueIfOpen, getPayAction, getSettledNotice } from "@/helpers/ticket-closing";
+import { willCloseAfterRemoval } from "@/helpers/ticket-removal";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { AnimatedPrice, FullSheet, OpsSkeleton, SheetSelect } from "@/components";
@@ -23,6 +25,7 @@ import {
     openTableAccount,
     payTicket,
     releaseTicket,
+    removeSentTicketLine,
     removeTicketPayment,
     renameTicket,
     sendTicketToKitchen,
@@ -60,6 +63,8 @@ import { LineNoteDialog } from "./caja/line-note-dialog";
 import { VoidDialog } from "./caja/void-dialog";
 import { NewAccountDialog } from "./caja/new-account-dialog";
 import { MoveDialog } from "./caja/move-dialog";
+import { RemoveLineDialog } from "./caja/remove-line-dialog";
+import { RemovedLines } from "./caja/removed-lines";
 import { PayDialog } from "./caja/pay-dialog";
 import { ShiftBar } from "./caja/shift-bar";
 import type { ShiftSheet } from "./caja/shift-bar";
@@ -116,12 +121,39 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
     const [isOpeningTogo, setIsOpeningTogo] = useState(false);
     const [isOpeningAccount, setIsOpeningAccount] = useState(false);
     const [moving, setMoving] = useState<ITicketLine | null>(null);
+    const [removing, setRemoving] = useState<ITicketLine | null>(null);
     const [noting, setNoting] = useState<ITicketLine | null>(null);
     const [error, setError] = useState("");
     const [tablesError, setTablesError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
-    const { ticket, setTicket, addProduct, addCombo, changeQuantity, lastEdit, target, isSaving } =
-        useTicketEdits(token, onSessionExpired, setError);
+
+    const handleError = useCallback(
+        (requestError: unknown, fallback: string) => {
+            if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
+            setError(requestError instanceof HttpError ? requestError.message : fallback);
+        },
+        [onSessionExpired]
+    );
+
+    /** Lo que quedaba ya estaba pagado y el API la cobró: se cierra igual que tras el último pago. */
+    const closePaidTicket = async (paid: ITicket) => {
+        setIsPaying(false);
+        setIsTicketOpen(false);
+        setIsConfirmingRelease(false);
+        setError("");
+        showSavedNotice(getSettledNotice(getTicketLabel(paid), paid.receiptNumber));
+        const next = paid.tableAccounts.find((one) => one.id !== paid.id);
+        if (!next) return null;
+        try {
+            return (await fetchTicket(token, next.id)).ticket;
+        } catch (requestError) {
+            handleError(requestError, "No pudimos abrir la siguiente cuenta.");
+            return null;
+        }
+    };
+
+    const { ticket, setTicket, applyTicket, addProduct, addCombo, changeQuantity, lastEdit, target, isSaving } =
+        useTicketEdits(token, onSessionExpired, setError, closePaidTicket);
     const bar = useRef<HTMLButtonElement>(null);
     useLayoutEffect(() => {
         if (!lastEdit || !bar.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -170,14 +202,6 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
         [isPastaTab, pastaItem, isTopTab, topItems, categoryItems]
     );
     const modifiers = useModifiers({ live: true });
-
-    const handleError = useCallback(
-        (requestError: unknown, fallback: string) => {
-            if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
-            setError(requestError instanceof HttpError ? requestError.message : fallback);
-        },
-        [onSessionExpired]
-    );
 
     // Sin combos la caja sigue igual: un fallo aquí no se muestra como error
     useEffect(() => {
@@ -268,14 +292,16 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                 setComboToAdd(null);
                 setIsTicketOpen(false);
             }
-            setTicket(data.ticket);
             setIsConfirmingRelease(false);
             setError("");
+            await applyTicket(data.ticket);
             return data.ticket;
         } catch (requestError) {
             if (requestError instanceof NetworkError && ticket) {
-                try { setTicket((await fetchTicket(token, ticket.id)).ticket); }
-                catch { setTicket(null); }
+                try {
+                    // Se cortó la respuesta, pero el envío ya la había cerrado
+                    if (!(await applyTicket((await fetchTicket(token, ticket.id)).ticket))) return null;
+                } catch { setTicket(null); }
             }
             handleError(requestError, fallback);
             return null;
@@ -347,7 +373,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                             Créditos{creditsCount > 0 ? ` · ${creditsCount}` : ""}
                         </button>
                     </div>
-                    <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsRegisteringExit(true)}>Salida sin venta</button>
+                    <button type="button" className="ges-btn ges-btn--sm" onClick={() => setIsRegisteringExit(true)}>Sacar producto (sin cobrar)</button>
                 </div>
 
                 {error || tablesError ? <p className="ges-error" role="alert">{error || tablesError}</p> : null}
@@ -395,6 +421,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
     // La cocina ya entregó todo lo enviado: solo falta cobrar
     const isDelivered = sent.length > 0 && ticket.inKitchen === 0;
     const label = getTicketLabel(ticket);
+    const hasRemoved = Boolean(ticket.removedLines?.length);
     const tableNumber = ticket.tableNumber;
     // Una mesa con varias cuentas: los textos hablan de "la cuenta de Ana", no de cerrar la mesa
     const hasSiblings = ticket.tableAccounts.length > 1;
@@ -450,7 +477,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
     const ticketTitle = tableNumber !== null ? `Mesa ${tableNumber}` : `Cuenta de ${getLowerLabel(label)}`;
     // Una cuenta que quedó vacía se cierra al salir: abierta y en cero no deja cerrar el turno.
     // En una mesa con varias cuentas no, porque pudo abrirse a propósito para alguien que ya llega
-    const isEmptyAlone = ticket.lines.length === 0 && !hasPartials && !hasSiblings;
+    const isEmptyAlone = ticket.lines.length === 0 && !hasRemoved && !hasPartials && !hasSiblings;
     const showTables = async () => {
         setIsConfirmingRelease(false);
         if (isEmptyAlone) {
@@ -464,22 +491,39 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
 
     /** Lo pendiente sale a cocina antes de cobrar. Tras un corte se relee la cuenta para no enviarlo dos veces. */
     const sendPending = async () => {
+        let sentTicket: ITicket;
         try {
-            setTicket((await onKitchenSend(() => sendTicketToKitchen(token, ticket.id))).ticket);
+            sentTicket = (await onKitchenSend(() => sendTicketToKitchen(token, ticket.id))).ticket;
         } catch (requestError) {
+            sentTicket = (await fetchTicket(token, ticket.id)).ticket;
+            if (sentTicket.lines.some((line) => !line.sentAt)) {
+                await applyTicket(sentTicket);
+                throw requestError;
+            }
+        }
+        return applyTicket(sentTicket);
+    };
+
+    /** Se cerró la hoja de Quitar tras un corte: se mira la cuenta real antes de seguir. */
+    const reloadTicket = async () => {
+        setIsWorking(true);
+        try {
             const { ticket: fresh } = await fetchTicket(token, ticket.id);
-            setTicket(fresh);
-            if (fresh.lines.some((line) => !line.sentAt)) throw requestError;
+            if (fresh.status === "abierta" || fresh.status === "cobrada") await applyTicket(fresh);
+            else setTicket(null);
+        } catch (requestError) {
+            setTicket(null);
+            if (requestError instanceof HttpError && requestError.status === 401) onSessionExpired();
+            else setError("No pudimos confirmar si se quitó. Vuelve a abrir la cuenta para revisarla.");
+        } finally {
+            setIsWorking(false);
         }
     };
     const productsCount = ticket.lines.reduce((sum, line) => sum + line.quantity, 0);
     // En el teléfono la cuenta no se pinta junto al catálogo: la barra de abajo abre el ticket en una hoja
     const hasBar = isCompact && ticket.lines.length > 0;
-    const payLabel = !hasShift
-        ? "Abre el turno primero"
-        : hasPartials
-          ? `Cobrar lo que falta (${formatCash(missing)})`
-          : `Cobrar ${formatCash(ticket.total)}`;
+    const payAction = getPayAction(ticket, pending.length, formatCash);
+    const payLabel = hasShift ? payAction.label : "Abre el turno primero";
 
     const openAccount = (id: number) => {
         if (isLocked || id === ticket.id) return;
@@ -537,6 +581,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
             lines={ticket.lines}
             pending={pending}
             sent={sent}
+            removed={ticket.removedLines}
             isDelivered={isDelivered}
             tableNumber={tableNumber}
             isLocked={isLocked}
@@ -548,6 +593,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                 changeQuantity(id, quantity);
             }}
             onMove={(line) => afterClose(() => setMoving(line))}
+            onRemove={ticket.removedLines ? (line) => afterClose(() => setRemoving(line)) : undefined}
             onNote={(line) => afterClose(() => setNoting(line))}
         />
     );
@@ -574,6 +620,9 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
     const sendToKitchen = () =>
         void run(() => onKitchenSend(() => sendTicketToKitchen(token, ticket.id)), "No pudimos enviar a cocina.");
 
+    /** Con todo pagado no se abre el cobro: enviar lo que falta cierra la cuenta. */
+    const openPay = () => (payAction.onlySends ? sendToKitchen() : setIsPaying(true));
+
     const renderSendButton = () => (
         <button
             type="button"
@@ -596,9 +645,9 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
         </button>
     );
 
-    /** Sin nada en cocina la mesa se cierra sin motivo; con algo ya enviado se anula. */
+    /** Sin nada en cocina la mesa se cierra sin motivo; con algo enviado, aunque se quitara, se anula. */
     const renderCloseButton = (afterClose: (after: () => void) => void = (after) => after()) =>
-        sent.length === 0 ? (
+        sent.length === 0 && !hasRemoved ? (
             <button
                 type="button"
                 className="ges-btn ges-btn--sm ges-btn--block"
@@ -627,9 +676,6 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
 
     return (
         <>
-            {isRegisteringExit ? <InventoryExitDialog token={token} onClose={() => setIsRegisteringExit(false)} onSessionExpired={onSessionExpired} /> : null}
-            {/* En el teléfono está junto al mapa de mesas: aquí el espacio es de la cuenta */}
-            {!isCompact ? <button type="button" className="ges-btn" onClick={() => setIsRegisteringExit(true)}>Salida sin venta</button> : null}
 
             {isCompact ? (
                 <div className="ges-ticket__head ges-ticket__head--compact">
@@ -641,6 +687,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
             ) : null}
 
             {/* Vacía no hay barra ni ticket que abrir: el botón de cerrar queda aquí */}
+            {isCompact && ticket.lines.length === 0 ? <RemovedLines lines={ticket.removedLines} /> : null}
             {isCompact && ticket.lines.length === 0 ? renderCloseButton() : null}
 
             <div className={`ges-account${hasBar ? " has-bar" : ""}`}>
@@ -677,7 +724,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                         <div className="ges-ticket__foot">
                             {renderTotals()}
                             {renderSendButton()}
-                            {renderPayButton(() => setIsPaying(true))}
+                            {renderPayButton(openPay)}
                             {renderCloseButton()}
                         </div>
                     </aside>
@@ -711,9 +758,9 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                         type="button"
                         className="ges-btn ges-btn--solid"
                         disabled={isLocked || !hasShift}
-                        onClick={() => setIsPaying(true)}
+                        onClick={openPay}
                     >
-                        {isSaving ? "Guardando" : hasShift ? "Cobrar" : "Sin turno"}
+                        {isSaving ? "Guardando" : hasShift ? payAction.shortLabel : "Sin turno"}
                     </button>
                 </div>
             ) : null}
@@ -728,7 +775,7 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                                 <small>{hasPartials ? "Falta" : "Total"}</small>
                                 <b><AnimatedPrice value={hasPartials ? missing : ticket.total} format={formatCash} live={false} /></b>
                             </div>
-                            {renderPayButton(() => close(() => setIsPaying(true)))}
+                            {renderPayButton(() => close(openPay))}
                         </>
                     )}
                 >
@@ -776,9 +823,9 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                     onClose={() => setNoting(null)}
                     onSave={async (note) => {
                         const data = await setTicketLineNote(token, ticket.id, noting.id, note);
-                        setTicket(data.ticket);
                         setNoting(null);
                         setError("");
+                        await applyTicket(data.ticket);
                     }}
                 />
             ) : null}
@@ -821,9 +868,27 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                                 ? target.ticketId
                                 : (await openTableAccount(token, tableNumber, target.newName)).ticket.id;
                         const data = await withTicketReload(() => moveTicketLine(token, ticket.id, moving.id, toTicketId, quantity));
-                        setTicket(data.ticket);
                         setMoving(null);
                         setError("");
+                        await applyTicket(data.ticket);
+                    }}
+                />
+            ) : null}
+
+            {removing ? (
+                <RemoveLineDialog
+                    line={removing}
+                    willClose={(quantity) => willCloseAfterRemoval(ticket, removing.id, quantity)}
+                    onClose={(isUncertain) => {
+                        setRemoving(null);
+                        if (isUncertain) void reloadTicket();
+                    }}
+                    onRemove={async (content, requestId) => {
+                        const data = await removeSentTicketLine(token, ticket.id, removing.id, { ...content, requestId });
+                        setRemoving(null);
+                        setError("");
+                        // Si lo que queda ya estaba pagado, el aviso es el del cobro
+                        if (await applyTicket(data.ticket)) showSavedNotice("Quitado de la cuenta. Cocina ya lo ve.");
                     }}
                 />
             ) : null}
@@ -835,8 +900,9 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                     onClose={() => setIsPaying(false)}
                     onPay={async (payments, shouldSend, change = 0) => {
                         try {
-                            if (shouldSend) await sendPending();
-                            const data = await payTicket(token, ticket.id, payments);
+                            // Si al enviar lo pendiente la cuenta se cerró sola, no se cobra otra vez
+                            const data = await continueIfOpen(shouldSend ? sendPending : null, () => payTicket(token, ticket.id, payments));
+                            if (!data) return;
                             showSavedNotice(getPaidNotice(label, change));
                             setIsPaying(false);
                             await showNextAccount(data.ticket.tableAccounts);
@@ -862,9 +928,10 @@ export const GestionCaja = ({ token, onSessionExpired, onShiftChange, onKitchenS
                         setTicket(data.ticket);
                     }}
                     onCredit={async (customerName, shouldSend) => {
-                        if (shouldSend) await sendPending();
                         // Igual que al cobrar: sale de la mesa y se salta a la siguiente cuenta
-                        const data = await withTicketReload(() => giveTicketCredit(token, ticket.id, customerName));
+                        const data = await continueIfOpen(shouldSend ? sendPending : null, () =>
+                            withTicketReload(() => giveTicketCredit(token, ticket.id, customerName)));
+                        if (!data) return;
                         setIsPaying(false);
                         await showNextAccount(data.ticket.tableAccounts);
                     }}

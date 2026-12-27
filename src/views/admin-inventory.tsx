@@ -10,6 +10,7 @@ import { isIntermediate } from "@/helpers/inventory";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { OpsEmpty, OpsSkeleton, SheetSelect } from "@/components";
+import { SectionTabs } from "./admin/section-tabs";
 import {
     HttpError,
     SUPPLY_CATEGORY_LABEL,
@@ -130,7 +131,7 @@ const SupplyTable = ({
                     <tr key={supply.id}>
                         <td className="adm-name">
                             {supply.name}
-                            {isIntermediate(supply) ? <em>Elaborado en el local</em> : supply.supplier ? <em>{supply.supplier}</em> : null}
+                            {isIntermediate(supply) ? <em>Preparado en el local</em> : supply.supplier ? <em>{supply.supplier}</em> : null}
                         </td>
                         <td className="num adm-card-qty" data-label="Quedan">
                             {formatQuantity(supply.stock)} {supply.unit}
@@ -456,7 +457,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
 
     const tabOptions: { id: InventoryTab; label: string; count?: number }[] = [
         { id: "comprados", label: "Comprados", count: purchasedSupplies.length },
-        { id: "elaborados", label: "Elaborados", count: preparedSupplies.length },
+        { id: "elaborados", label: "Preparaciones", count: preparedSupplies.length },
         { id: "productos", label: "Productos de menú", count: activeProducts.length },
         { id: "historial", label: "Historial" },
     ];
@@ -471,36 +472,24 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
 
             <div className="adm-inv__head">
                 <div>
-                    <h2 className="script">Inventario</h2>
-                    <span className="adm-band__sub">{tab === "productos" ? "Variantes con registro de inventario. Recetas incluye todo el menú de la tienda."
-                        : tab === "elaborados" ? "Entran con Preparé y salen al usarlos. Las preparaciones al pedir están en Recetas."
-                        : tab === "historial" ? "Busca la venta, tanda, conteo o merma que cambió las existencias."
-                        : "Entran por compra. Las ventas y tandas descuentan lo usado. Contar ajusta al total físico."}</span>
+                    <span className="adm-band__sub">{tab === "productos" ? "Variantes con registro de inventario. La receta de cada producto es la que descuenta inventario."
+                        : tab === "elaborados" ? "Entran con Preparé y salen al usarlas. Las que se hacen al pedir están en Recetas."
+                        : tab === "historial" ? "Busca la venta, el lote, el conteo o la merma que cambió las existencias."
+                        : "Entran por compra. Las ventas y las preparaciones descuentan lo usado. Contar ajusta al total físico."}</span>
                 </div>
                 <div className="adm-inv__actions">
-                    <button type="button" className="adm-btn" onClick={() => setIsCreatingSupply(true)}>
-                        + Insumo
-                    </button>
-                    <button type="button" className="adm-btn adm-btn--solid" onClick={() => setIsShoppingListOpen(true)}>
+                    <button type="button" className="adm-btn" onClick={() => setIsShoppingListOpen(true)}>
                         Lista de compras
                         <span className="adm-inv__count">{shoppingCount}</span>
+                    </button>
+                    <button type="button" className="adm-btn adm-btn--solid" onClick={() => setIsCreatingSupply(true)}>
+                        + Nuevo insumo
                     </button>
                 </div>
             </div>
 
-            <div className="adm-seg adm-inv__tabs fsheet-wide" role="group" aria-label="Qué ver del inventario">
-                {tabOptions.map((option) => (
-                    <button
-                        key={option.id}
-                        type="button"
-                        className="adm-seg__btn"
-                        aria-pressed={tab === option.id}
-                        onClick={() => changeTab(option.id)}
-                    >
-                        {option.label}
-                        {option.count !== undefined ? <span className="adm-seg__count">{option.count}</span> : null}
-                    </button>
-                ))}
+            <div className="fsheet-wide">
+                <SectionTabs<InventoryTab> label="Qué ver del inventario" tabs={tabOptions} value={tab} onChange={changeTab} />
             </div>
             <div className="adm-inv__select">
                 <SheetSelect<InventoryTab>
@@ -616,7 +605,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                             title={
                                 tab === "comprados"
                                     ? "Todavía no hay insumos cargados. Cuando agregues el primero y lo cuentes dos veces, aquí aparece cuánto alcanza."
-                                    : "Todavía no hay insumos elaborados. Los que se preparan en el local con una receta aparecen aquí."
+                                    : "Todavía no hay preparaciones. Lo que se hace en el local con una receta aparece aquí."
                             }
                         />
                     ) : filteredSupplies.length === 0 ? (
@@ -631,7 +620,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                             <SupplyTable
                                 supplies={getPageSlice(filteredSupplies, currentSupplyPage, TABLE_PAGE_SIZE)}
                                 groups={isGroupedByType ? getGroupedPage(supplyGroups, currentSupplyPage, TABLE_PAGE_SIZE) : undefined}
-                                nameLabel={tab === "elaborados" ? "Elaborado" : "Insumo"}
+                                nameLabel={tab === "elaborados" ? "Preparación" : "Insumo"}
                                 onEdit={(supply) => setPending({ kind: "edit", supply })}
                                 onBatches={(supply) => setPending({ kind: "batches", supply })}
                             />
@@ -732,14 +721,12 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
             {/* ===== Historial: movimientos y merma ===== */}
             {tab === "historial" ? (
                 <>
-                    <div className="adm-seg adm-inv__tabs" role="group" aria-label="Qué ver del historial">
-                        <button type="button" className="adm-seg__btn" aria-pressed={historyView === "movimientos"} onClick={() => setHistoryView("movimientos")}>
-                            Movimientos
-                        </button>
-                        <button type="button" className="adm-seg__btn" aria-pressed={historyView === "merma"} onClick={() => setHistoryView("merma")}>
-                            Merma
-                        </button>
-                    </div>
+                    <SectionTabs
+                        label="Qué ver del historial"
+                        tabs={[{ id: "movimientos", label: "Movimientos" }, { id: "merma", label: "Merma" }]}
+                        value={historyView}
+                        onChange={setHistoryView}
+                    />
 
                     {historyView === "merma" ? (
                         <AdminWaste token={token} onSessionExpired={onSessionExpired} refreshKey={refreshKey + revision} from={from} to={to} />

@@ -57,7 +57,7 @@ export const RecipePreview = ({ token, scope, draft, label, batch, variantId, op
                 <ul>{result.consumption.map((line, index) => (
                     <li key={index}><span>{line.name}</span><b>{line.quantity} {getIntermediateUnitLabel(line.unit)}</b></li>
                 ))}</ul>
-                <small>Alcanza para {result.maximum} {batch ? (result.maximum === "1" ? "tanda" : "tandas") : (result.maximum === "1" ? "unidad" : "unidades")} · Limita {result.limitingIngredient}</small>
+                <small>Alcanza para {result.maximum} {batch ? (result.maximum === "1" ? "lote" : "lotes") : (result.maximum === "1" ? "unidad" : "unidades")} · Limita {result.limitingIngredient}</small>
             </> : <p>{error || "Calculando…"}</p>}
         </details>
     );

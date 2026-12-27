@@ -9,6 +9,7 @@ import { registerProductWaste } from "@/helpers/inventory";
 import { MANUAL_WASTE_CHOICES } from "@/helpers/product-waste";
 import type { IBatchProductStatus, ManualWasteReason } from "@/helpers/product-waste";
 import { useModalLock } from "@/hooks/useModalLock";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IProductWasteDialogProps {
     token: string;
@@ -25,7 +26,7 @@ const NOTE_MAX_LENGTH = 200;
 
 const matchesName = (name: string, query: string) => normalizeSearchText(name).includes(normalizeSearchText(query));
 
-/** Hoja a pantalla completa con buscador para elegir el producto, como en Salida sin venta. */
+/** Hoja a pantalla completa con buscador para elegir el producto, como en Sacar producto (sin cobrar). */
 const ProductPicker = ({
     products,
     onPick,
@@ -112,12 +113,12 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
                 ...(note.trim() && { note: note.trim() }),
                 requestId: requestId.current,
             });
-            showSavedNotice(`Guardado: Merma de ${product.name} −${amount} u`);
+            showSavedNotice(`Guardado: Se dañó ${product.name} −${amount} u`);
             await onSaved();
             onClose();
         } catch (requestError) {
             if (requestError instanceof HttpError && requestError.status === 401) return onSessionExpired();
-            setError(requestError instanceof HttpError ? requestError.message : "No pudimos registrar la merma. Puedes reintentar.");
+            setError(requestError instanceof HttpError ? requestError.message : "No pudimos registrar lo que se dañó. Puedes reintentar.");
             setIsSending(false);
         }
     };
@@ -129,7 +130,7 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Se dañó">
             <div className="ges-modal__panel">
-                <h3 className="script">Se dañó</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Se dañó</DialogHead>
 
                 <div className="ges-seg" role="tablist" aria-label="Qué se dañó">
                     <button type="button" role="tab" aria-selected="true">
@@ -213,7 +214,7 @@ export const ProductWasteDialog = ({ token, products, onSaved, onSessionExpired,
                         Cancelar
                     </button>
                     <button type="button" className="ges-btn ges-btn--solid" disabled={isSending || products.length === 0 || !product || !isAmountValid} onClick={() => void submit()}>
-                        {isSending ? "Registrando…" : isAmountValid ? `Registrar ${amount} de merma` : "Registrar merma"}
+                        {isSending ? "Registrando…" : isAmountValid ? `Registrar ${amount} ${Number(amount) === 1 ? "dañado" : "dañados"}` : "Registrar"}
                     </button>
                 </div>
             </div>

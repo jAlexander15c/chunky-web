@@ -27,7 +27,7 @@ const decimalInput = (value: string) => value.replace(",", ".");
 
 /** Lo que el formulario manda al API, o el primer problema que lo impide. */
 const getInput = (form: IElaboradoForm): IIntermediateInput | string => {
-    if (form.name.trim().length < 2) return "Escribe el nombre del elaborado.";
+    if (form.name.trim().length < 2) return "Escribe el nombre de la preparación.";
     if (!(Number(form.yieldQuantity) > 0)) return "Escribe cuánto rinde la receta.";
     if (!form.ingredients.length) return "Agrega al menos un ingrediente.";
     if (form.ingredients.some((entry) => !(Number(entry.quantity) > 0))) return "Cada ingrediente necesita una cantidad.";
@@ -81,7 +81,7 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
             })
             .catch((requestError) => {
                 if (!controller.signal.aborted)
-                    setError(requestError instanceof HttpError ? requestError.message : "No pudimos cargar el elaborado.");
+                    setError(requestError instanceof HttpError ? requestError.message : "No pudimos cargar la preparación.");
             })
             .finally(() => setIsLoading(false));
         return () => controller.abort();
@@ -99,7 +99,7 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
 
     return (
         <FullSheet
-            title={isNew ? "Nueva preparación" : form.name || "Elaborado"}
+            title={isNew ? "Nueva preparación" : form.name || "Preparación"}
             onClose={onClose}
             isDirty={!isLoading && JSON.stringify(form) !== baseline}
             isBusy={busy}
@@ -135,7 +135,7 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
                                     onClose();
                                 })
                                 .catch((requestError) =>
-                                    setError(requestError instanceof HttpError ? requestError.message : "No pudimos guardar el elaborado.")
+                                    setError(requestError instanceof HttpError ? requestError.message : "No pudimos guardar la preparación.")
                                 )
                                 .finally(() => setBusy(false));
                         }}
@@ -156,11 +156,11 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
                                     <button key={mode} type="button" aria-pressed={mode === form.preparationMode}
                                         className={mode === form.preparationMode ? "ges-btn ges-btn--solid" : "ges-btn"}
                                         onClick={() => update({ preparationMode: mode })}>
-                                        {mode === "BATCH" ? "Por tanda" : "Al pedir"}
+                                        {mode === "BATCH" ? "Por lote" : "Al pedir"}
                                     </button>
                                 ))}
                             </div>
-                            <p className="ropt-hint">{isBatch ? "Registra Preparé una vez al guardar la tanda. Las ventas descuentan solo lo que usan." : "La venta descuenta los ingredientes. No tienes que registrar Preparé ni contar porciones."}</p>
+                            <p className="ropt-hint">{isBatch ? "Registra Preparé una vez al guardar el lote. Las ventas descuentan solo lo que usan." : "La venta descuenta los ingredientes. No tienes que registrar Preparé ni contar porciones."}</p>
                         </fieldset>
                         <div className="ges-rec-head">
                             <label className="ges-field ges-field--sm">
@@ -220,7 +220,7 @@ export const ElaboradoSheet = ({ token, supplyId, supplies, onSaved, onClose }: 
                             onChange={(ingredients) => update({ ingredients })}
                         />
 
-                        <RecipePreview token={token} scope="gestion" draft={form} batch={isBatch} label={isBatch ? "Al preparar 1 tanda" : "Al usar 1 " + unitLabel} />
+                        <RecipePreview token={token} scope="gestion" draft={form} batch={isBatch} label={isBatch ? "Al preparar 1 lote" : "Al usar 1 " + unitLabel} />
                         {error ? (
                             <p className="ges-error" role="alert">
                                 {error}

@@ -7,6 +7,7 @@ import type { IPresentation } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 
 import "./amount-dialog.css";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IAmountDialogProps {
     title: string;
@@ -113,7 +114,7 @@ export const AmountDialog = ({
     return (
         <div className="dlg" ref={dialog} role="dialog" aria-modal="true" aria-label={title}>
             <form className="dlg__panel" onSubmit={submit}>
-                <h3 className="script">{title}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>{title}</DialogHead>
                 <p className="dlg__hint">{hint}</p>
 
                 {presentation ? (

@@ -14,7 +14,7 @@ import {
     deleteMenuModifier,
     discontinueMenuItem,
     fetchMenu,
-    formatMoney,
+    formatUsd,
     getCategoryColorHex,
     isOptionAvailable,
     restoreMenuItem,
@@ -223,31 +223,22 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
     return (
         <section className="adm-band">
 
-            <div className="adm-menu-actions">
-                <button
-                    type="button"
-                    className="adm-menu-action adm-menu-action--category"
-                    onClick={() => setDialog({ kind: "category", editing: null })}
-                >
-                    <span className="adm-menu-action__plus" aria-hidden>+</span>
-                    <span>
-                        <b>Nueva categoría</b>
-                        <em>Un grupo del menú, como Galletas o Bebidas</em>
-                    </span>
+            <div className="adm-create-row">
+                <button type="button" className="adm-btn" onClick={() => setDialog({ kind: "category", editing: null })}>
+                    + Nueva categoría
                 </button>
                 <button
                     type="button"
-                    className="adm-menu-action adm-menu-action--item"
+                    className="adm-btn adm-btn--solid"
                     onClick={() => setDialog({ kind: "item", editing: null })}
                     disabled={isLoading || categories.length === 0}
                 >
-                    <span className="adm-menu-action__plus" aria-hidden>+</span>
-                    <span>
-                        <b>Nuevo producto</b>
-                        <em>{categories.length === 0 && !isLoading ? "Primero crea una categoría" : "Nombre, foto y precio, y listo"}</em>
-                    </span>
+                    + Nuevo producto
                 </button>
             </div>
+            <p className="adm-note">
+                {categories.length === 0 && !isLoading ? "Primero crea una categoría. " : ""}La receta de un producto es la que descuenta inventario.
+            </p>
 
             {notice ? (
                 <div className={`adm-menu-notice is-${notice.tone}`} role="status">
@@ -342,7 +333,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                                                             </span>
                                                             {item.variants?.length?<button type="button" className="adm-btn adm-btn--sm adm-menu-items__action" onClick={()=>setDialog({kind:"recipe",editing:item})}>Receta / Producir lote</button>:null}
                                                             <span className="adm-menu-items__price">
-                                                                {item.price === null ? "Precio libre" : `B/. ${formatMoney(item.price)}`}
+                                                                {item.price === null ? "Precio libre" : `${formatUsd(item.price)}`}
                                                                 {item.variantCount > 1 ? <em> y más</em> : null}
                                                             </span>
                                                             <button
@@ -407,7 +398,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                                                 return (
                                                     <span key={option.id} className={`adm-optchip${isAvailable ? "" : " is-off"}`}>
                                                         {option.name}
-                                                        {option.price > 0 ? ` +${formatMoney(option.price)}` : ""}
+                                                        {option.price > 0 ? ` +${formatUsd(option.price)}` : ""}
                                                         {isAvailable ? null : <small>agotado</small>}
                                                     </span>
                                                 );

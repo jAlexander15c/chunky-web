@@ -35,9 +35,9 @@ const LOAN: IChunkyLoan = {
 
 describe("formato del préstamo", () => {
     it("pasa centavos a balboas sin perder centavos", () => {
-        expect(formatCents(695650)).toBe("B/. 6,956.50");
-        expect(formatCents(1)).toBe("B/. 0.01");
-        expect(formatCents(0)).toBe("B/. 0.00");
+        expect(formatCents(695650)).toBe("$6,956.50");
+        expect(formatCents(1)).toBe("$0.01");
+        expect(formatCents(0)).toBe("$0.00");
     });
 
     it("conserva el día de una fecha civil, sin zona horaria", () => {

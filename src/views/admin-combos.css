@@ -10,7 +10,7 @@
 .adm-combo__state--now { background: #dff0e3; color: #2f5f3d; }
 .adm-combo__state--soon { background: var(--mantequilla); color: #7a5a12; }
 .adm-combo__state--off, .adm-combo__state--ended { background: #ececf2; color: #5f6280; }
-.adm-combo__switch { display: inline-flex; align-items: center; gap: 8px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.adm-combo__switch { display: inline-flex; align-items: center; gap: 8px; min-height: var(--ops-tap); font-size: .8rem; font-weight: 700; white-space: nowrap; }
 .adm-combo__meta { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: .85rem; color: var(--text-soft); }
 .adm-combo__meta b { color: var(--ink); }
 .adm-combo__actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -27,12 +27,12 @@
 .adm-combo-form__slots { display: grid; gap: 8px; }
 .adm-combo-form__slots .fsheet-select { display: flex; align-items: center; justify-content: space-between; gap: .8rem; width: 100%; min-height: 52px; padding: .55rem .9rem; border: 1.5px solid #e4dec6; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-weight: 800; text-align: left; cursor: pointer; }
 .adm-combo-form__chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.adm-combo-form__chip { min-height: 40px; padding: 6px 14px; border: 1.5px solid #c9c5b5; border-radius: 999px; background: white; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.adm-combo-form__chip { min-height: var(--ops-tap); padding: 6px 14px; border: 1.5px solid #c9c5b5; border-radius: 999px; background: white; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
 .adm-combo-form__chip.is-on { background: var(--mora); border-color: var(--mora); color: var(--crema); }
 .adm-combo-form__chip:disabled { opacity: .55; cursor: default; }
 .adm-combo-form__photo { width: 140px; height: 140px; object-fit: cover; border-radius: 12px; border: 1px solid #c9c5b5; }
 .adm-combo-form__upload { display: inline-flex; align-items: center; cursor: pointer; }
-.adm-combo-form__check { display: flex; align-items: center; gap: 10px; min-height: 40px; font-weight: 600; overflow-wrap: anywhere; }
+.adm-combo-form__check { display: flex; align-items: center; gap: 10px; min-height: var(--ops-tap); font-weight: 600; overflow-wrap: anywhere; }
 .adm-combo-form__check input { flex: none; width: 20px; height: 20px; }
 .adm-combo-form__check small { margin-left: auto; color: var(--text-soft); font-weight: 600; }
 .adm-combo-form__group { border: 1px solid #c9c5b5; border-radius: 8px; padding: 8px 12px; min-width: 0; }

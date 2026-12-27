@@ -15,6 +15,7 @@ import type { IComboChoice, IComboSlot, IPublicCombo } from "@/helpers";
 import type { IItem } from "@/interfaces";
 import { useModalLock } from "@/hooks/useModalLock";
 import { LINE_NOTE_MAX, formatComboFrom } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IComboSlotPickerProps {
     slot: IComboSlot;
@@ -89,7 +90,7 @@ export const ComboDialog = ({ combo, onAdd, onClose }: IComboDialogProps) => {
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Combo ${combo.name}`}>
             <div className="ges-modal__panel">
-                <h3 className="script">{combo.name}</h3>
+                <DialogHead onClose={onClose}>{combo.name}</DialogHead>
                 <p className="ges-combo-sub">{formatComboFrom(combo)} · {formatComboUntil(combo.timeTo).toLowerCase()}</p>
                 {isLoading ? <p className="ges-note">Cargando los productos…</p> : null}
                 {combo.slots.map((slot, index) => (

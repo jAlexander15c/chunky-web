@@ -31,6 +31,7 @@ import type { CollaboratorRole, IDeliveryInput, IDeliveryOrder, PaymentMethod } 
 import { useModalLock } from "@/hooks/useModalLock";
 import { PAYMENT_METHODS, formatClock, getContactPhone, getErrorMessage } from "./helpers";
 import { PaymentPill } from "./payment-pill";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IOrderDialogProps {
     token: string;
@@ -214,10 +215,7 @@ export const DeliveryOrderDialog = ({ token, order, meId, roles, onChanged, onCl
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Pedido de ${order.customerName}`}>
             <div className="ges-modal__panel dlv-dialog">
-                <div className="dlv-dialog__head">
-                    <h3 className="script">{order.customerName}</h3>
-                    <PaymentPill order={order} />
-                </div>
+                <DialogHead onClose={onClose} disabled={isSending} aside={<PaymentPill order={order} />}>{order.customerName}</DialogHead>
                 <p className="dlv-dialog__meta">
                     #{order.id} · pedido a las {formatClock(order.createdAt)}
                     {order.confirmedByName ? ` · confirmó ${order.confirmedByName}` : ""}

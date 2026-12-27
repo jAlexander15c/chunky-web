@@ -1,3 +1,4 @@
+import { DialogHead } from "@/components/dialog-head";
 import { showSavedNotice } from "@/helpers/saved-notice";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useEffect, useRef, useState } from "react";
@@ -114,7 +115,7 @@ export const PurchaseDialog = ({
             aria-label={"Compra de " + supply.name}
         >
             <form className="adm-modal__panel adm-modal__panel--wide" onSubmit={submit}>
-                <h3 className="script">Compra de {supply.name}</h3>
+                <DialogHead onClose={onClose} disabled={busy}>Compra de {supply.name}</DialogHead>
                 <div className="adm-form">
                     <label className="adm-form__row">
                         <span>Cantidad comprada</span>

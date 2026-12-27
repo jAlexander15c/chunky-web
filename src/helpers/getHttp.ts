@@ -78,7 +78,7 @@ export const openInventoryStream = (signal: AbortSignal) =>
     });
 
 const sendJson = async <T>(
-    method: "POST" | "PUT" | "DELETE",
+    method: "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     body: unknown,
     options?: { headers?: Record<string, string>; signal?: AbortSignal }
@@ -110,6 +110,9 @@ export const httpPost = <T>(path: string, body: unknown, options?: { headers?: R
 
 export const httpPut = <T>(path: string, body: unknown, options?: { headers?: Record<string, string> }) =>
     sendJson<T>("PUT", path, body, options);
+
+export const httpPatch = <T>(path: string, body: unknown, options?: { headers?: Record<string, string> }) =>
+    sendJson<T>("PATCH", path, body, options);
 
 export const httpDelete = <T>(path: string, options?: { headers?: Record<string, string> }) =>
     sendJson<T>("DELETE", path, undefined, options);

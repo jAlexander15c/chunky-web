@@ -6,7 +6,8 @@ import {
     fetchFinance,
     formatDayLabel,
     formatHour,
-    formatMoney,
+    formatUsd,
+    formatAxisMoney,
     formatRange,
     formatShortDate,
     getDelta,
@@ -14,6 +15,7 @@ import {
 import type { IFinancePoint, IFinanceReport } from "@/helpers";
 
 import { HourChart } from "./admin-hour-chart";
+import { getLabelCount, useChartWidth } from "./admin/use-chart-width";
 import { StatTile } from "./admin/stat-tile";
 import { OpsEmpty } from "@/components";
 
@@ -38,13 +40,14 @@ const CHART_LABELS = 7;
  * de bajarla a cero, que se leería como un día malo. Una devolución no la baja de cero.
  */
 const SalesChart = ({ points, granularity }: { points: IFinancePoint[]; granularity: "day" | "week" }) => {
+    const [chartRef, width] = useChartWidth(SALES_CHART.width);
     const { paths, marks, gridLines, labels } = useMemo(() => {
         const highest = Math.max(100, ...points.map((point) => Math.max(point.mostrador, point.web)));
         const step = Math.max(50, Math.ceil(highest / 4 / 50) * 50);
         const top = step * 4;
 
         const getX = (index: number) =>
-            SALES_CHART.left + (index * (SALES_CHART.width - SALES_CHART.left - SALES_CHART.right)) / Math.max(1, points.length - 1);
+            SALES_CHART.left + (index * (width - SALES_CHART.left - SALES_CHART.right)) / Math.max(1, points.length - 1);
         const getY = (value: number) =>
             SALES_CHART.top + (1 - Math.max(0, value) / top) * (SALES_CHART.height - SALES_CHART.top - SALES_CHART.bottom);
 
@@ -69,7 +72,7 @@ const SalesChart = ({ points, granularity }: { points: IFinancePoint[]; granular
 
         const lastOpen = [...points].reverse().find((point) => !isClosed(point));
         const lastIndex = lastOpen ? points.lastIndexOf(lastOpen) : -1;
-        const labelStep = Math.max(1, Math.ceil(points.length / CHART_LABELS));
+        const labelStep = Math.max(1, Math.ceil(points.length / getLabelCount(width, CHART_LABELS)));
 
         return {
             paths: { mostrador: buildPath("mostrador"), web: buildPath("web") },
@@ -91,19 +94,20 @@ const SalesChart = ({ points, granularity }: { points: IFinancePoint[]; granular
                 }))
                 .filter((entry) => entry.index % labelStep === 0),
         };
-    }, [points, granularity]);
+    }, [points, granularity, width]);
 
     return (
         <svg
             className="adm-chart"
-            viewBox={`0 0 ${SALES_CHART.width} ${SALES_CHART.height}`}
+            ref={chartRef}
+            viewBox={`0 0 ${width} ${SALES_CHART.height}`}
             role="img"
             aria-label={`Venta ${granularity === "day" ? "diaria" : "semanal"} de mostrador y web`}
         >
             {gridLines.map((line) => (
                 <g key={line.value}>
-                    <line x1={SALES_CHART.left} y1={line.y} x2={SALES_CHART.width - SALES_CHART.right} y2={line.y} className="adm-chart__grid" />
-                    <text x={SALES_CHART.left - 9} y={line.y + 4} textAnchor="end" className="adm-chart__axis">{line.value}</text>
+                    <line x1={SALES_CHART.left} y1={line.y} x2={width - SALES_CHART.right} y2={line.y} className="adm-chart__grid" />
+                    <text x={SALES_CHART.left - 9} y={line.y + 4} textAnchor="end" className="adm-chart__axis">{formatAxisMoney(line.value)}</text>
                 </g>
             ))}
 
@@ -118,7 +122,7 @@ const SalesChart = ({ points, granularity }: { points: IFinancePoint[]; granular
                 <g key={mark.key}>
                     <circle cx={mark.x} cy={mark.y} r={5} className={`adm-chart__dot is-${mark.key === "mostrador" ? "local" : "web"}`} />
                     <text x={mark.x + 10} y={mark.y + 4} className={`adm-chart__mark is-${mark.key === "mostrador" ? "local" : "web"}`}>
-                        {mark.value}
+                        {formatAxisMoney(mark.value)}
                     </text>
                 </g>
             ))}
@@ -239,37 +243,37 @@ const FinanceBody = ({ report }: { report: IFinanceReport }) => {
             <div className="adm-tiles adm-tiles--fin">
                 <StatTile
                     label="Venta del período"
-                    value={`B/. ${formatMoney(totals.total)}`}
+                    value={formatUsd(totals.total)}
                     delta={canCompare ? getDelta(totals.total, previous.total) : null}
                     spark={report.series.map((point) => point.total)}
-                    detail={`mostrador B/. ${formatMoney(totals.mostrador)} · web B/. ${formatMoney(totals.web)}`}
+                    detail={`mostrador ${formatUsd(totals.mostrador)} · web ${formatUsd(totals.web)}`}
                     split={{ left: Math.max(0, totals.mostrador), right: Math.max(0, totals.web) }}
                 />
                 <StatTile
                     label="Tickets"
                     value={totals.tickets.toLocaleString("es-PA")}
                     delta={canCompare ? getDelta(totals.tickets, previous.tickets) : null}
-                    detail={totals.refunds > 0 ? `devoluciones B/. ${formatMoney(totals.refunds)}` : undefined}
+                    detail={totals.refunds > 0 ? `devoluciones ${formatUsd(totals.refunds)}` : undefined}
                 />
                 <StatTile
                     label="Ticket promedio"
-                    value={`B/. ${formatMoney(totals.averageTicket)}`}
+                    value={formatUsd(totals.averageTicket)}
                     delta={canCompare ? getDelta(totals.averageTicket, previous.averageTicket) : null}
                 />
                 <StatTile
                     label="Salidas de efectivo"
-                    value={`B/. ${formatMoney(report.outflows.total)}`}
+                    value={formatUsd(report.outflows.total)}
                     detail={`${report.outflows.count} ${report.outflows.count === 1 ? "salida" : "salidas"} del cajón y del fondo aparte`}
                 />
                 <StatTile
                     label="Venta menos salidas"
-                    value={`B/. ${formatMoney(net)}`}
+                    value={formatUsd(net)}
                     isAlert={net < 0}
                     detail="un depósito al banco anotado como salida también resta aquí"
                 />
                 <StatTile
                     label="Créditos por cobrar"
-                    value={`B/. ${formatMoney(report.credits.total)}`}
+                    value={formatUsd(report.credits.total)}
                     isAlert={report.credits.count > 0}
                     detail={
                         report.credits.count === 0
@@ -286,7 +290,7 @@ const FinanceBody = ({ report }: { report: IFinanceReport }) => {
                     // Un solo día: una línea de un punto no dice nada, las horas sí
                     <div className="adm-card">
                         <h3 className="script">Venta por hora</h3>
-                        <p className="adm-note">Balboas de ese día por hora, mostrador y web juntos.</p>
+                        <p className="adm-note">Venta de ese día por hora, mostrador y web juntos.</p>
                         <HourChart today={report} label="Venta del día por hora" />
                     </div>
                 ) : (
@@ -294,8 +298,8 @@ const FinanceBody = ({ report }: { report: IFinanceReport }) => {
                         <h3 className="script">Venta por {range.granularity === "day" ? "día" : "semana"}</h3>
                         <p className="adm-note">
                             {range.granularity === "day"
-                                ? "Balboas por día. Un día cerrado corta la línea."
-                                : "Balboas por semana, contadas desde el primer día del período."}
+                                ? "Venta por día. Un día cerrado corta la línea."
+                                : "Venta por semana, contada desde el primer día del período."}
                         </p>
                         <div className="adm-legend">
                             <span><i className="is-local" />Mostrador</span>
@@ -345,7 +349,7 @@ const PaymentsCard = ({ report }: { report: IFinanceReport }) => {
                             <div className="adm-pay__row" key={row.key}>
                                 <i className={`adm-pay__sw is-${row.key}`} aria-hidden="true" />
                                 <span>{row.label}</span>
-                                <b>B/. {formatMoney(row.value)}</b>
+                                <b>{formatUsd(row.value)}</b>
                                 <em>{Math.round((row.value / sum) * 100)} %</em>
                             </div>
                         ))}
@@ -399,7 +403,7 @@ const PatternsCard = ({ report }: { report: IFinanceReport }) => {
             <div className="adm-week">
                 {weekdays.map((entry) => (
                     <div className="adm-week__day" key={entry.weekday}>
-                        <span className="adm-week__val">{entry.openDays > 0 ? Math.round(entry.average) : "—"}</span>
+                        <span className="adm-week__val">{entry.openDays > 0 ? formatAxisMoney(entry.average) : "—"}</span>
                         <span className="adm-week__track">
                             <i
                                 className={entry.average === bestAverage && bestAverage > 0 ? "is-best" : undefined}
@@ -415,7 +419,7 @@ const PatternsCard = ({ report }: { report: IFinanceReport }) => {
                 {hours.map((entry) => (
                     <span key={entry.hour} className="adm-hours__cell">
                         <i
-                            title={`${formatHour(entry.hour)} · ${entry.tickets} tickets · B/. ${formatMoney(entry.total)}`}
+                            title={`${formatHour(entry.hour)} · ${entry.tickets} tickets · ${formatUsd(entry.total)}`}
                             style={{ opacity: entry.tickets > 0 ? 0.15 + (entry.tickets / busiest) * 0.85 : 0.06 }}
                         />
                         <small>{entry.hour % 2 === 0 ? formatHourTick(entry.hour) : ""}</small>
@@ -426,7 +430,7 @@ const PatternsCard = ({ report }: { report: IFinanceReport }) => {
             <div className="adm-facts">
                 {report.bestDay ? (
                     <span>
-                        Mejor día: <b>{formatDayLabel(report.bestDay.date)} · B/. {formatMoney(report.bestDay.total)}</b>
+                        Mejor día: <b>{formatDayLabel(report.bestDay.date)} · {formatUsd(report.bestDay.total)}</b>
                     </span>
                 ) : null}
                 {peak && peak.tickets > 0 ? (
@@ -496,7 +500,7 @@ const OutflowsCard = ({ report }: { report: IFinanceReport }) => (
                             {entry.reason}
                             {entry.count > 1 ? <em> · {entry.count} veces</em> : null}
                         </span>
-                        <b>− B/. {formatMoney(entry.total)}</b>
+                        <b>− {formatUsd(entry.total)}</b>
                     </div>
                 ))}
             </div>

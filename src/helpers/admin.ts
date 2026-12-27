@@ -78,6 +78,7 @@ export interface IMovement {
     referenceType?: string | null;
     id: number;
     kind: "supply" | "product";
+    supplyId?: number | null;
     name: string;
     type: MovementType;
     quantity: number;
@@ -90,6 +91,11 @@ export interface IMovement {
     reference: string | null;
     note: string | null;
     createdAt: string;
+    // Opcionales mientras la API vieja siga en línea
+    voidedAt?: string | null;
+    voidedByName?: string | null;
+    /** Si se ofrece Anular. Es una pista: la última palabra la tiene el API al anular. */
+    canVoid?: boolean;
 }
 
 /** Una persona puede tener varios: quien cuenta insumos también puede estar en caja. */

@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
-import { formatHour, formatMoney } from "@/helpers";
+import { formatAxisMoney, formatHour, formatUsd } from "@/helpers";
+import { useChartWidth } from "./admin/use-chart-width";
 import type { IFinanceReport } from "@/helpers";
 
 /* ============ Venta por hora ============ */
@@ -20,8 +21,9 @@ interface IHourChartProps {
     label?: string;
 }
 
-/** Balboas por hora de un día en barras y, si hay con qué, una línea punteada con el promedio de otros días. */
+/** Venta por hora de un día en barras y, si hay con qué, una línea punteada con el promedio de otros días. */
 export const HourChart = ({ today, average = null, currentHour = null, label = "Venta por hora" }: IHourChartProps) => {
+    const [chartRef, width] = useChartWidth(HOUR_CHART.width);
     const chart = useMemo(() => {
         const openDays = average ? average.weekdays.reduce((sum, entry) => sum + entry.openDays, 0) : 0;
         const averageByHour = average ? average.hours.map((entry) => (openDays > 0 ? entry.total / openDays : 0)) : [];
@@ -38,7 +40,7 @@ export const HourChart = ({ today, average = null, currentHour = null, label = "
         const step = Math.max(10, Math.ceil(highest / 4 / 10) * 10);
         const top = step * 4;
 
-        const plotWidth = HOUR_CHART.width - HOUR_CHART.left - HOUR_CHART.right;
+        const plotWidth = width - HOUR_CHART.left - HOUR_CHART.right;
         const plotHeight = HOUR_CHART.height - HOUR_CHART.top - HOUR_CHART.bottom;
         const slot = plotWidth / hours.length;
         const getY = (value: number) => HOUR_CHART.top + (1 - Math.max(0, value) / top) * plotHeight;
@@ -55,21 +57,23 @@ export const HourChart = ({ today, average = null, currentHour = null, label = "
             line: hours.map((hour, index) => `${index ? "L" : "M"}${getCenter(index).toFixed(1)},${getY(averageByHour[hour] ?? 0).toFixed(1)}`).join(" "),
             hasAverage: openDays > 0,
             gridLines: Array.from({ length: 5 }, (_, index) => ({ value: index * step, y: getY(index * step) })),
-            labels: hours.map((hour, index) => ({ hour, x: getCenter(index) })).filter((_, index) => hours.length <= 12 || index % 2 === 0),
+            // Una etiqueta necesita unos 28px: en el teléfono se salta las que no caben
+            labels: hours.map((hour, index) => ({ hour, x: getCenter(index) })).filter((_, index) => index % Math.max(1, Math.ceil(28 / slot)) === 0),
         };
-    }, [today, average]);
+    }, [today, average, width]);
 
     return (
         <svg
             className="adm-chart"
-            viewBox={`0 0 ${HOUR_CHART.width} ${HOUR_CHART.height}`}
+            ref={chartRef}
+            viewBox={`0 0 ${width} ${HOUR_CHART.height}`}
             role="img"
             aria-label={label}
         >
             {chart.gridLines.map((line) => (
                 <g key={line.value}>
-                    <line x1={HOUR_CHART.left} y1={line.y} x2={HOUR_CHART.width - HOUR_CHART.right} y2={line.y} className="adm-chart__grid" />
-                    <text x={HOUR_CHART.left - 8} y={line.y + 4} textAnchor="end" className="adm-chart__axis">{line.value}</text>
+                    <line x1={HOUR_CHART.left} y1={line.y} x2={width - HOUR_CHART.right} y2={line.y} className="adm-chart__grid" />
+                    <text x={HOUR_CHART.left - 8} y={line.y + 4} textAnchor="end" className="adm-chart__axis">{formatAxisMoney(line.value)}</text>
                 </g>
             ))}
 
@@ -83,7 +87,7 @@ export const HourChart = ({ today, average = null, currentHour = null, label = "
                     rx={3}
                     className={`adm-chart__bar ${bar.hour === currentHour ? "is-now" : "is-local"}`}
                 >
-                    <title>{`${formatHour(bar.hour)} · B/. ${formatMoney(bar.value)}`}</title>
+                    <title>{`${formatHour(bar.hour)} · ${formatUsd(bar.value)}`}</title>
                 </rect>
             ))}
 

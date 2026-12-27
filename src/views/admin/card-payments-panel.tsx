@@ -1,7 +1,7 @@
 import { FormError } from "./form-error";
 import { useState } from "react";
 
-import { HttpError, formatMoney, loadSettings, setCardPayments, useSettings } from "@/helpers";
+import { HttpError, formatUsd, loadSettings, setCardPayments, useSettings } from "@/helpers";
 
 /* ============ Pago con tarjeta ============ */
 
@@ -49,7 +49,7 @@ export const CardPaymentsPanel = ({ token, onSessionExpired }: { token: string; 
 
             <p className="adm-pasta__desc">
                 {isOn
-                    ? `El carrito ofrece pagar con tarjeta, con $${formatMoney(fee)} de servicio web.`
+                    ? `El carrito ofrece pagar con tarjeta, con ${formatUsd(fee)} de servicio web.`
                     : "El carrito solo ofrece Yappy y coordinar por WhatsApp."}
             </p>
 

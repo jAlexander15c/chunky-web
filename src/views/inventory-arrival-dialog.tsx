@@ -1,3 +1,4 @@
+import { DialogHead } from "@/components/dialog-head";
 import { showSavedNotice } from "@/helpers/saved-notice";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useInventoryRevision } from "@/helpers/inventory-live";
@@ -148,7 +149,7 @@ export const ProductLotDialog = ({
     return (
         <div className="dlg" ref={dialog} role="dialog" aria-modal="true" aria-label="Llegó un lote">
             <form className="dlg__panel lot" onSubmit={submit}>
-                <h3 className="script">Llegó un lote</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Llegó un lote</DialogHead>
 
                 {target ? (
                     <div className="lot__chosen">
@@ -252,7 +253,7 @@ export const ProductLotDialog = ({
                             Costo por unidad <small>(opcional)</small>
                         </label>
                         <div className="dlg__field lot__other">
-                            <span className="dlg__unit">B/.</span>
+                            <span className="dlg__unit">$</span>
                             <input
                                 id="lot-cost"
                                 className="dlg__input"
@@ -277,7 +278,7 @@ export const ProductLotDialog = ({
                     {expiration ? `Vence el ${expiration}. ` : "Sin días, el lote no vence. "}
                     La llegada se registra con la hora del guardado y se suma a lo que ya hay.
                 </p>
-                <p className="dlg__hint">Costo: lo que cuesta hacer una unidad. Se recuerda para el próximo lote. Sirve para saber cuánto dinero se va en merma.</p>
+                <p className="dlg__hint">Costo: lo que cuesta hacer una unidad. Se recuerda para el próximo lote. Sirve para saber cuánto dinero se va en lo que se daña.</p>
 
                 {error ? <p className="dlg__error" role="alert">{error}</p> : null}
 

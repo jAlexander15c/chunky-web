@@ -9,7 +9,7 @@ import {
     INCIDENT_LABEL,
     INCIDENT_TONE,
     fetchIncidents,
-    formatMoney,
+    formatUsd,
     resolveIncident,
 } from "@/helpers";
 import type { IIncident, IIncidentList, IncidentStatus } from "@/helpers";
@@ -93,7 +93,7 @@ const ResolveIncidentDialog = ({
                 <h3 className="script">Marcar como resuelto</h3>
                 <p className="adm-modal__hint">
                     Pedido {incident.orderId}
-                    {incident.order ? ` · B/. ${formatMoney(incident.order.total)}` : ""}.{" "}
+                    {incident.order ? ` · ${formatUsd(incident.order.total)}` : ""}.{" "}
                     {isReceipt
                         ? "Al resolverlo, el pedido deja de reintentarse."
                         : "Queda anotado que lo cerraste y cuándo."}
@@ -209,7 +209,6 @@ export const AdminIncidents = ({
             <div className="adm-band__head">
                 <h2 className="script">Descuadres de pago</h2>
                 <span className="adm-band__sub">Cobros que no quedaron completos en el sistema</span>
-                <span className="adm-src is-own">Postgres</span>
             </div>
 
             <div className={`adm-card${isOpenTab && openCount > 0 ? " adm-card--alert" : ""}`}>
@@ -297,7 +296,7 @@ export const AdminIncidents = ({
                                                     )}
                                                 </span>
                                             </td>
-                                            <td className="num" data-label="Total">{incident.order ? `B/. ${formatMoney(incident.order.total)}` : "—"}</td>
+                                            <td className="num" data-label="Total">{incident.order ? `${formatUsd(incident.order.total)}` : "—"}</td>
                                             <td className="adm-name adm-nowrap" data-label={isOpenTab ? "Detectado" : "Resuelto"}>
                                                 <span className="ops-stack__value">
                                                     {formatMoment(isOpenTab ? incident.firstDetectedAt : (incident.resolvedAt ?? incident.firstDetectedAt))}

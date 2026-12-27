@@ -7,6 +7,7 @@ import type { ICartModifier } from "@/helpers";
 import type { IItem } from "@/interfaces";
 import { useModalLock } from "@/hooks/useModalLock";
 import { LINE_NOTE_MAX } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IOptionsDialogProps {
     item: IItem;
@@ -38,7 +39,7 @@ export const OptionsDialog = ({ item, isEveryGroupRequired = false, onAdd, onClo
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Opciones de ${item.item_name}`}>
             <div className="ges-modal__panel">
-                <h3 className="script">{item.item_name}</h3>
+                <DialogHead onClose={onClose}>{item.item_name}</DialogHead>
                 <ModifierPicker modifiers={itemModifiers} chosen={chosen} onChange={setChosen} showSoldOutReason isEveryGroupRequired={isEveryGroupRequired} />
                 <label className="ges-field">
                     <span>Nota para cocina</span>

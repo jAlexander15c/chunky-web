@@ -71,7 +71,7 @@ export const SourcesCard = ({ sources }: { sources: IWebSource[] }) => {
             ) : (
                 <>
                     <div className="adm-scroll">
-                        <table className="adm-web-table adm-web-sources">
+                        <table className="adm-web-table ops-stack adm-web-sources">
                             <thead>
                                 <tr>
                                     <th>Origen</th>
@@ -103,10 +103,10 @@ export const SourcesCard = ({ sources }: { sources: IWebSource[] }) => {
                                                     </span>
                                                 ) : null}
                                             </td>
-                                            <td className="is-num"><b>{formatCount(entry.sessions)}</b></td>
-                                            <td className="is-num">{formatCount(entry.carts)}</td>
-                                            <td className="is-num">{formatCount(entry.paidOrders)}</td>
-                                            <td className="is-num">
+                                            <td data-label="Visitas" className="is-num"><b>{formatCount(entry.sessions)}</b></td>
+                                            <td data-label="Con carrito" className="is-num">{formatCount(entry.carts)}</td>
+                                            <td data-label="Pagados" className="is-num">{formatCount(entry.paidOrders)}</td>
+                                            <td data-label="Conversión" className="is-num">
                                                 {conversion === null ? (
                                                     <span className="adm-web-table__muted">pocas visitas</span>
                                                 ) : (
@@ -115,18 +115,18 @@ export const SourcesCard = ({ sources }: { sources: IWebSource[] }) => {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="is-num">{formatCount(entry.quotes)}</td>
+                                            <td data-label="Cotizaciones" className="is-num">{formatCount(entry.quotes)}</td>
                                         </tr>
                                     );
                                 })}
                                 {unmeasured ? (
                                     <tr>
                                         <td className="adm-web-table__muted">Antes de medir el origen</td>
-                                        <td className="is-num"><b>{formatCount(unmeasured.sessions)}</b></td>
-                                        <td className="is-num">{formatCount(unmeasured.carts)}</td>
-                                        <td className="is-num">{formatCount(unmeasured.paidOrders)}</td>
-                                        <td className="is-num"><span className="adm-web-table__muted">—</span></td>
-                                        <td className="is-num">{formatCount(unmeasured.quotes)}</td>
+                                        <td data-label="Visitas" className="is-num"><b>{formatCount(unmeasured.sessions)}</b></td>
+                                        <td data-label="Con carrito" className="is-num">{formatCount(unmeasured.carts)}</td>
+                                        <td data-label="Pagados" className="is-num">{formatCount(unmeasured.paidOrders)}</td>
+                                        <td data-label="Conversión" className="is-num"><span className="adm-web-table__muted">—</span></td>
+                                        <td data-label="Cotizaciones" className="is-num">{formatCount(unmeasured.quotes)}</td>
                                     </tr>
                                 ) : null}
                             </tbody>

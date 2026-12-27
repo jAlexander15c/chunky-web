@@ -6,6 +6,7 @@ const TAB_PARAM = "t";
 export interface ISectionTab<T extends string> {
     id: T;
     label: string;
+    count?: number | string;
 }
 
 /** Lee la pestaña de la dirección. La primera es la de por defecto y no deja rastro en el enlace. */

@@ -16,6 +16,7 @@ import type { ICreditTicket, IShiftDetail, ITicketLine, PaymentMethod } from "@/
 import { OpsEmpty, OpsSkeleton } from "@/components";
 import { useModalLock } from "@/hooks/useModalLock";
 import { TicketLinePricing } from "./ticket-pricing";
+import { DialogHead } from "@/components/dialog-head";
 
 const PAYMENT_METHODS: PaymentMethod[] = ["efectivo", "tarjeta", "yappy"];
 
@@ -91,7 +92,7 @@ const CollectDialog = ({ token, credit, onPaid, onClose, onSessionExpired }: ICo
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Cobrar el crédito de ${credit.customerName ?? credit.label}`}>
             <div className="ges-modal__panel">
-                <h3 className="script">Cobrar crédito · {credit.customerName ?? credit.label}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Cobrar crédito · {credit.customerName ?? credit.label}</DialogHead>
                 <p className="ges-field__hint">{getCreditOrigin(credit)}</p>
 
                 <div className="ges-rows">
@@ -166,7 +167,7 @@ const CollectDialog = ({ token, credit, onPaid, onClose, onSessionExpired }: ICo
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
 
                 <div className="ges-modal__acts">
-                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Volver</button>
+                    <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
                     <button
                         type="button"
                         className="ges-btn ges-btn--solid"

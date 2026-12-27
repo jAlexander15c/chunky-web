@@ -440,13 +440,13 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                 <main className="ges-main">
                     <div className="ges-avail-filters">
                         <label className="ges-sr-only" htmlFor="ges-elab-search">
-                            Buscar elaborado
+                            Buscar preparación
                         </label>
                         <input
                             id="ges-elab-search"
                             className="ges-search"
                             type="search"
-                            placeholder="Buscar elaborado…"
+                            placeholder="Buscar preparación…"
                             autoComplete="off"
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
@@ -456,7 +456,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                         </button>
                     </div>
                     <p className="ropt-hint">
-                        Al pedir, la venta descuenta los ingredientes. Por tanda, registra «Preparé» cuando la guardes.
+                        Al pedir, la venta descuenta los ingredientes. Por lote, registra «Preparé» cuando lo guardes.
                     </p>
 
                     {error ? (
@@ -468,7 +468,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                     {isLoading ? (
                         <OpsSkeleton label="Cargando…" />
                     ) : elaborados.length === 0 ? (
-                        <OpsEmpty title={search.trim() ? "Ningún elaborado coincide con la búsqueda." : "Todavía no hay elaborados. Crea el primero."} />
+                        <OpsEmpty title={search.trim() ? "Ninguna preparación coincide con la búsqueda." : "Todavía no hay preparaciones. Crea la primera."} />
                     ) : (
                         <ul className="ges-avail-list">
                             {elaborados.map((supply) => {
@@ -484,7 +484,7 @@ export const GestionRecetas = ({ token, onSessionExpired, onSuppliesChanged }: I
                                                     {onDemand ? "Se descuenta al vender" : `Quedan ${formatQuantity(supply.stock)} ${unit} · mínimo ${formatQuantity(supply.minStock)} ${unit}`}
                                                 </span>
                                             </span>
-                                            <span className={`ges-chip ${isLow ? "is-off" : ""}`}>{onDemand ? "Al pedir" : isLow ? "Preparar" : "Por tanda"}</span>
+                                            <span className={`ges-chip ${isLow ? "is-off" : ""}`}>{onDemand ? "Al pedir" : isLow ? "Preparar" : "Por lote"}</span>
                                         </button>
                                     </li>
                                 );

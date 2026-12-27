@@ -129,7 +129,7 @@ export const ManualQuoteForm = ({ token, onSaved, onCancel, onSessionExpired }: 
                         </button>
                     </>
                 ) : (
-                    <p className="mq-hint">No hay recetas publicadas todavía. Publica una desde la pestaña Recetas.</p>
+                    <p className="mq-hint">No hay recetas publicadas todavía. Publica una desde la pestaña Recetas de costo.</p>
                 )}
                 <div className="mq-actions">
                     <button type="button" className="qp-btn" data-discard-close="true" onClick={onCancel}>

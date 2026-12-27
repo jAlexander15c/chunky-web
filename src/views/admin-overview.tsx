@@ -11,7 +11,7 @@ import {
     fetchKitchenSummary,
     fetchProducts,
     fetchWebReport,
-    formatMoney,
+    formatUsd,
     getDelta,
     getPanamaTodayText,
 } from "@/helpers";
@@ -134,7 +134,7 @@ const getAttentionItems = ({
             id: "creditos",
             tone: "info",
             tag: "Cobrar",
-            title: `${credits.length} ${credits.length === 1 ? "crédito por cobrar" : "créditos por cobrar"} · B/. ${formatMoney(total)}`,
+            title: `${credits.length} ${credits.length === 1 ? "crédito por cobrar" : "créditos por cobrar"} · ${formatUsd(total)}`,
             detail: `El más viejo es ${formatDaysAgo(oldest)}.`,
             action: { label: "Ver créditos", href: "/gestion?s=creditos" },
         });
@@ -325,12 +325,12 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                 <div className="adm-tiles adm-tiles--today">
                     <StatTile
                         label="Venta de hoy"
-                        value={`B/. ${formatMoney(sales?.today.total ?? 0)}`}
+                        value={formatUsd(sales?.today.total ?? 0)}
                         delta={lastWeek ? getDelta(sales?.today.total ?? 0, lastWeek.total) : null}
                         deltaLabel="vs mismo día la semana pasada"
                         spark={recentTotals}
                         split={{ left: sales?.today.mostrador ?? 0, right: sales?.today.web ?? 0 }}
-                        detail={`${sales?.today.tickets ?? 0} tickets · promedio B/. ${formatMoney(sales?.today.averageTicket ?? 0)}`}
+                        detail={`${sales?.today.tickets ?? 0} tickets · promedio ${formatUsd(sales?.today.averageTicket ?? 0)}`}
                     />
                 </div>
                 <StoreToday token={token} onSessionExpired={onSessionExpired} />
@@ -352,7 +352,7 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                     <StatTile
                         label="Parte web"
                         value={`${webShare} %`}
-                        detail={`B/. ${formatMoney(sales?.today.web ?? 0)} de la web`}
+                        detail={`${formatUsd(sales?.today.web ?? 0)} de la web`}
                     />
                     <StatTile
                         label="Visitas a la web"
@@ -374,7 +374,7 @@ export const AdminOverview = ({ token, onSessionExpired, refreshKey, dashboard, 
                 <div className="adm-overview-grid">
                     <div className="adm-card">
                         <h3 className="script">Venta por hora</h3>
-                        <p className="adm-note">Balboas de hoy por hora, contra el promedio de las últimas cuatro semanas.</p>
+                        <p className="adm-note">Venta de hoy por hora, contra el promedio de las últimas cuatro semanas.</p>
                         <div className="adm-legend">
                             <span><i className="is-local" />Hoy</span>
                             <span><i className="is-now" />Hora en curso</span>

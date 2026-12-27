@@ -33,7 +33,7 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
         .map((supply) => ({
             id: supply.id,
             label: supply.name,
-            detail: `${isIntermediate(supply) ? (supply.preparationMode === "MADE_TO_ORDER" ? "Al pedir" : "Por tanda") : SUPPLY_CATEGORY_LABEL[supply.category]} · ${supply.unit === "unit" ? "u" : supply.unit}`,
+            detail: `${isIntermediate(supply) ? (supply.preparationMode === "MADE_TO_ORDER" ? "Al pedir" : "Por lote") : SUPPLY_CATEGORY_LABEL[supply.category]} · ${supply.unit === "unit" ? "u" : supply.unit}`,
         }));
 
     return (
@@ -50,7 +50,7 @@ export const RecipeIngredients = <T extends IRecipeIngredient>({ ingredients, su
                                     {name}
                                     {!supply || !canUseInRecipe(supply) ? <small> · Revisar vínculo en Inventario</small> : null}
                                     {supply && isDiscontinued(supply) ? " (ya no se usa)" : ""}
-                                    {supply && isIntermediate(supply) ? <small className="ges-elab-tag">{supply.preparationMode === "MADE_TO_ORDER" ? "Al pedir" : "Por tanda"}</small> : null}
+                                    {supply && isIntermediate(supply) ? <small className="ges-elab-tag">{supply.preparationMode === "MADE_TO_ORDER" ? "Al pedir" : "Por lote"}</small> : null}
                                 </b>
                                 <label className="ges-field ges-field--sm ges-rec-ing__qty">
                                     <span className="ges-sr-only">Cantidad de {name}</span>

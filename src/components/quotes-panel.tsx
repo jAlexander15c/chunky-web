@@ -1,4 +1,7 @@
-import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { confirmUnsavedChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { showSavedNotice } from "@/helpers/saved-notice";
+import { getDeliveryChangeUrl, getEditedLabel, getQuoteEditDraft } from "@/helpers/quote-edit";
+import type { IQuoteEditDraft } from "@/helpers/quote-edit";
 import { createPortal } from "react-dom";
 import { FullSheet } from "./full-sheet";
 import { ShowMoreButton } from "./show-more";
@@ -26,6 +29,7 @@ import {
 import type { IQuote, IQuoteDetail, QuoteStatus } from "@/helpers";
 
 import { ManualQuoteForm } from "./manual-quote-form";
+import { QuoteEditForm } from "./quote-edit-form";
 
 import "./quotes-panel.css";
 
@@ -175,18 +179,25 @@ const QuoteDetail = ({
     quote,
     isChanging,
     notice,
+    isDeliveryMoved,
     onChangeStatus,
+    onEdit,
     actionsTarget,
 }: {
     quote: IQuoteDetail;
     actionsTarget?: HTMLElement | null;
     isChanging: boolean;
     notice: IStatusNotice | null;
+    /** Se acaba de cambiar la entrega: falta avisarle al cliente. */
+    isDeliveryMoved: boolean;
+    onEdit: () => void;
     onChangeStatus: (status: QuoteStatus, note?: string) => void;
 }) => {
     const { selection } = quote;
     const next = NEXT_STEP[quote.status];
     const canCancel = quote.status === "nueva" || quote.status === "confirmada";
+    // El API anterior no manda editedAt ni sabe editar
+    const canEdit = canCancel && quote.editedAt !== undefined;
     const isShared = quote.ownerId === null;
     const [composing, setComposing] = useState<QuoteStatus | null>(null);
 
@@ -264,10 +275,23 @@ const QuoteDetail = ({
                     {isShared ? <span className="qp-pill qp-pill--shared">Bandeja común</span> : null}
                     {quote.source === "manual" ? <span className="qp-pill qp-pill--manual">Manual</span> : null}
                     <span className={`qp-pill qp-pill--${quote.status}`}>{QUOTE_STATUS_LABEL[quote.status]}</span>
+                    {canEdit && !composing ? (
+                        <button type="button" className="qp-btn" disabled={isChanging} onClick={onEdit}>Editar</button>
+                    ) : null}
                 </span>
             </div>
 
             {notice && notice.quoteId === quote.id ? <StatusNotice notice={notice} quote={quote} /> : null}
+
+            {isDeliveryMoved && quote.customerPhone ? (
+                <section className="qp-moved" aria-label="Cambió la entrega">
+                    <b>Cambió la entrega</b>
+                    <p>No se envía correo. Avísale para que esté al tanto.</p>
+                    <a className="qp-btn qp-btn--solid" href={getDeliveryChangeUrl(quote, quote.customerPhone)} target="_blank" rel="noopener noreferrer">
+                        Avisar por WhatsApp
+                    </a>
+                </section>
+            ) : null}
 
             {isShared ? (
                 <p className="qp-shared">
@@ -360,6 +384,7 @@ const QuoteDetail = ({
                 </section>
             ) : null}
 
+            {quote.editedAt ? <p className="qp-changed">{getEditedLabel(quote.editedAt, quote.editedByName)}</p> : null}
             {quote.statusChangedBy ? (
                 <p className="qp-changed">Último cambio: {quote.statusChangedBy}</p>
             ) : null}
@@ -391,6 +416,11 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
     const [error, setError] = useState("");
     const [isRegistering, setIsRegistering] = useState(false);
     const [notice, setNotice] = useState<IStatusNotice | null>(null);
+    const [edit, setEdit] = useState<{ quoteId: number; draft: IQuoteEditDraft } | null>(null);
+    const [movedQuoteId, setMovedQuoteId] = useState<number | null>(null);
+    // Mientras se edita la lista no se refresca sola: podría quitar la selección y con ella lo escrito
+    const isEditing = useRef(false);
+    useEffect(() => { isEditing.current = edit !== null; }, [edit]);
 
     const handleError = useCallback(
         (requestError: unknown, fallback: string) => {
@@ -429,7 +459,9 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
         const controller = new AbortController();
         setIsLoading(true);
         void loadList(controller.signal);
-        const timer = window.setInterval(() => void loadList(), REFRESH_MS);
+        const timer = window.setInterval(() => {
+            if (!isEditing.current) void loadList();
+        }, REFRESH_MS);
         return () => {
             controller.abort();
             window.clearInterval(timer);
@@ -476,6 +508,23 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
         }
     };
 
+    /** Cambiar de cotización o de filtro cierra el formulario: antes pregunta si hay algo sin guardar. */
+    const leaveEdit = () => {
+        if (edit && !confirmUnsavedChanges()) return false;
+        setEdit(null);
+        return true;
+    };
+
+    const handleEdited = (quote: IQuoteDetail) => {
+        setMovedQuoteId(quote.desiredDate !== detail?.desiredDate ? quote.id : null);
+        setDetail(quote);
+        setQuotes((current) => sortQuotesByDelivery(current.map((one) => (one.id === quote.id ? { ...one, ...quote } : one))));
+        setEdit(null);
+        setError("");
+        showSavedNotice("Cambios guardados.");
+        void loadList();
+    };
+
     // Al guardar se abre la nueva en su filtro, como después de cambiar un estado
     const handleSaved = (quote: IQuote) => {
         setIsRegistering(false);
@@ -488,8 +537,21 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
     const { visible, hiddenCount, showMore } = useShowMore(matching, status + "|" + search);
     const groups = status === "nueva" || status === "confirmada"
         ? groupQuotesByDelivery(visible) : [{ label: "", quotes: visible }];
-    const detailContent = detail && detail.id === selectedId ? (
-        <QuoteDetail key={`${detail.id}-${detail.status}`} quote={detail} isChanging={isChanging} notice={notice} onChangeStatus={changeStatus} actionsTarget={isCompact ? actionsTarget : null} />
+    const detailContent = detail && detail.id === selectedId && edit?.quoteId === detail.id ? (
+        <QuoteEditForm
+            key={detail.id}
+            token={token}
+            quote={detail}
+            draft={edit.draft}
+            onDraftChange={(draft) => setEdit({ quoteId: detail.id, draft })}
+            actionsTarget={isCompact ? actionsTarget : null}
+            onSaved={handleEdited}
+            onCancel={() => setEdit(null)}
+            onSessionExpired={onSessionExpired}
+        />
+    ) : detail && detail.id === selectedId ? (
+        <QuoteDetail key={`${detail.id}-${detail.status}`} quote={detail} isChanging={isChanging} notice={notice} isDeliveryMoved={movedQuoteId === detail.id} onChangeStatus={changeStatus}
+            onEdit={() => { setNotice(null); setMovedQuoteId(null); setEdit({ quoteId: detail.id, draft: getQuoteEditDraft(detail) }); }} actionsTarget={isCompact ? actionsTarget : null} />
     ) : <div className="qp-detail qp-detail--empty">{isLoadingDetail ? "Abriendo la cotización…" : "Elige una cotización de la lista."}</div>;
 
     if (isRegistering) {
@@ -510,12 +572,12 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
             <div className="qp-bar">
                 <div className="qp-filters" role="group" aria-label="Estado">
                     {QUOTE_STATUSES.map((one) => (
-                        <button key={one} type="button" aria-pressed={status === one} onClick={() => setStatus(one)}>
+                        <button key={one} type="button" aria-pressed={status === one} onClick={() => { if (leaveEdit()) setStatus(one); }}>
                             {QUOTE_STATUS_PLURAL[one]} <span className="qp-filters__n">{counts[one]}</span>
                         </button>
                     ))}
                 </div>
-                <button type="button" className="qp-btn qp-btn--solid qp-bar__add" onClick={() => setIsRegistering(true)}>
+                <button type="button" className="qp-btn qp-btn--solid qp-bar__add" onClick={() => { if (leaveEdit()) setIsRegistering(true); }}>
                     + Registrar cotización
                 </button>
             </div>
@@ -540,7 +602,7 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
                                         type="button"
                                         className="qp-row"
                                         aria-current={quote.id === selectedId}
-                                        onClick={() => setSelectedId(quote.id)}
+                                        onClick={() => { if (quote.id !== selectedId && leaveEdit()) setSelectedId(quote.id); }}
                                     >
                                         <span className="qp-row__main">
                                             <b>
@@ -567,7 +629,7 @@ export const QuotesPanel = ({ token, onSessionExpired }: IQuotesPanelProps) => {
 
                 {!isCompact ? detailContent : null}
                 {isCompact && selectedId !== null ? (
-                    <FullSheet title={detail?.id === selectedId ? detail.customerName : "Cotización"} onClose={() => setSelectedId(null)}
+                    <FullSheet title={detail?.id === selectedId ? detail.customerName : "Cotización"} onClose={() => { setEdit(null); setSelectedId(null); }}
                         isBusy={isChanging} footer={() => <div className="qp-sheet-actions" ref={setActionsTarget} />}>
                         {() => <>{error ? <p className="qp-error" role="alert">{error}</p> : null}{detailContent}</>}
                     </FullSheet>

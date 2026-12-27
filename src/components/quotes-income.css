@@ -41,7 +41,7 @@
 }
 
 .qi-periods button {
-    min-height: 40px;
+    min-height: var(--ops-tap, 44px);
     padding: 0.35rem 0.9rem;
     border: 2px solid var(--qi-line);
     border-radius: var(--radius-pill);
@@ -118,7 +118,7 @@
 }
 
 .qi-tile__label {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -160,7 +160,7 @@
     margin-right: 0.3rem;
     padding: 0.05rem 0.45rem;
     border-radius: var(--radius-pill);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
 }
 
@@ -203,7 +203,7 @@
 
 .qi-h {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -242,7 +242,7 @@
 
 .qi-chart__label {
     fill: var(--text-soft);
-    font-size: 11px;
+    font-size: 0.75rem;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
@@ -299,7 +299,7 @@
 .qi-table thead th {
     padding: 0 0.5rem 0.5rem 0;
     border-bottom: 2px solid var(--qi-line);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-align: left;

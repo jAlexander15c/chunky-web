@@ -14,7 +14,7 @@ import {
     exportCustomer,
     fetchCustomerDetail,
     fetchCustomers,
-    formatMoney,
+    formatUsd,
     mergeCustomer,
     unlinkCustomerSale,
     updateCustomer,
@@ -405,13 +405,13 @@ const CustomerCard = ({ token, customerId, customers, onChanged, onSessionExpire
 
             <div className="adm-cust-facts">
                 <div><span>Compras</span><b>{stats.purchases}</b></div>
-                <div><span>Gastado</span><b>B/. {formatMoney(stats.spent)}</b></div>
-                <div><span>Promedio</span><b>B/. {formatMoney(stats.average)}</b></div>
+                <div><span>Gastado</span><b>{formatUsd(stats.spent)}</b></div>
+                <div><span>Promedio</span><b>{formatUsd(stats.average)}</b></div>
             </div>
 
             {stats.owes > 0 ? (
                 <p className="adm-cust-owes">
-                    Debe <b>B/. {formatMoney(stats.owes)}</b> de un crédito. Se cobra en /gestion → Créditos.
+                    Debe <b>{formatUsd(stats.owes)}</b> de un crédito. Se cobra en /gestion → Créditos.
                 </p>
             ) : null}
 
@@ -446,7 +446,7 @@ const CustomerCard = ({ token, customerId, customers, onChanged, onSessionExpire
                                     {purchase.isCredit ? " · a crédito" : ""}
                                 </em>
                             </span>
-                            <b>B/. {formatMoney(purchase.total)}</b>
+                            <b>{formatUsd(purchase.total)}</b>
                             {confirmingSale === key ? (
                                 <span className="adm-cust-buys__confirm">
                                     <button type="button" className="adm-btn adm-btn--sm" onClick={() => setConfirmingSale(null)}>No</button>
@@ -752,7 +752,7 @@ export const AdminCustomers = ({ token, onSessionExpired, refreshKey }: IAdminCu
                                                             </span>
                                                         </td>
                                                         <td className="num" data-label="Compras">{one.webCount + one.localCount}</td>
-                                                        <td className="num" data-label="Gastado">B/. {formatMoney(one.spent)}</td>
+                                                        <td className="num" data-label="Gastado">{formatUsd(one.spent)}</td>
                                                         <td className={one.segments.cooled ? "adm-cust-late" : undefined} data-label="Última">{formatAgo(one.lastPurchaseAt)}</td>
                                                     </tr>
                                                 ))}

@@ -75,7 +75,7 @@ export const PastryRecipes = ({ token, onSessionExpired }: IPastryRecipesProps) 
         <div className="pa">
             <div className="pa-head">
                 <div>
-                    <h2 className="pa-title script">Recetas</h2>
+                    <h2 className="pa-title script">Recetas de costo</h2>
                     <p className="pa-sub">Cada receta publicada sale en el cotizador de la web.</p>
                 </div>
                 <button type="button" className="pa-btn pa-btn--solid" onClick={() => setEditing("new")}>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 
 import { OpsEmpty } from "@/components";
+import { getActiveKitchenLines } from "@/helpers";
 import type { IKitchenSummary, IProductStatus, ISupplyStatus, KitchenSummaryStep } from "@/helpers";
 
 import { getMinutesSince, getRestockItems } from "./overview-helpers";
@@ -28,7 +29,9 @@ const formatClock = (value: string) =>
 const formatWaiting = (minutes: number) => (minutes < 60 ? `hace ${minutes} min` : `hace ${Math.floor(minutes / 60)} h ${minutes % 60} min`);
 
 /** "2 Rum cake, 1 Matcha Latte" y "y 2 más" si no cabe. */
-const formatLines = (lines: IKitchenSummary["orders"][number]["lines"]) => {
+const formatLines = (sentLines: IKitchenSummary["orders"][number]["lines"]) => {
+    // Lo que la caja quitó ya no se prepara
+    const lines = getActiveKitchenLines(sentLines);
     const shown = lines.slice(0, 2).map((line) => `${line.quantity} ${line.name}`);
     return lines.length > 2 ? `${shown.join(", ")} y ${lines.length - 2} más` : shown.join(", ");
 };

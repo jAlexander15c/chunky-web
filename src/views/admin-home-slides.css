@@ -132,7 +132,7 @@
 .ahs-theme:focus-visible,
 .ahs-delete:focus-visible,
 .ahs-photo-btn:focus-within {
-    outline: 3px solid var(--orquidea);
+    outline: 3px solid var(--focus);
     outline-offset: 2px;
 }
 
@@ -192,7 +192,7 @@
     box-shadow: 0 10px 22px -18px rgb(var(--shadow-tint) / 0.6);
 }
 
-.ahs-card.is-off { opacity: 0.72; }
+.ahs-card.is-off { background: var(--adm-panel-2); }
 
 .ahs-card__row {
     display: flex;
@@ -237,7 +237,7 @@
 .ahs-chip {
     padding: 4px 8px;
     border-radius: var(--radius-pill);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -329,7 +329,7 @@
 .ahs-field input:focus,
 .ahs-field textarea:focus,
 .ahs-field select:focus {
-    outline: 3px solid var(--orquidea);
+    outline: 3px solid var(--focus);
     outline-offset: 1px;
 }
 

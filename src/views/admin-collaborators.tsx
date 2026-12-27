@@ -301,7 +301,7 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                         <p className="adm-note">Cada movimiento y cada cobro queda con el nombre de quien lo hizo.</p>
                     </div>
                     <button type="button" className="adm-btn adm-btn--solid" onClick={() => setIsCreating(true)}>
-                        Nuevo colaborador
+                        + Nuevo colaborador
                     </button>
                 </div>
 

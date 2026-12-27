@@ -9,6 +9,7 @@ import type { ICustomerSuggestProps } from "./customer-suggest";
 import { PAYMENT_METHODS, formatPaymentTime, getLowerLabel, parseAmount, roundMoney } from "./helpers";
 import { CreditDialog } from "./credit-dialog";
 import { MixedPaymentBuilder } from "./mixed-payment-builder";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IPayDialogProps extends Omit<ICustomerSuggestProps, "ticket"> {
     ticket: ITicket;
@@ -102,7 +103,7 @@ export const PayDialog = ({
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label="Cobrar la cuenta">
             <div className="ges-modal__panel">
-                <h3 className="script">Cobrar {getLowerLabel(getTicketLabel(ticket))}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Cobrar {getLowerLabel(getTicketLabel(ticket))}</DialogHead>
 
                 <CustomerSuggest ticket={ticket} onFindCustomers={onFindCustomers} onAssignCustomer={onAssignCustomer} />
 

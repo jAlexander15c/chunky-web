@@ -13,6 +13,7 @@
     --qp-crit-bg: #f6ddd7;
 
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 1.1rem;
     min-width: 0;
 }
@@ -27,6 +28,8 @@
     gap: 0.7rem 1rem;
 }
 
+.qp-bar .qp-btn { white-space: normal; }
+
 .qp-filters {
     display: flex;
     flex-wrap: wrap;
@@ -37,7 +40,7 @@
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    min-height: 40px;
+    min-height: var(--ops-tap, 44px);
     padding: 0.35rem 0.9rem;
     border: 2px solid var(--qp-line);
     border-radius: var(--radius-pill);
@@ -58,7 +61,6 @@
 
 .qp-filters__n {
     font-variant-numeric: tabular-nums;
-    opacity: 0.8;
 }
 
 .qp-error {
@@ -211,7 +213,7 @@
     display: inline-block;
     padding: 0.15rem 0.6rem;
     border-radius: var(--radius-pill);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -246,7 +248,7 @@
     padding: 0.05rem 0.45rem;
     border-radius: var(--radius-pill);
     background: var(--lima);
-    font-size: 0.62rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -277,7 +279,7 @@
 .qp-photo figcaption,
 .qp-h {
     margin: 0;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -533,8 +535,8 @@
 }
 
 .qp-field label small {
+    font-size: 0.75rem;
     font-weight: 600;
-    opacity: 0.8;
 }
 
 .qp-field textarea {
@@ -562,6 +564,29 @@
     flex-wrap: wrap;
     gap: 0.6rem;
 }
+
+/* ============ Editar los datos de una cotización ============ */
+
+.qp-edit { display: grid; gap: 0.9rem; min-width: 0; }
+.qp-edit .qp-compose__title:focus { outline: none; }
+.qp-edit [aria-invalid="true"] { border-color: var(--qp-crit); }
+.qp-field-error { margin: 0; font-size: 0.8rem; font-weight: 700; color: var(--qp-crit); }
+.qp-edit__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem; }
+.qp-edit__actions .qp-error { flex: 1 1 100%; }
+.qp-sheet-actions .qp-edit__actions .qp-btn { flex: 1 1 8rem; }
+.qp-pills:has(.qp-btn) { align-items: center; }
+.qp-pills .qp-btn { margin-left: 0.2rem; }
+
+.qp-moved {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    padding: 0.9rem 1rem;
+    border-radius: 14px;
+    background: var(--qp-panel-2);
+    font-size: 0.88rem;
+}
+.qp-moved p { margin: 0; }
 
 /* El detalle tiene su propio desplazamiento y acciones siempre a la vista. */
 .qp-group { margin: 1rem 0 .5rem; font-size: .9rem; color: var(--text-soft); }

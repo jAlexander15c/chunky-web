@@ -10,11 +10,13 @@ interface IComboTicketRowProps {
     isWorking?: boolean;
     onQuantity: (quantity: number) => void;
     onMove: () => void;
+    /** Solo en lo ya enviado: quita el combo completo, con motivo. */
+    onRemove?: () => void;
     onNote: (line: ITicketLine) => void;
 }
 
 /** Un combo en la cuenta: la cantidad, quitar y pasar a otra cuenta van por el grupo entero. */
-export const ComboTicketRow = ({ combo, lines, isSent, canMove, isLocked, isWorking, onQuantity, onMove, onNote }: IComboTicketRowProps) => {
+export const ComboTicketRow = ({ combo, lines, isSent, canMove, isLocked, isWorking, onQuantity, onMove, onRemove, onNote }: IComboTicketRowProps) => {
     const quantity = lines[0].quantity;
     const total = lines.reduce((sum, line) => sum + getTicketLineTotal(line), 0);
 
@@ -51,11 +53,18 @@ export const ComboTicketRow = ({ combo, lines, isSent, canMove, isLocked, isWork
                     <em>{formatQuantity(quantity)}</em>
                 )}
                 × {formatCash(combo.comboPrice)}
-                {canMove ? (
-                    <button type="button" className="ges-tl__move" disabled={isLocked} onClick={onMove}>
-                        Pasar a…
-                    </button>
-                ) : null}
+                <span className="ges-tl__acts">
+                    {canMove ? (
+                        <button type="button" className="ges-tl__move" disabled={isLocked} onClick={onMove}>
+                            Pasar a…
+                        </button>
+                    ) : null}
+                    {onRemove ? (
+                        <button type="button" className="ges-tl__move is-remove" aria-label={`Quitar combo ${combo.comboName}`} disabled={isLocked} onClick={onRemove}>
+                            Quitar
+                        </button>
+                    ) : null}
+                </span>
             </small>
         </div>
     );

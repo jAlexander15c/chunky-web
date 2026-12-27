@@ -134,7 +134,7 @@ export const ModifierDialog = ({ editing, itemCount, onSave, onDelete, onClose }
                                         aria-label={`Opción ${index + 1}`}
                                     />
                                     <span className="adm-money adm-money--extra">
-                                        <b aria-hidden>+B/.</b>
+                                        <b aria-hidden>+$</b>
                                         <input
                                             id={`menu-modifier-price-${row.key}`}
                                             className="adm-form__input adm-menu-input"

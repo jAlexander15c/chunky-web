@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ChangeEvent } from "react";
-import { CENTERED_PHOTO_FRAME, HttpError, formatMoney, getCategoryImageUrl } from "@/helpers";
+import { CENTERED_PHOTO_FRAME, HttpError, formatUsd, getCategoryImageUrl } from "@/helpers";
 import type { IMenuCategory, IMenuItem, IModifier, IPhotoFrame } from "@/helpers";
 
 /** Grupo de los productos que no tienen categoria (la web no los muestra). */
@@ -24,7 +24,7 @@ export const getProductCountLabel = (count: number) => (count === 1 ? "1 product
 
 /** "Entera · Avena +0.50": lo que el cliente ve al elegir. */
 export const getOptionsSummary = (modifier: IModifier) =>
-    modifier.options.map((option) => (option.price > 0 ? `${option.name} +${formatMoney(option.price)}` : option.name)).join(" · ");
+    modifier.options.map((option) => (option.price > 0 ? `${option.name} +${formatUsd(option.price)}` : option.name)).join(" · ");
 
 /* ============ Foto (producto y categoría) ============ */
 
@@ -62,5 +62,5 @@ export const usePhotoDraft = (currentUrl: string, onError: (message: string) => 
 export const getMenuCategoryImageUrl = (category: IMenuCategory) =>
     getCategoryImageUrl({ id: category.id, image_version: category.imageVersion }) ?? "";
 
-/** "3,50", "3.5" o "B/. 3.50" → 3.5. NaN si no es un número. */
+/** "3,50", "3.5" o "$3.50" → 3.5. NaN si no es un número. */
 export const parsePrice = (value: string) => Number(value.replace(/[^\d.,]/g, "").replace(",", "."));

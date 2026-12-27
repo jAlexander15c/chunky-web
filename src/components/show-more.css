@@ -14,4 +14,4 @@
     cursor: pointer;
 }
 
-.show-more:focus-visible { outline: 3px solid var(--orquidea); outline-offset: 2px; }
+.show-more:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; }

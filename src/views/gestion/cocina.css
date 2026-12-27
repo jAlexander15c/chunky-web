@@ -154,6 +154,25 @@
   color: var(--mora);
 }
 
+/* Lo que la caja quitó después de enviarlo: con la palabra, no solo tachado */
+.kitchen-ticket__removed {
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+  color: var(--ops-text-3);
+}
+
+.kitchen-ticket__removed strong {
+  margin-right: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ges-crit-bg);
+  color: var(--ges-crit);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
 .kitchen-ticket__note {
   margin: 0 12px 10px;
   padding: 7px 10px;
@@ -383,7 +402,7 @@ button.ord-name { cursor: pointer; }
 
 /* El nombre del producto abre su receta: subrayado punteado para que se note que se toca */
 .ord-recipe {
-  min-height: 32px;
+  min-height: var(--ops-tap, 44px);
   padding: 0;
   border: 0;
   background: none;
@@ -507,7 +526,8 @@ button.ord-name { cursor: pointer; }
 
 .ord-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* En rem: con la letra grande pasan a dos por fila en vez de cortarse */
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
   gap: 6px;
   padding: 12px var(--gutter) 10px;
 }
@@ -617,6 +637,6 @@ button.ord-name { cursor: pointer; }
     margin: 0;
     min-width: 18px;
     height: 18px;
-    font-size: 0.65rem;
+    font-size: min(0.75rem, 12px);
   }
 }

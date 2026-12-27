@@ -1,3 +1,4 @@
+import { DialogHead } from "@/components/dialog-head";
 import { useInventoryRevision } from "@/helpers/inventory-live";
 import { useEffect, useRef, useState } from "react";
 import type { ISupplyStatus } from "@/helpers/admin";
@@ -55,7 +56,7 @@ export const InventoryBatchDialog = ({
             aria-label={"Lotes de " + supply.name}
         >
             <div className="adm-modal__panel adm-modal__panel--wide">
-                <h3 className="script">{supply.name} · Lotes</h3>
+                <DialogHead onClose={onClose} disabled={busy}>{supply.name} · Lotes</DialogHead>
                 {detail ? (
                     <>
                         <p className="adm-note">
@@ -75,7 +76,7 @@ export const InventoryBatchDialog = ({
                                     <tr>
                                         <th>Lote</th>
                                         <th>Entrada</th>
-                                        <th>Producción</th>
+                                        <th>Llegó</th>
                                         <th>Inicial</th>
                                         <th>Restante</th>
                                         <th>Vencimiento</th>
@@ -93,7 +94,7 @@ export const InventoryBatchDialog = ({
                                                 </span>
                                             </td>
                                             <td data-label="Entrada">{date(b.purchasedAt ?? b.createdAt)}</td>
-                                            <td data-label="Producción">{date(b.producedAt)}</td>
+                                            <td data-label="Llegó">{date(b.producedAt)}</td>
                                             <td data-label="Inicial">{b.quantityInitial}</td>
                                             <td data-label="Restante">{b.quantityRemaining}</td>
                                             <td data-label="Vencimiento">{date(b.expirationDate)}</td>
@@ -114,7 +115,7 @@ export const InventoryBatchDialog = ({
                                                         disabled={busy}
                                                         onClick={() => void discard(b.id)}
                                                     >
-                                                        Descartar como merma
+                                                        Descartar: se dañó
                                                     </button>
                                                 ) : null}
                                             </td>

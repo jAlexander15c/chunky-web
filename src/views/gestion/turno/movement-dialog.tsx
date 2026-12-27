@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { createRequestIds, getRetrySafeError } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 import { parseAmount, roundMoney } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 interface IMovementDialogProps {
     title: string;
@@ -67,7 +68,7 @@ export const MovementDialog = ({
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={title}>
             <div className="ges-modal__panel">
-                <h3 className="script">{title}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>{title}</DialogHead>
                 <p className="ges-note">{note}</p>
 
                 <label className="ges-field">

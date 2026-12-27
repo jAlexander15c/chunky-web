@@ -18,6 +18,7 @@ import { OpsSkeleton } from "@/components";
 import { FundCard } from "./turno/fund-card";
 import { MovementDialog } from "./turno/movement-dialog";
 import { CASH_DIALOG, FUND_DIALOG, parseAmount, roundMoney } from "./turno/helpers";
+import { ShiftRemovedCard } from "./turno/shift-removed-card";
 import { ShiftTicketsCard } from "./turno/shift-tickets-card";
 import { RefundDialog } from "./turno/refund-dialog";
 
@@ -297,6 +298,7 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
 
                 <div className="ges-stack">
                     <ShiftTicketsCard shift={shift} onRefund={setRefunding} />
+                    <ShiftRemovedCard lines={shift.removedLines} />
 
                     <section className="ges-card">
                         <h2>Movimientos de efectivo</h2>
@@ -317,7 +319,7 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
                         </div>
                         <div className="ges-cards__two">
                             <button type="button" className="ges-btn" onClick={() => setMovement("entrada")}>Entrada</button>
-                            <button type="button" className="ges-btn" onClick={() => setMovement("salida")}>Salida</button>
+                            <button type="button" className="ges-btn" onClick={() => setMovement("salida")}>Sacar efectivo</button>
                         </div>
                     </section>
                 </div>

@@ -6,7 +6,7 @@
     --pa-panel: #fffef6;
     --pa-panel-2: #f6f2df;
     --pa-line: #e4dec6;
-    --pa-faint: #8d93b4;
+    --pa-faint: var(--ops-text-3, #5e6699);
     --pa-good: #2f6f4c;
     --pa-good-bg: #dfeee4;
     --pa-warn: #8d5d0c;
@@ -110,7 +110,7 @@
 }
 
 .pa-btn--small {
-    min-height: 38px;
+    min-height: var(--ops-tap, 44px);
     padding: 0.3rem 0.85rem;
     font-size: 0.8rem;
 }
@@ -171,7 +171,7 @@ textarea.pa-input { min-height: 4.5rem; resize: vertical; }
 }
 
 .pa-chip {
-    min-height: 40px;
+    min-height: var(--ops-tap, 44px);
     padding: 0.35rem 0.9rem;
     border: 2px solid var(--pa-line);
     border-radius: var(--radius-pill);
@@ -194,7 +194,7 @@ textarea.pa-input { min-height: 4.5rem; resize: vertical; }
     padding: 0.15rem 0.6rem;
     border-radius: var(--radius-pill);
     background: var(--pa-panel-2);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     color: var(--pa-faint);
 }
@@ -376,7 +376,7 @@ textarea.pa-input { min-height: 4.5rem; resize: vertical; }
     color: var(--text-soft);
 }
 
-.pa-line__bot .pa-input { width: 5.75rem; min-height: 38px; }
+.pa-line__bot .pa-input { width: 5.75rem; min-height: var(--ops-tap, 44px); }
 .pa-line__missing { color: var(--pa-crit); font-weight: 700; }
 
 .pa-cost-btn {
@@ -400,7 +400,7 @@ textarea.pa-input { min-height: 4.5rem; resize: vertical; }
     gap: 0.4rem;
 }
 
-.pa-cost-edit .pa-input { width: 5.5rem; min-height: 36px; }
+.pa-cost-edit .pa-input { width: 5.5rem; min-height: var(--ops-tap, 44px); }
 
 .pa-link {
     padding: 0;

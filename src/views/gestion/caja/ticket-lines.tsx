@@ -4,15 +4,17 @@ import { AnimatePresence } from "motion/react";
 
 import { LiveItem } from "@/components";
 import { formatCash, formatModifierOptions, formatQuantity } from "@/helpers";
-import type { ITicketLine } from "@/helpers";
+import type { ITicketLine, ITicketRemovedLine } from "@/helpers";
 import { TicketLinePricing } from "../ticket-pricing";
 import { ComboTicketRow } from "./combo-ticket-row";
 import { getTicketRows } from "./helpers";
+import { RemovedLines } from "./removed-lines";
 
 interface ITicketLinesProps {
     lines: ITicketLine[];
     pending: ITicketLine[];
     sent: ITicketLine[];
+    removed?: ITicketRemovedLine[];
     isDelivered: boolean;
     isLocked: boolean;
     isWorking: boolean;
@@ -21,11 +23,13 @@ interface ITicketLinesProps {
     tableNumber: number | null;
     onChangeQuantity: (lineId: number, quantity: number) => void;
     onMove: (line: ITicketLine) => void;
+    /** Quitar lo ya enviado. Sin él (API anterior) no se ofrece. */
+    onRemove?: (line: ITicketLine) => void;
     onNote: (line: ITicketLine) => void;
 }
 
 /** Lo que lleva la cuenta: primero lo que falta enviar a cocina, luego lo ya enviado. */
-export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, isLocked, isWorking, target, lastEdit, onChangeQuantity, onMove, onNote }: ITicketLinesProps) => {
+export const TicketLines = ({ lines, pending, sent, removed, isDelivered, tableNumber, isLocked, isWorking, target, lastEdit, onChangeQuantity, onMove, onRemove, onNote }: ITicketLinesProps) => {
     const touched = useRef<HTMLElement>(null);
     useLayoutEffect(() => {
         const row = touched.current;
@@ -148,6 +152,7 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, is
                                             canMove={tableNumber !== null}
                                             onQuantity={() => undefined}
                                             onMove={() => onMove({ ...row.lines[0], name: `Combo ${row.combo.comboName}` })}
+                                            onRemove={onRemove ? () => onRemove({ ...row.lines[0], name: `Combo ${row.combo.comboName}` }) : undefined}
                                             onNote={onNote}
                                         />
                                         </LiveItem>
@@ -160,11 +165,18 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, is
                                     <small>
                                         <em>{formatQuantity(line.quantity)}</em> × {formatCash(line.unitPrice)}
                                         {line.modifiers.length > 0 ? ` · ${formatModifierOptions(line.modifiers)}` : ""}
-                                        {tableNumber !== null ? (
-                                            <button type="button" className="ges-tl__move" disabled={isLocked} onClick={() => onMove(line)}>
-                                                Pasar a…
-                                            </button>
-                                        ) : null}
+                                        <span className="ges-tl__acts">
+                                            {tableNumber !== null ? (
+                                                <button type="button" className="ges-tl__move" disabled={isLocked} onClick={() => onMove(line)}>
+                                                    Pasar a…
+                                                </button>
+                                            ) : null}
+                                            {onRemove ? (
+                                                <button type="button" className="ges-tl__move is-remove" aria-label={`Quitar ${line.name}`} disabled={isLocked} onClick={() => onRemove(line)}>
+                                                    Quitar
+                                                </button>
+                                            ) : null}
+                                        </span>
                                     </small>
                                     {line.note ? <p className="ges-tl__note">{line.note}</p> : null}
                                 </LiveItem>
@@ -175,6 +187,7 @@ export const TicketLines = ({ lines, pending, sent, isDelivered, tableNumber, is
                     ) : null}
                 </>
             )}
+            <RemovedLines lines={removed} />
         </div>
     );
 };

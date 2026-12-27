@@ -1,5 +1,5 @@
 import { getAdminAuthHeaders } from "./admin-headers";
-import { formatMoney } from "./admin";
+import { formatUsd } from "./analytics";
 import { httpGet } from "./getHttp";
 
 /* ============ Préstamo de Chunky (PayAdmin) ============
@@ -89,8 +89,8 @@ export const fetchAdminLoan = (token: string, signal?: AbortSignal) =>
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-/** B/. con dos decimales a partir de centavos. */
-export const formatCents = (value: Cents) => `B/. ${formatMoney(value / 100)}`;
+/** Centavos escritos como el resto del dinero del tablero: "$6,956.50". */
+export const formatCents = (value: Cents) => formatUsd(value / 100);
 
 /** "16 oct 2026". Se arma del texto para que el día no se corra con la zona horaria. */
 export const formatCivilDate = (value: CivilDate) => {
@@ -272,7 +272,7 @@ export interface IKitchenSummary {
         customerName: string;
         channel: "web" | "mesa";
         isDelivery: boolean;
-        lines: { name: string; quantity: number }[];
+        lines: { name: string; quantity: number; removedQuantity?: number }[];
         step: KitchenSummaryStep;
         since: string;
     }[];

@@ -107,7 +107,7 @@
 
 .lot__label {
     display: block;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -167,7 +167,7 @@
 
 .lot__option small,
 .lot__chosen small {
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     font-weight: 600;
     color: var(--text-soft);
     white-space: nowrap;
@@ -197,6 +197,7 @@
 .lot__chosen span { display: grid; min-width: 0; }
 
 .lot__change {
+    min-height: var(--ops-tap, 44px);
     border: 0;
     background: transparent;
     color: var(--mora);
@@ -227,7 +228,7 @@
 .dlg__part { display: grid; gap: 0.25rem; min-width: 0; }
 
 .dlg__part span {
-    font-size: 0.66rem;
+    font-size: 0.75rem;
     font-weight: 800;
     letter-spacing: 0.08em;
     text-transform: uppercase;
@@ -277,11 +278,11 @@
 .lot__step:focus-visible,
 .lot__day:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-.lot__label small { font-weight: 600; text-transform: none; letter-spacing: 0; }
+.lot__label small { font-size: 0.75rem; font-weight: 600; text-transform: none; letter-spacing: 0; }
 
 .lot__other { margin: 0.6rem 0 0; }
 .lot__other .lot__label { margin: 0; }
-.lot__other .dlg__input { font-size: 1.1rem; padding: 0.35rem 0.7rem; max-width: 7rem; }
+.lot__other .dlg__input { min-height: 44px; font-size: 1.1rem; padding: 0.35rem 0.7rem; max-width: 7rem; }
 
 .lot__summary {
     margin: 0 0 0.6rem;

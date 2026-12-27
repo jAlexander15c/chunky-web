@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { HttpError } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 import { getLowerLabel } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 interface INewAccountDialogProps {
     tableLabel: string;
@@ -43,7 +44,7 @@ export const NewAccountDialog = ({ tableLabel, askCurrentName, onOpen, onClose }
                     void submit();
                 }}
             >
-                <h3 className="script">Nueva cuenta en {getLowerLabel(tableLabel)}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Nueva cuenta en {getLowerLabel(tableLabel)}</DialogHead>
                 <p className="ges-note">Para un grupo que paga por separado. Cada cuenta se cobra sola.</p>
                 <label className="ges-field">
                     <span>A nombre de</span>

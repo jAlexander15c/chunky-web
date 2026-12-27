@@ -340,7 +340,7 @@ export const RecipeOptions = ({
             <p className="ropt-hint">Si un extra usa inventario, entra en Editar y elige qué suma y cuánto.</p>
             {isBatch ? (
                 <p className="ropt-hint">
-                    Se prepara por lotes: la receta ya se gastó al producir. Aquí solo cuentan las opciones que suman, como
+                    Se prepara por lotes: la receta ya se gastó al preparar el lote. Aquí solo cuentan las opciones que suman, como
                     un topping extra.
                 </p>
             ) : null}

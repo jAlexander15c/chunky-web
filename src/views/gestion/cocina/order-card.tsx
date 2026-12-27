@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { KITCHEN_LATE_MINUTES, formatPhone, formatPrice, getCustomerWhatsAppUrl, getMinutesSince, isChangeForTeam, isUnpaidOrder } from "@/helpers";
+import { KITCHEN_LATE_MINUTES, formatPhone, formatPrice, formatQuantity, getCustomerWhatsAppUrl, getKitchenLineLeft, getMinutesSince, isChangeForTeam, isUnpaidOrder } from "@/helpers";
 import type { IKitchenOrder, KitchenStep } from "@/helpers";
 import { canRejectOrder, canRequestChange, formatClock, getLineDetails } from "./helpers";
 import type { KitchenLine } from "./helpers";
@@ -130,18 +130,30 @@ export const OrderCard = ({ order, now, actions }: { order: IKitchenOrder; now: 
             </div>
 
             <ul className="kitchen-ticket__items">
-                {order.lines.map((line, index) => (
+                {order.lines.map((line, index) => {
+                    const left = getKitchenLineLeft(line);
+                    const details = line.options || line.modifiers?.length ? getLineDetails(line) : "";
+                    return (
                     <li key={`${line.name}-${index}`}>
-                        <b>{line.quantity}×</b>
-                        {line.hasRecipe && line.variantId ? (
-                            <button type="button" className="ord-recipe" aria-label={`Ver la receta de ${line.name}`} onClick={() => actions.onOpenRecipe(line)}>{line.name}</button>
-                        ) : <span>{line.name}</span>}
-                        {(line.options || line.modifiers?.length) && (
-                            <span className="kitchen-ticket__options">{getLineDetails(line)}</span>
-                        )}
-                        {line.note && <span className="kitchen-ticket__line-note">{line.note}</span>}
+                        {left > 0 ? (
+                            <>
+                                <b>{left}×</b>
+                                {line.hasRecipe && line.variantId ? (
+                                    <button type="button" className="ord-recipe" aria-label={`Ver la receta de ${line.name}`} onClick={() => actions.onOpenRecipe({ ...line, quantity: left })}>{line.name}</button>
+                                ) : <span>{line.name}</span>}
+                                {details ? <span className="kitchen-ticket__options">{details}</span> : null}
+                                {line.note && <span className="kitchen-ticket__line-note">{line.note}</span>}
+                            </>
+                        ) : null}
+                        {line.removedQuantity ? (
+                            <span className="kitchen-ticket__removed">
+                                <strong>Quitado</strong>{" "}
+                                <s>{formatQuantity(line.removedQuantity)}× {line.name}{left === 0 && details ? ` · ${details}` : ""}</s>
+                            </span>
+                        ) : null}
                     </li>
-                ))}
+                    );
+                })}
             </ul>
             {order.note && <p className="kitchen-ticket__note">Nota: {order.note}</p>}
             {isOpen ? <OrderDetails order={order} /> : null}

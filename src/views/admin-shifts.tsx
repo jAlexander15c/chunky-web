@@ -6,7 +6,8 @@ import {
     fetchAdminShiftDetail,
     fetchShifts,
     formatClock,
-    formatMoney,
+    formatQuantity,
+    formatUsd,
     getPageSlice,
     getPaymentsSummary,
     getSafePage,
@@ -23,7 +24,7 @@ import { OpsEmpty, OpsSkeleton } from "@/components";
 const SHIFTS_PAGE_SIZE = 8;
 
 /** Una cifra por método que puede faltar en turnos cerrados antes del desglose. */
-const formatOptionalMoney = (value: number | null) => (value === null ? "—" : formatMoney(value));
+const formatOptionalMoney = (value: number | null) => (value === null ? "—" : formatUsd(value));
 
 const formatMoment = (value: string) =>
     new Date(value).toLocaleString("es-PA", {
@@ -57,7 +58,7 @@ const ShiftTicketsList = ({ shift }: { shift: IShiftDetail }) => {
                                 <span className="adm-pill is-web">Web</span> {order.customerName} · #{order.id}
                                 <em>{getWebOrderPaymentLabel(order)} · {order.isDelivery ? "delivery" : "retiro"} · {formatClock(order.paidAt)}</em>
                             </span>
-                            <b>{formatMoney(order.total)}</b>
+                            <b>{formatUsd(order.total)}</b>
                         </li>
                     );
                 }
@@ -75,13 +76,31 @@ const ShiftTicketsList = ({ shift }: { shift: IShiftDetail }) => {
                                     : `${ticket.closedByName}${ticket.closedAt ? ` · ${formatClock(ticket.closedAt)}` : ""}`}
                             </em>
                         </span>
-                        <b>{formatMoney(ticket.total)}</b>
+                        <b>{formatUsd(ticket.total)}</b>
                     </li>
                 );
             })}
         </ul>
     );
 };
+
+/** Lo que se quitó de las cuentas después de enviarlo a cocina: quién, qué y por qué. */
+const ShiftRemovedList = ({ shift }: { shift: IShiftDetail }) =>
+    shift.removedLines?.length ? (
+        <section aria-label="Quitado de cocina">
+            <h4>Quitado de cocina</h4>
+            <ul className="adm-shift-tickets">
+                {shift.removedLines.map((line, index) => (
+                    <li key={`${line.ticketId}-${line.createdAt}-${index}`}>
+                        <span className="adm-name">
+                            {line.ticketLabel} · {formatQuantity(line.quantity)} × {line.name}
+                            <em>{line.reason} · {line.actorName} · {formatMoment(line.createdAt)}</em>
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    ) : null;
 
 const ShiftReconciliation = ({ shift }: { shift: IShiftDetail }) => {
     const reconciliation = getShiftReconciliation(shift);
@@ -90,11 +109,11 @@ const ShiftReconciliation = ({ shift }: { shift: IShiftDetail }) => {
     return (
         <section aria-label="Arqueo del turno">
             <h3 className="script">Arqueo de caja</h3>
-            <dl className="adm-reconciliation">{facts.map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{amount === null ? "—" : formatMoney(amount)}</dd></div>)}</dl>
-            {!reconciliation.isMatching ? <p className="adm-warning" role="alert">El desglose actual suma {formatMoney(reconciliation.calculated / 100)} y no coincide con el esperado guardado ({formatMoney(reconciliation.saved / 100)}). Se conserva el cierre guardado; no se agregó ningún ajuste.</p> : null}
-            {shift.refundsCount > 0 ? <p className="adm-note">Reembolsos: {shift.refundsCount} · total {formatMoney(shift.refundsTotal)}{refundedCash > 0 ? " · efectivo devuelto " + formatMoney(refundedCash / 100) : ""}. Las ventas en efectivo de arriba ya excluyen las cuentas reembolsadas.</p> : null}
+            <dl className="adm-reconciliation">{facts.map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{amount === null ? "—" : formatUsd(amount)}</dd></div>)}</dl>
+            {!reconciliation.isMatching ? <p className="adm-warning" role="alert">El desglose actual suma {formatUsd(reconciliation.calculated / 100)} y no coincide con el esperado guardado ({formatUsd(reconciliation.saved / 100)}). Se conserva el cierre guardado; no se agregó ningún ajuste.</p> : null}
+            {shift.refundsCount > 0 ? <p className="adm-note">Reembolsos: {shift.refundsCount} · total {formatUsd(shift.refundsTotal)}{refundedCash > 0 ? " · efectivo devuelto " + formatUsd(refundedCash / 100) : ""}. Las ventas en efectivo de arriba ya excluyen las cuentas reembolsadas.</p> : null}
             <h4>Entradas y salidas</h4>
-            {shift.movements.length ? <ul className="adm-shift-tickets">{shift.movements.map((movement) => <li key={movement.id}><span className="adm-name">{movement.type === "entrada" ? "Entrada" : "Salida"} · {movement.reason}<em>{movement.actorName} · {formatMoment(movement.createdAt)}</em></span><b>{movement.type === "entrada" ? "+" : "−"}{formatMoney(movement.amount)}</b></li>)}</ul> : <p className="adm-note">Sin entradas ni salidas de efectivo.</p>}
+            {shift.movements.length ? <ul className="adm-shift-tickets">{shift.movements.map((movement) => <li key={movement.id}><span className="adm-name">{movement.type === "entrada" ? "Entrada" : "Salida"} · {movement.reason}<em>{movement.actorName} · {formatMoment(movement.createdAt)}</em></span><b>{movement.type === "entrada" ? "+" : "−"}{formatUsd(movement.amount)}</b></li>)}</ul> : <p className="adm-note">Sin entradas ni salidas de efectivo.</p>}
             <h4>Cuentas y pedidos</h4>
         </section>
     );
@@ -163,7 +182,6 @@ export const AdminShifts = ({ token, onSessionExpired }: { token: string; onSess
             <div className="adm-band__head">
                 <h2 className="script">Cierres de caja</h2>
                 <span className="adm-band__sub">Cada turno con lo esperado, lo contado y la diferencia</span>
-                <span className="adm-src is-own">Postgres</span>
             </div>
 
             <div className="adm-card">
@@ -188,12 +206,12 @@ export const AdminShifts = ({ token, onSessionExpired }: { token: string; onSess
                                 <article className="adm-shift-card" key={shift.id}>
                                     <button type="button" className="adm-shift-summary" aria-expanded={isExpanded} aria-controls={"shift-detail-" + shift.id} onClick={() => void toggleShift(shift)}>
                                         <span><b>{formatMoment(shift.closedAt ?? shift.openedAt)}</b><small>{shift.closedAt ? shift.closedByName : shift.openedByName} · {shift.closedAt ? "Cerró" : "En curso"}</small></span>
-                                        <span className={"adm-pill is-" + getDifferenceTone(shift.difference)}>{shift.difference === null ? "Sin cierre" : (shift.difference > 0 ? "+" : "") + formatMoney(shift.difference)}</span>
+                                        <span className={"adm-pill is-" + getDifferenceTone(shift.difference)}>{shift.difference === null ? "Sin cierre" : (shift.difference > 0 ? "+" : "") + formatUsd(shift.difference)}</span>
                                     </button>
                                     {isExpanded ? (
                                         <div id={"shift-detail-" + shift.id} className="adm-shift-expanded">
                                             <p className="adm-note">Abrió {shift.openedByName} · {formatMoment(shift.openedAt)}{shift.closedAt ? " · Cerró " + shift.closedByName + " · " + formatMoment(shift.closedAt) : ""}</p>
-                                            {detail ? <><ShiftReconciliation shift={detail} /><ShiftTicketsList shift={detail} /></> : detailError ? <FormError className="adm-error">{detailError}</FormError> : <OpsSkeleton label="Cargando arqueo y cuentas…" />}
+                                            {detail ? <><ShiftReconciliation shift={detail} /><ShiftTicketsList shift={detail} /><ShiftRemovedList shift={detail} /></> : detailError ? <FormError className="adm-error">{detailError}</FormError> : <OpsSkeleton label="Cargando arqueo y cuentas…" />}
                                             <p className="adm-note">Tarjeta: {formatOptionalMoney(shift.salesCard)} · Yappy: {formatOptionalMoney(shift.salesYappy)}</p>
                                         </div>
                                     ) : null}

@@ -7,6 +7,7 @@ import {ProductLotDialog} from "../inventory-arrival-dialog";
 import {expirationLabel, fetchExpiredLots, isIntermediate} from "@/helpers/inventory";
 import {WASTE_REASON_LABEL, getExpiredAgoLabel, getExpiredLotsTitle, getExpiredUnits, groupExpiredLots} from "@/helpers/product-waste";
 import type {IBatchProductStatus, IExpiredLot, IWasteMovement} from "@/helpers/product-waste";
+import { getMovementAmount, getMovementLabel, getOwnMovements, getRecountSupply, getVoidExplanation } from "@/helpers/movement-void";
 import {PurchaseDialog} from "../inventory-purchase-dialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -26,6 +27,7 @@ import {
     registerGestionCount,
     registerGestionProduction,
     registerGestionWaste,
+    voidGestionMovement,
 } from "@/helpers";
 import type { ISupplyStatus, SupplyCategory } from "@/helpers";
 
@@ -35,6 +37,7 @@ import { ExpiredLotsDialog } from "./expired-lots-dialog";
 import { InventoryExitDialog } from "./inventory-exit-dialog";
 import { ProduceSupplyDialog } from "./produce-supply-dialog";
 import { ProductWasteDialog } from "./product-waste-dialog";
+import { VoidMovementDialog } from "./void-movement-dialog";
 import { GestionPager } from "./pager";
 import { GestionRecetas } from "./recetas";
 import { CoverageRing } from "../admin/inventory-ring";
@@ -50,7 +53,7 @@ const VIEWS: View[] = ["productos", "comprados", "elaborados", "disponibilidad",
 const VIEW_LABEL: Record<View, string> = {
     productos: "Productos de menú",
     comprados: "Comprados",
-    elaborados: "Elaborados",
+    elaborados: "Preparaciones",
     disponibilidad: "Disponibilidad",
     recetas: "Recetas",
 };
@@ -59,18 +62,6 @@ const VIEW_LABEL: Record<View, string> = {
 type AvailabilityView = "productos" | "opciones";
 
 const CATEGORIES: SupplyCategory[] = ["alimento", "limpieza", "mantenimiento"];
-
-const MOVEMENT_LABEL: Record<string, string> = {
-    compra: "Compra",
-    conteo: "Conteo",
-    merma: "Merma",
-    produccion: "Producción",
-    consumo: "Consumo",
-    faltante: "Faltante",
-    venta: "Venta",
-    ajuste: "Ajuste",
-    vencimiento: "Vencimiento",
-};
 
 /** Lo que se registra sobre un insumo: desde su fila o desde "¿Qué pasó?" eligiéndolo primero. */
 type SupplyAction = "purchase" | "count" | "waste";
@@ -100,6 +91,8 @@ type PendingAction =
     // "Se dañó" sobre un producto por lotes
     | { kind: "product-waste" }
     | { kind: "counts" }
+    // Confirmar que se anula un registro propio de hoy
+    | { kind: "void"; movement: IWasteMovement }
     // Confirmar que se botan los lotes vencidos del aviso
     | { kind: "expired" }
     // Sin producto: se elige del menú (el primer lote activa una galleta o un postre)
@@ -178,6 +171,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     const [isShoppingListOpen, setIsShoppingListOpen] = useState(false);
     const [search, setSearch] = useState("");
     const [pending, setPending] = useState<PendingAction | null>(null);
+    // Por qué no se pudo anular cada registro, junto a su fila
+    const [voidErrors, setVoidErrors] = useState<Record<number, string>>({});
     const [error, setError] = useState("");
     const [isLoading, setIsLoading] = useState(true);
     const [page, setPage] = useState(1);
@@ -199,7 +194,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 // Las galletas y postres por lotes se manejan en Productos, no como insumos
                 setSupplies(suppliesData.supplies.filter((supply) => supply.inventoryType !== "PREPARED_PRODUCT" && supply.preparationMode !== "MADE_TO_ORDER"));
                 setProducts(productsData.products);
-                setMovements(movementsData.movements);
+                setMovements(getOwnMovements(movementsData.movements));
                 setExpiredLots(expiredData.lots);
                 setError("");
             } catch (requestError) {
@@ -271,6 +266,28 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
 
     const closePending = useCallback(() => setPending(null), []);
 
+    const askVoid = (movement: IWasteMovement) => {
+        setVoidErrors((current) => ({ ...current, [movement.id]: "" }));
+        setPending({ kind: "void", movement });
+    };
+
+    const voidMovement = async (movement: IWasteMovement) => {
+        try {
+            await voidGestionMovement(token, movement.id);
+        } catch (requestError) {
+            if (!(requestError instanceof HttpError) || requestError.status < 400 || requestError.status >= 500) throw requestError;
+            if (requestError.status === 401) return onSessionExpired();
+            // El API explica por qué no se puede (lote usado, conteo posterior…): su texto va junto a la fila
+            const { message } = requestError;
+            setVoidErrors((current) => ({ ...current, [movement.id]: message }));
+            setPending(null);
+            return;
+        }
+        setPending(null);
+        showSavedNotice("Registro anulado.");
+        await loadAll();
+    };
+
     // Un lote vencido no se bota solo: aquí se ve y se confirma
     const expiredAlert =
         expiredLots.length > 0 ? (
@@ -332,7 +349,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     </QuickIcon>
                     <span>
                         <b>Preparé</b>
-                        <small>Una vez por tanda guardada</small>
+                        <small>Una vez por lote guardado</small>
                     </span>
                 </button>
                 <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "counts" })}>
@@ -362,7 +379,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                         <path d="M12 7H8a2.5 2.5 0 0 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 0 0 0-5c-3 0-4 5-4 5z" />
                     </QuickIcon>
                     <span>
-                        <b>Salida sin venta</b>
+                        <b>Sacar producto (sin cobrar)</b>
                         <small>Pruebas, Marketing, PedidosYa</small>
                     </span>
                 </button>
@@ -423,7 +440,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                 ? "Por lotes · " + (product.nextExpiration ? expirationLabel(product.nextExpiration) : "sin vencimiento") + (product.shelfLifeDays ? " · dura " + product.shelfLifeDays + " días" : "")
                                 : isMadeToOrder
                                   ? "Al vender se descuentan los ingredientes"
-                                  : "Producidos hoy: " + formatQuantity(product.producedToday)}
+                                  : "Llegaron hoy: " + formatQuantity(product.producedToday)}
                         </div>
                         {isBatch && expiredUnits > 0 ? (
                             <span className="ges-pill is-crit">
@@ -452,10 +469,10 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                             className="ges-btn ges-btn--solid"
                             onClick={() => setPending({ kind: isBatch ? "arrival" : "production", product })}
                         >
-                            {isBatch ? "+ Lote" : "Cargar producción"}
+                            {isBatch ? "+ Lote" : "Llegó un lote"}
                         </button>
                         <button type="button" className="ges-btn" onClick={() => setPending({ kind: "exit", variantId: product.variantId })}>
-                            Salida
+                            Sacar sin cobrar
                         </button>
                     </div>
                 ) : null}
@@ -481,7 +498,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                             <b>{formatQuantity(supply.stock)} {supply.unit}</b>
                             {getPresentation(supply) ? <> · {formatInPresentation(supply.stock, getPresentation(supply)!, supply.unit)}</> : null}
                             {" · "}
-                            {isElaborado ? "Elaborado en el local" : supply.supplier?.trim() || "Sin proveedor"}
+                            {isElaborado ? "Se prepara en el local" : supply.supplier?.trim() || "Sin proveedor"}
                         </div>
                     </div>
                     <CoverageRing supply={supply} />
@@ -500,7 +517,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                         Conteo
                     </button>
                     <button type="button" className="ges-btn" onClick={() => setPending({ kind: "waste", supply })}>
-                        Merma
+                        Se dañó
                     </button>
                 </div>
             </article>
@@ -600,7 +617,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                                 : isProducts
                                   ? "Ningún producto lleva stock todavía. Toca «Llegó un lote» para registrar el primero."
                                   : view === "elaborados"
-                                    ? "Todavía no hay elaborados. Créalos en Recetas → Preparaciones."
+                                    ? "Todavía no hay preparaciones. Créalas en Recetas → Preparaciones."
                                     : `Todavía no hay insumos de ${SUPPLY_CATEGORY_LABEL[category].toLowerCase()}. El administrador los da de alta desde el tablero.`}
                         />
                     ) : isProducts ? (
@@ -637,43 +654,44 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
             {content}
 
             <section className="ges-mine">
-                <h2>Tus movimientos de hoy</h2>
+                <h2>Tus registros de hoy</h2>
                 <p className="ropt-hint">Para comprobar una venta automática, busca su recibo en Admin → Inventario → Historial.</p>
                 {movements.length === 0 ? (
                     <OpsEmpty title="Nada todavía. Lo que cargues aparece aquí." />
                 ) : (
                     <ul>
-                        {getPageSlice(movements, currentMinePage).map((movement) => (
+                        {getPageSlice(movements, currentMinePage).map((movement) => {
+                            const recount = getRecountSupply(movement, supplies);
+                            const label = getMovementLabel(movement);
+                            return (
                             <li key={movement.id}>
-                                <span>
-                                    <b>
-                                        {movement.referenceType === "PRODUCT_RECEIPT"
-                                            ? "Lote"
-                                            : movement.referenceType === "SUPPLY_PRODUCTION" && movement.type === "produccion"
-                                              ? "Preparación"
-                                            : movement.referenceType === "INVENTORY_EXIT"
-                                              ? `Salida${movement.reference ? ` · ${movement.reference}` : ""}`
-                                            : movement.referenceType === "PRODUCT_EXPIRY_EXTENDED"
-                                              ? "Sigue bueno"
-                                              : MOVEMENT_LABEL[movement.type] ?? movement.type}
-                                    </b>{" "}
-                                    · {movement.name}{" "}
-                                    {movement.reference && movement.referenceType !== "INVENTORY_EXIT" ? <small> · {movement.reference}</small> : null}
-                                    {movement.note && movement.referenceType !== "PRODUCT_EXPIRY_EXTENDED" ? <small> · {movement.note}</small> : null}
-                                    <em>
-                                        {/* En un conteo importa lo que se contó, no la diferencia que corrigió */}
-                                        {/* Un lote que sigue bueno no mueve unidades: lo que cuenta es la fecha nueva */}
-                                        {movement.referenceType === "PRODUCT_EXPIRY_EXTENDED"
-                                            ? movement.note?.replace(/^Sigue bueno: /, "") ?? ""
-                                            : movement.type === "conteo"
-                                            ? `${formatQuantity(movement.balance ?? 0)} ${movement.unit}`
-                                            : `${movement.quantity < 0 ? "−" : "+"}${formatQuantity(Math.abs(movement.quantity))} ${movement.unit}`}
-                                    </em>
+                                <span className="ges-mine__what">
+                                    <span className={movement.voidedAt ? "is-void" : undefined}>
+                                        <b>{label}</b> · {movement.name}{" "}
+                                        {movement.reference && movement.referenceType !== "INVENTORY_EXIT" ? <small> · {movement.reference}</small> : null}
+                                        {movement.note && movement.referenceType !== "PRODUCT_EXPIRY_EXTENDED" ? <small> · {movement.note}</small> : null}{" "}
+                                        <em>{getMovementAmount(movement)}</em>
+                                    </span>{" "}
                                     {movement.wasteReason ? <span className="ges-tag is-crit">{WASTE_REASON_LABEL[movement.wasteReason]}</span> : null}
                                 </span>
-                                <time dateTime={movement.createdAt}>{formatClock(movement.createdAt)}</time>
+                                <span className="ges-mine__end">
+                                    <time dateTime={movement.createdAt}>{formatClock(movement.createdAt)}</time>
+                                    {movement.voidedAt ? (
+                                        <span className="ges-tag">Anulado</span>
+                                    ) : recount ? (
+                                        <button type="button" className="ges-btn ges-btn--sm" aria-label={`Contar otra vez ${movement.name}`} onClick={() => setPending({ kind: "count", supply: recount })}>
+                                            Contar otra vez
+                                        </button>
+                                    ) : movement.canVoid ? (
+                                        <button type="button" className="ges-btn ges-btn--sm" aria-label={`Anular ${label} de ${movement.name}`} onClick={() => askVoid(movement)}>
+                                            Anular
+                                        </button>
+                                    ) : null}
+                                </span>
+                                {voidErrors[movement.id] ? <p className="ges-error" role="alert">{voidErrors[movement.id]}</p> : null}
                             </li>
-                        ))}
+                            );
+                        })}
                     </ul>
                 )}
                 <GestionPager page={currentMinePage} pageCount={minePageCount} onChange={setMinePage} />
@@ -684,6 +702,15 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     supplies={supplies}
                     onClose={() => setIsShoppingListOpen(false)}
                     onRegisterPurchase={(supply) => setPending({ kind: "purchase", supply })}
+                />
+            ) : null}
+
+            {pending?.kind === "void" ? (
+                <VoidMovementDialog
+                    title={`${getMovementLabel(pending.movement)} · ${pending.movement.name}`}
+                    explanation={getVoidExplanation(pending.movement, movements)}
+                    onVoid={() => voidMovement(pending.movement)}
+                    onClose={closePending}
                 />
             ) : null}
 
@@ -773,17 +800,17 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
 
             {pending?.kind === "waste" ? (
                 <AmountDialog
-                    title={`Merma de ${pending.supply.name}`}
+                    title={`Se dañó: ${pending.supply.name}`}
                     hint={`Cuánto se perdió o se dañó. Se resta de los ${formatQuantity(pending.supply.stock)} ${pending.supply.unit} que hay.`}
                     unit={pending.supply.unit}
                     presentation={getPresentation(pending.supply)}
-                    confirmLabel="Guardar merma"
+                    confirmLabel="Guardar"
                     buttonClass="ges-btn"
                     emptyMessage="Escribe cuánto se perdió."
                     isRetrySafe
                     onConfirm={async (amount, requestId) => {
                         await registerGestionWaste(token, pending.supply.id, amount, requestId);
-                        showSavedNotice(`Guardado: Merma de ${pending.supply.name} −${formatQuantity(amount)} ${pending.supply.unit}`);
+                        showSavedNotice(`Guardado: Se dañó ${pending.supply.name} −${formatQuantity(amount)} ${pending.supply.unit}`);
                         await loadAll();
                     }}
                     onClose={() => setPending(null)}
@@ -802,10 +829,10 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
 
             {pending?.kind === "production" ? (
                 <AmountDialog
-                    title={`Producción de ${pending.product.name}`}
+                    title={`Llegó un lote de ${pending.product.name}`}
                     hint="Cuántas unidades se hicieron. Si es la primera carga del día, reemplaza el saldo anterior."
                     unit="u"
-                    confirmLabel="Guardar producción"
+                    confirmLabel="Guardar lote"
                     buttonClass="ges-btn"
                     onConfirm={async (amount) => {
                         await registerGestionProduction(token, pending.product.variantId, amount);

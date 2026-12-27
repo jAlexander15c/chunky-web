@@ -59,6 +59,22 @@ export interface ITicketLine {
     combo?: { comboId: number; comboName: string; groupKey: string; comboPrice: number } | null;
 }
 
+/** Algo que se quitó de la cuenta después de enviarlo a cocina. Un combo es una sola fila. */
+export interface ITicketRemovedLine {
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    reason: string;
+    actorName: string;
+    createdAt: string;
+}
+
+/** Lo mismo en el turno, con la cuenta de la que salió. */
+export interface IShiftRemovedLine extends ITicketRemovedLine {
+    ticketId: number;
+    ticketLabel: string;
+}
+
 /** Precio original de la línea con sus modificadores. */
 export const getTicketLineSubtotal = (line: Pick<ITicketLine, "unitPrice" | "modifiers" | "quantity">) =>
     (line.unitPrice + line.modifiers.reduce((sum, one) => sum + one.price, 0)) * line.quantity;
@@ -99,6 +115,8 @@ export interface ITicket {
     paidAmount: number;
     receiptNumber: string | null;
     lines: ITicketLine[];
+    /** Opcional mientras la API vieja siga en línea: sin él no se ofrece Quitar lo ya enviado. */
+    removedLines?: ITicketRemovedLine[];
     /** Las cuentas abiertas de la misma mesa, esta incluida. Vacío en las de para llevar. */
     tableAccounts: ITableAccount[];
     /** Comandas de la mesa que la cocina aún no entrega. En 0 con platos enviados: pendiente de pago. */
@@ -240,6 +258,8 @@ export interface IShiftDetail extends IShift {
     refundsCount: number;
     /** Las cuentas cobradas y reembolsadas del turno, la más reciente primero. */
     tickets: IShiftTicket[];
+    /** Lo quitado de cocina en el turno, también de cuentas anuladas. Opcional mientras la API vieja siga en línea. */
+    removedLines?: IShiftRemovedLine[];
     /** Pedidos web del turno: solo se listan. Opcional mientras la API vieja siga en línea. */
     webOrders?: IShiftWebOrder[];
     webTotal?: number;
@@ -309,6 +329,10 @@ export const fetchGestionMovements = (token: string, signal?: AbortSignal) =>
         signal,
         headers: getGestionHeaders(token),
     });
+
+/** Deshace completo un registro propio de hoy. Repetirlo no lo anula dos veces. */
+export const voidGestionMovement = (token: string, movementId: number) =>
+    httpPost<{ ok: boolean; alreadyVoided: boolean }>(`/gestion/movements/${movementId}/void`, {}, { headers: getGestionHeaders(token) });
 
 export const registerGestionPurchase = (token: string, supplyId: number, quantity: number) =>
     httpPost<{ supply: ISupplyStatus }>(
@@ -473,6 +497,14 @@ export const changeTicketLine = (token: string, ticketId: number, lineId: number
         { quantity },
         { headers: getGestionHeaders(token) }
     );
+
+/** Quita algo que ya está en cocina. Sin `quantity` va la línea entera; repetir el requestId no quita otra vez. */
+export const removeSentTicketLine = (
+    token: string,
+    ticketId: number,
+    lineId: number,
+    removal: { requestId: string; reason: string; quantity?: number }
+) => httpPost<{ ticket: ITicket }>(`/gestion/caja/cuentas/${ticketId}/lineas/${lineId}/quitar`, removal, { headers: getGestionHeaders(token) });
 
 export const sendTicketToKitchen = (token: string, ticketId: number) =>
     httpPost<{ ticket: ITicket }>(`/gestion/caja/cuentas/${ticketId}/cocina`, {}, { headers: getGestionHeaders(token) });

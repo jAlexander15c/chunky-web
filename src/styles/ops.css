@@ -45,6 +45,15 @@
     --ops-tap-lg: 52px;
 
     --ops-fast: 160ms;
+
+    /* El anillo de foco en mora: el orquídea casi no se ve sobre el crema */
+    --focus: var(--mora);
+}
+
+/* Placeholders con el mismo gris del texto secundario (4,5:1), sin opacidad */
+:where(.ges, .adm, .adm-gate, .inventory-dialog, .fsheet, .adm-modal) :is(input, textarea)::placeholder {
+    color: var(--ops-text-3);
+    opacity: 1;
 }
 
 /* Fondo crema con manchas suaves: le da al vidrio algo que difuminar.

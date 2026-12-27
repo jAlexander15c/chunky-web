@@ -45,7 +45,7 @@ export const ProductsCard = ({ report }: { report: IWebReport }) => {
                 <OpsEmpty title="Nadie abrió ni agregó productos en este período." />
             ) : (
                 <div className="adm-scroll">
-                    <table className="adm-web-table">
+                    <table className="adm-web-table ops-stack">
                         <thead>
                             <tr>
                                 <th>Producto</th>
@@ -65,9 +65,9 @@ export const ProductsCard = ({ report }: { report: IWebReport }) => {
                                                 <i style={{ width: `${(product.adds / topAdds) * 100}%` }} />
                                             </span>
                                         </td>
-                                        <td className="is-num">{product.opens > 0 ? formatCount(product.opens) : "—"}</td>
-                                        <td className="is-num"><b>{formatCount(product.adds)}</b></td>
-                                        <td className="is-num">
+                                        <td data-label="Aperturas" className="is-num">{product.opens > 0 ? formatCount(product.opens) : "—"}</td>
+                                        <td data-label="Al carrito" className="is-num"><b>{formatCount(product.adds)}</b></td>
+                                        <td data-label="Agregado / abierto" className="is-num">
                                             {product.opens === 0 ? (
                                                 <span className="adm-web-table__muted">directo</span>
                                             ) : rate === null ? (

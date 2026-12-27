@@ -17,7 +17,7 @@ export const getBatchShortcuts = (yieldQuantity: string | null | undefined, unit
     const unitLabel = getIntermediateUnitLabel(unit);
     return [1, 2, 3].map((batches) => {
         const value = formatQuantity(perBatch * batches);
-        return { batches, value, label: `${batches} tanda${batches === 1 ? "" : "s"} · ${value} ${unitLabel}` };
+        return { batches, value, label: `${batches} lote${batches === 1 ? "" : "s"} · ${value} ${unitLabel}` };
     });
 };
 

@@ -50,7 +50,7 @@ export const ShiftBar = ({ token, shift, initialSheet = null, onShiftChange, onS
                 {shift ? (
                     <>
                         <button type="button" className="ges-btn ges-btn--sm" onClick={() => setMovement("entrada")}>Entrada</button>
-                        <button type="button" className="ges-btn ges-btn--sm" onClick={() => setMovement("salida")}>Salida</button>
+                        <button type="button" className="ges-btn ges-btn--sm" onClick={() => setMovement("salida")}>Sacar efectivo</button>
                         <button type="button" className="ges-btn ges-btn--sm" onClick={() => setSheet("ver")}>Ver turno</button>
                         <button type="button" className="ges-btn ges-btn--sm ges-btn--solid" onClick={() => setSheet("cerrar")}>Cerrar caja</button>
                     </>

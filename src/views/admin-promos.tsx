@@ -2,10 +2,11 @@ import { FormError } from "./admin/form-error";
 import { useCallback, useEffect, useState } from "react";
 import { ChecklistPicker } from "@/components/checklist-picker";
 import { FullSheet, SheetChevron } from "@/components/full-sheet";
-import { createPromo, deletePromo, fetchAdminPromos, fetchMenu, formatPrice, HttpError, updatePromo, getPanamaToday } from "@/helpers";
+import { createPromo, deletePromo, fetchAdminPromos, fetchMenu, formatUsd, HttpError, updatePromo, getPanamaToday } from "@/helpers";
 import type { IMenuCategory, IMenuItem, IPromoAdmin, IPromoInput } from "@/helpers";
 import { formatPromoDate, getPromoLabel } from "@/helpers/promos";
 import { getInUse, getPickLabel, getPickable } from "@/helpers/discontinued";
+import "./admin-combos.css";
 import "./admin-promos.css";
 import "../components/promos.css";
 
@@ -72,7 +73,7 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
     };
     const toggleTarget = (field: "itemIds" | "categoryIds", id: string) => setDraft((current) => ({ ...current, [field]: current[field].includes(id) ? current[field].filter((value) => value !== id) : [...current[field], id] }));
     return <section className="adm-promos">
-        <button className="adm-btn adm-btn--solid" type="button" disabled={loading} onClick={() => openEditor(null)}>+ Nueva promo</button>
+        <div className="adm-create-row"><button className="adm-btn adm-btn--solid" type="button" disabled={loading} onClick={() => openEditor(null)}>+ Nueva promo</button></div>
         {error && <FormError className="adm-note">{error}</FormError>}
         {loading ? <p>Cargando promos…</p> : promos.length === 0 ? <p>Todavía no hay promos. Crea la primera para consentir a tus clientes.</p> : null}
         {[...promos].sort((a, b) => Number(b.isActiveNow) - Number(a.isActiveNow) || b.id - a.id).map((promo) => {
@@ -84,26 +85,27 @@ export const AdminPromos = ({ token, onSessionExpired }: { token: string; onSess
                 <p>{names.length ? `Categoría ${names.join(", ")} · ` : ""}{count} productos</p>
                 <p>{promo.channel === "web" ? "Solo web" : promo.channel === "caja" ? "Solo Caja" : "Web y Caja"}</p>
                 <p>{status === "Programada" ? `Empieza el ${formatPromoDate(promo.startsOn!)}` : promo.endsOn ? `Hasta el ${formatPromoDate(promo.endsOn)}` : "Sin fecha de fin"}</p>
-                <p>Hoy: {promo.todayUses} usos · {formatPrice(promo.todayDiscount)} descontados</p>
-                <div className="adm-promo__actions"><label><input type="checkbox" role="switch" checked={promo.isEnabled} disabled={busyId === promo.id} onChange={() => void toggle(promo)} /> Activa</label><button type="button" className="adm-btn" onClick={() => openEditor(promo)}>Editar</button></div>
+                <p>Hoy: {promo.todayUses} usos · {formatUsd(promo.todayDiscount)} descontados</p>
+                <div className="adm-promo__actions"><label className="adm-combo__switch"><input type="checkbox" role="switch" checked={promo.isEnabled} disabled={busyId === promo.id} onChange={() => void toggle(promo)} />Activa</label><button type="button" className="adm-btn" onClick={() => openEditor(promo)}>Editar</button></div>
             </article>;
         })}
         <p className="adm-note">Si un producto entra en dos promos activas, se aplica la que más le descuenta al cliente.</p>
         {editing !== undefined && <FullSheet title={selecting ? "Aplica a" : editing ? "Editar promo" : "Nueva promo"} onClose={closeSheet} isDirty={hasChanges} isBusy={busy}>{() => selecting ? <div className="adm-promo-editor">
             <p>Elige categorías completas o productos individuales.</p>
-            <h3>Categorías</h3>{categories.map((category) => <label key={category.id}><input type="checkbox" checked={draft.categoryIds.includes(category.id)} onChange={() => toggleTarget("categoryIds", category.id)} /> {category.name}</label>)}
+            <h3>Categorías</h3>
+            <div className="adm-combo-form__chips" role="group" aria-label="Categorías">{categories.map((category) => <button key={category.id} type="button" className={`adm-combo-form__chip${draft.categoryIds.includes(category.id) ? " is-on" : ""}`} aria-pressed={draft.categoryIds.includes(category.id)} onClick={() => toggleTarget("categoryIds", category.id)}>{category.name}</button>)}</div>
             <ChecklistPicker label="Productos" placeholder="Busca el producto" options={getPickable(items, (item) => draft.itemIds.includes(item.id)).map((item) => ({ id: item.id, label: getPickLabel(item.name, item, "ya no se prepara"), detail: categories.find((category) => category.id === item.categoryId)?.name }))} selected={draft.itemIds} onToggle={(id) => toggleTarget("itemIds", id)} />
             <div className="adm-sheet-acts"><button className="adm-btn adm-btn--solid" type="button" onClick={() => setSelecting(false)}>Listo · {draft.categoryIds.length + draft.itemIds.length} elegidos</button></div>
         </div> : <form className="adm-promo-editor" onSubmit={(event) => { event.preventDefault(); void save(); }}>
             <label>Nombre que ve el cliente<input required maxLength={40} value={draft.name} disabled={busy} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
-            <fieldset disabled={busy}><legend>Tipo</legend><label><input type="radio" name="kind" checked={draft.kind === "two_for_one"} onChange={() => setDraft({ ...draft, kind: "two_for_one", percent: null })} /> 2x1</label><label><input type="radio" name="kind" checked={draft.kind === "percent"} onChange={() => setDraft({ ...draft, kind: "percent", percent: 20 })} /> % menos</label></fieldset>
+            <fieldset disabled={busy}><legend>Tipo</legend><div className="adm-combo-form__chips">{(["two_for_one", "percent"] as const).map((kind) => <button key={kind} type="button" className={`adm-combo-form__chip${draft.kind === kind ? " is-on" : ""}`} aria-pressed={draft.kind === kind} onClick={() => { if (draft.kind !== kind) setDraft({ ...draft, kind, percent: kind === "percent" ? 20 : null }); }}>{kind === "percent" ? "% menos" : "2x1"}</button>)}</div></fieldset>
             {draft.kind === "percent" && <label>Porcentaje<input type="number" min={1} max={90} step={1} required value={draft.percent ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, percent: Number(event.target.value) })} /></label>}
             <button className="fsheet-select adm-promo-select" type="button" disabled={busy} onClick={() => setSelecting(true)}><span className="fsheet-select__text"><small>Aplica a</small><span>{draft.categoryIds.length} categorías · {draft.itemIds.length} productos</span></span><SheetChevron /></button>
-            <fieldset disabled={busy}><legend>Dónde</legend>{(["web", "caja", "both"] as const).map((channel) => <label key={channel}><input type="radio" name="channel" checked={draft.channel === channel} onChange={() => setDraft({ ...draft, channel })} /> {channel === "web" ? "Solo web" : channel === "caja" ? "Solo Caja" : "Web y Caja"}</label>)}</fieldset>
+            <fieldset disabled={busy}><legend>Dónde</legend><div className="adm-combo-form__chips">{(["web", "caja", "both"] as const).map((channel) => <button key={channel} type="button" className={`adm-combo-form__chip${draft.channel === channel ? " is-on" : ""}`} aria-pressed={draft.channel === channel} onClick={() => setDraft({ ...draft, channel })}>{channel === "web" ? "Solo web" : channel === "caja" ? "Solo Caja" : "Web y Caja"}</button>)}</div></fieldset>
             <label>Desde (opcional)<input type="date" value={draft.startsOn ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, startsOn: event.target.value || null })} /></label>
             <label>Hasta (incluido, opcional)<input type="date" min={draft.startsOn ?? undefined} value={draft.endsOn ?? ""} disabled={busy} onChange={(event) => setDraft({ ...draft, endsOn: event.target.value || null })} /></label>
             <p className="adm-note">Al pasar la fecha se apaga sola.</p>
-            <label><input type="checkbox" checked={draft.isEnabled} disabled={busy} onChange={(event) => setDraft({ ...draft, isEnabled: event.target.checked })} /> Activa</label>
+            <label className="adm-combo-form__check"><input type="checkbox" checked={draft.isEnabled} disabled={busy} onChange={(event) => setDraft({ ...draft, isEnabled: event.target.checked })} />Activa</label>
             {sheetError && <FormError>{sheetError}</FormError>}
             {editing && (confirmDelete ? <div role="alert"><p>¿Borrar {editing.name}? Esta acción no se puede deshacer.</p><button type="button" className="adm-btn" disabled={busy} onClick={() => void remove()}>Sí, borrar promo</button><button type="button" className="adm-btn" disabled={busy} onClick={() => setConfirmDelete(false)}>Cancelar</button></div> : <button className="adm-btn" type="button" disabled={busy} onClick={() => setConfirmDelete(true)}>Borrar</button>)}
             <div className="adm-sheet-acts"><button className="adm-btn adm-btn--solid" disabled={busy || !draft.name.trim() || draft.categoryIds.length + draft.itemIds.length === 0 || draft.categoryIds.length + draft.itemIds.length > 200} type="submit">{busy ? "Guardando…" : "Guardar promo"}</button></div>

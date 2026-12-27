@@ -8,8 +8,6 @@ export interface IAdminSectionInfo {
     label: string;
     /** La línea bajo el título de la sección. */
     subtitle: string;
-    /** De dónde salen los datos. */
-    source?: "Postgres";
     icon: ReactNode;
 }
 
@@ -18,16 +16,15 @@ interface IAdminSectionGroup {
     sections: IAdminSectionInfo[];
 }
 
-/** Analítica para mirar cómo va el negocio; Recursos para lo que se vende, lo que se compra y lo que casi no cambia. */
+/** "Cómo va" para mirar el negocio; "Administrar" para lo que se vende, lo que se compra y lo que casi no cambia. */
 export const ADMIN_GROUPS: IAdminSectionGroup[] = [
     {
-        label: "Analítica",
+        label: "Cómo va",
         sections: [
             {
                 id: "resumen",
                 label: "Resumen",
                 subtitle: "Lo que necesita atención y cómo va el día.",
-                source: "Postgres",
                 icon: (
                     <>
                         <path d="M3 11l9-7 9 7" />
@@ -39,7 +36,6 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 id: "ventas",
                 label: "Ventas",
                 subtitle: "Mostrador y web, cómo pagan, salidas de efectivo, cuándo se vende y los cierres de caja.",
-                source: "Postgres",
                 icon: <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />,
             },
             {
@@ -47,15 +43,13 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 id: "analitica",
                 label: "Analítica",
                 subtitle: "Cómo se vende: contra otros períodos, por producto, por hora y con margen.",
-                source: "Postgres",
                 icon: <path d="M3 17l5-5 4 4 8-9M15 7h5v5" />,
             },
             {
                 // Embudo de compra, cotizador y clics de la web pública
                 id: "web",
-                label: "Web",
+                label: "Visitas",
                 subtitle: "Qué hace la gente antes de pagar o de cotizar. Sesiones son pestañas distintas.",
-                source: "Postgres",
                 icon: <path d="M4 4l7 17 2.5-7.5L21 11z" />,
             },
             {
@@ -63,7 +57,6 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 id: "clientes",
                 label: "Clientes",
                 subtitle: "Quién compra en la web y en el local. Se registran en la web con su permiso.",
-                source: "Postgres",
                 icon: (
                     <>
                         <circle cx="12" cy="8" r="4" />
@@ -74,13 +67,12 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
         ],
     },
     {
-        label: "Recursos",
+        label: "Administrar",
         sections: [
             {
                 id: "inventario",
                 label: "Inventario",
                 subtitle: "Qué comprar, cuánto alcanza y cuándo se contó.",
-                source: "Postgres",
                 icon: (
                     <>
                         <path d="M3 7l9-4 9 4v10l-9 4-9-4z" />
@@ -93,7 +85,6 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
                 id: "menu",
                 label: "Menú",
                 subtitle: "Lo que creas aquí aparece en la web y en la Caja.",
-                source: "Postgres",
                 icon: (
                     <>
                         <path d="M5 3h11l3 3v15H5z" />
@@ -104,9 +95,8 @@ export const ADMIN_GROUPS: IAdminSectionGroup[] = [
             {
                 // Carrusel del inicio y galería del cotizador (antes "Web" con el id inicio)
                 id: "pagina",
-                label: "Página",
+                label: "Portada y galería",
                 subtitle: "Lo que ve la gente en la página: el carrusel del inicio y la galería del cotizador.",
-                source: "Postgres",
                 icon: (
                     <>
                         <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -167,7 +157,7 @@ export interface IAdminOperationLink {
     icon: ReactNode;
 }
 
-/** Con la sesión unificada, el tablero también lleva a la operación del día. Mismos nombres que en Gestión. */
+/** Con la sesión unificada, el tablero también lleva a la operación del día. */
 export const ADMIN_OPERATION_LINKS: IAdminOperationLink[] = [
     {
         id: "caja",
@@ -195,7 +185,7 @@ export const ADMIN_OPERATION_LINKS: IAdminOperationLink[] = [
     },
     {
         id: "inventario",
-        label: "Inventario",
+        label: "Contar y comprar",
         subtitle: "Compras, conteos, mermas y disponibilidad",
         href: "/gestion?s=inventario",
         icon: (

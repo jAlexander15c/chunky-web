@@ -253,9 +253,9 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
 
             <div className="adm-shell">
                 <nav className="adm-menu" aria-label="Secciones del tablero">
-                    {ADMIN_GROUPS.map((group) => (
-                        <div className="adm-menu__group" role="group" aria-labelledby={`adm-menu-${group.label}`} key={group.label}>
-                            <span className="adm-menu__label" id={`adm-menu-${group.label}`}>{group.label}</span>
+                    {ADMIN_GROUPS.map((group, index) => (
+                        <div className="adm-menu__group" role="group" aria-labelledby={`adm-menu-${index}`} key={group.label}>
+                            <span className="adm-menu__label" id={`adm-menu-${index}`}>{group.label}</span>
                             {group.sections.map((one) => (
                                 <button
                                     key={one.id}
@@ -345,10 +345,7 @@ const AdminDashboard = ({ token, personName, hasOperation = false, onLogout }: I
                     <div className="adm-head">
                         <div className="adm-head__text">
                             <h1 className="script">{sectionInfo.label}</h1>
-                            <p>
-                                {sectionInfo.subtitle}
-                                {sectionInfo.source ? <span className="adm-src is-own">{sectionInfo.source}</span> : null}
-                            </p>
+                            <p>{sectionInfo.subtitle}</p>
                         </div>
                         {hasPeriod && !isAnalytics ? (
                             <PeriodPicker

@@ -17,7 +17,7 @@ import {
     fetchMenu,
     formatComboDate,
     formatComboSchedule,
-    formatPrice,
+    formatUsd,
     getComboError,
     getComboImageUrl,
     getComboInput,
@@ -93,7 +93,7 @@ const ComboForm = ({ token, combo, categories, items, onDone, onSessionExpired }
     const isDiscountValid = Number.isInteger(discountPercent) && discountPercent >= 0 && discountPercent <= COMBO_LIMITS.discountMax;
     const range = getComboRange(slots, items.map((item) => ({ id: item.id, price: item.price })), isDiscountValid ? discountPercent : 0);
     const hasEverySlot = slots.every((slot) => slot.itemIds.length > 0);
-    const formatRange = (min: number, max: number) => min === max ? formatPrice(min) : `de ${formatPrice(min)} a ${formatPrice(max)}`;
+    const formatRange = (min: number, max: number) => min === max ? formatUsd(min) : `de ${formatUsd(min)} a ${formatUsd(max)}`;
 
     const updateSlot = (index: number, changes: Partial<IComboSlot>) =>
         setSlots((current) => current.map((slot, position) => (position === index ? { ...slot, ...changes } : slot)));
@@ -223,7 +223,7 @@ const ComboForm = ({ token, combo, categories, items, onDone, onSessionExpired }
                 <ChecklistPicker
                     label="Productos del hueco"
                     placeholder="Busca el producto"
-                    options={groups.flatMap((group) => group.items.map((item) => ({ id: item.id, label: getPickLabel(item.name, item, "ya no se prepara"), detail: group.name, hint: item.price !== null ? formatPrice(item.price) : undefined })))}
+                    options={groups.flatMap((group) => group.items.map((item) => ({ id: item.id, label: getPickLabel(item.name, item, "ya no se prepara"), detail: group.name, hint: item.price !== null ? formatUsd(item.price) : undefined })))}
                     selected={slot.itemIds}
                     onToggle={(id) => toggleSlotItem(editingSlot, id)}
                 />
@@ -512,7 +512,9 @@ export const AdminCombos = ({ token, onSessionExpired }: { token: string; onSess
 
     return (
         <section className="adm-combos">
-            <button className="adm-btn adm-btn--solid" type="button" disabled={isLoading} onClick={() => { setNotice(null); setEditing(null); }}>+ Nuevo combo</button>
+            <div className="adm-create-row">
+                <button className="adm-btn adm-btn--solid" type="button" disabled={isLoading} onClick={() => { setNotice(null); setEditing(null); }}>+ Nuevo combo</button>
+            </div>
             {notice && <p className={`adm-combos__notice adm-combos__notice--${notice.tone}`} role="status">{notice.text}</p>}
             {error && <p className="adm-note" role="alert">{error}</p>}
             {isLoading ? <p>Cargando combos…</p> : combos.length === 0 && !error ? <p>Todavía no hay combos. Crea el primero para vender más por visita.</p> : null}
@@ -532,7 +534,7 @@ export const AdminCombos = ({ token, onSessionExpired }: { token: string; onSess
                             </label>
                         </div>
                         <ul className="adm-combo__meta">
-                            <li>{combo.price === null ? "Sin precio" : <><b>{combo.priceVaries ? "Desde " : ""}{formatPrice(combo.price)}</b>{combo.discountPercent > 0 ? ` · ${combo.discountPercent} % menos` : " · sin descuento"}</>}</li>
+                            <li>{combo.price === null ? "Sin precio" : <><b>{combo.priceVaries ? "Desde " : ""}{formatUsd(combo.price)}</b>{combo.discountPercent > 0 ? ` · ${combo.discountPercent} % menos` : " · sin descuento"}</>}</li>
                             <li>{formatComboSchedule(combo.days, combo.timeFrom, combo.timeTo)}{combo.endsOn ? ` · hasta el ${formatComboDate(combo.endsOn)}` : ""}</li>
                             <li>{CHANNEL_LABEL[combo.channel]}</li>
                             <li>Hoy: <b>{combo.todayUses === 1 ? "1 vendido" : `${combo.todayUses} vendidos`}</b></li>

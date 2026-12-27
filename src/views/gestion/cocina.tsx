@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 
-import { HttpError, cancelDeliveryOrder, formatModifierPhrases, formatPastaOptions, formatPhone, formatPrice, getFadeRise, isChangeForTeam, requestOrderChange, settleOrderChange, withdrawOrderChange } from "@/helpers";
+import { HttpError, cancelDeliveryOrder, formatModifierPhrases, formatPastaOptions, formatPhone, formatPrice, getActiveKitchenLines, getFadeRise, isChangeForTeam, requestOrderChange, settleOrderChange, withdrawOrderChange } from "@/helpers";
 import type { IKitchenOrder, IReplacement, KitchenStep } from "@/helpers";
 import type { IKitchenFeed } from "@/hooks/useKitchenFeed";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
@@ -242,7 +242,7 @@ export const KitchenToast = ({ order }: { order: IKitchenOrder }) => (
         <span className="kitchen-toast__bell" aria-hidden>♪</span>
         <span>
             <b>Nuevo pedido{order.delivery ? " · Delivery" : ""} · {order.customerName}</b>
-            <small>{order.lines.map(formatKitchenLine).join(", ")}</small>
+            <small>{getActiveKitchenLines(order.lines).map(formatKitchenLine).join(", ")}</small>
         </span>
     </motion.div>
 );

@@ -7,6 +7,7 @@ import type { IRecipeView } from "@/helpers/inventory";
 import { useModalLock } from "@/hooks/useModalLock";
 import { getLineDetails } from "./helpers";
 import type { KitchenLine } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 /** "Ver receta": lo que lleva la línea con sus opciones, ya multiplicado. Solo lectura. */
 export const KitchenRecipeModal = ({ token, line, onClose }: { token: string; line: KitchenLine; onClose: () => void }) => {
@@ -32,9 +33,9 @@ export const KitchenRecipeModal = ({ token, line, onClose }: { token: string; li
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Receta de ${line.name}`} onClick={onClose}>
             <div className="ges-modal__panel kit-recipe" onClick={(event) => event.stopPropagation()}>
-                <h3>
+                <DialogHead onClose={onClose}>
                     {line.quantity}× {line.name}
-                </h3>
+                </DialogHead>
                 {details ? <p className="kit-recipe__sub">{details}</p> : null}
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}
                 {!recipe && !error ? <OpsSkeleton label="Cargando…" /> : null}

@@ -5,6 +5,7 @@ import { HttpError, formatCash } from "@/helpers";
 import type { ITableAccount, ITicketLine } from "@/helpers";
 import { useModalLock } from "@/hooks/useModalLock";
 import { getAccountName } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 /** A dónde va el plato: otra cuenta de la mesa, o una nueva con este nombre. */
 type IMoveTarget = { ticketId: number } | { newName: string };
@@ -48,7 +49,7 @@ export const MoveDialog = ({ line, accounts, onMove, onClose }: IMoveDialogProps
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Pasar ${line.name}`}>
             <div className="ges-modal__panel">
-                <h3 className="script">Pasar {line.name}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Pasar {line.name}</DialogHead>
 
                 {isWhole && line.quantity > 1 ? (
                     <div className="ges-field">

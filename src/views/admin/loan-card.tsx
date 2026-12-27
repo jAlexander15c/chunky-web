@@ -18,6 +18,7 @@ import {
     getReimbursementStatus,
 } from "@/helpers";
 import type { IChunkyLoan, ILoanBankPayment, LoanTimelineEntry } from "@/helpers";
+import { SectionTabs } from "./section-tabs";
 
 import "./loan.css";
 
@@ -173,18 +174,8 @@ const LoanSheet = ({ loan, onClose }: { loan: IChunkyLoan; onClose: () => void }
                         </div>
                     </section>
 
-                    <div className="adm-chips loan-tabs" role="group" aria-label="Movimientos del préstamo">
-                        {TABS.map((entry) => (
-                            <button
-                                key={entry.id}
-                                type="button"
-                                aria-pressed={tab === entry.id}
-                                className="adm-chip"
-                                onClick={() => setTab(entry.id)}
-                            >
-                                {entry.label}
-                            </button>
-                        ))}
+                    <div className="loan-tabs">
+                        <SectionTabs label="Movimientos del préstamo" tabs={TABS} value={tab} onChange={setTab} />
                     </div>
 
                     {tab === "quincenas" ? (

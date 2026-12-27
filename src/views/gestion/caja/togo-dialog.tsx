@@ -1,6 +1,7 @@
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useRef, useState } from "react";
 import { useModalLock } from "@/hooks/useModalLock";
+import { DialogHead } from "@/components/dialog-head";
 
 interface ITogoDialogProps {
     onOpen: (customerName: string) => Promise<void>;
@@ -31,7 +32,7 @@ export const TogoDialog = ({ onOpen, onClose }: ITogoDialogProps) => {
                     void submit();
                 }}
             >
-                <h3 className="script">Nuevo para llevar</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Nuevo para llevar</DialogHead>
                 <p className="ges-note">Así la cocina sabe a quién llamar cuando esté listo.</p>
                 <label className="ges-field">
                     <span>A nombre de</span>

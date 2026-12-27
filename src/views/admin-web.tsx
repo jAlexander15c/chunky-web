@@ -5,6 +5,7 @@ import { HttpError, fetchWebReport, formatRange } from "@/helpers";
 import type { IWebReport } from "@/helpers";
 import { formatCount } from "./admin/web-helpers";
 import { WebBody, QuotesBody } from "./admin/web-bodies";
+import { SectionTabs } from "./admin/section-tabs";
 
 const REFRESH_MS = 60000;
 
@@ -83,21 +84,15 @@ export const AdminWeb = ({ token, onSessionExpired, refreshKey, from, to }: IAdm
                 </p>
             ) : null}
 
-            <div className="adm-tabs" role="tablist" aria-label="Qué mirar de la web">
-                <button type="button" role="tab" className="adm-tab" aria-selected={tab === "pedidos"} onClick={() => changeTab("pedidos")}>
-                    Pedidos
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    className="adm-tab"
-                    aria-selected={tab === "cotizaciones"}
-                    onClick={() => changeTab("cotizaciones")}
-                >
-                    Cotizaciones
-                    {report ? <span className="adm-tab__count">{formatCount(report.quotes.sent.all.count)}</span> : null}
-                </button>
-            </div>
+            <SectionTabs<WebTab>
+                label="Qué mirar de la web"
+                tabs={[
+                    { id: "pedidos", label: "Pedidos" },
+                    { id: "cotizaciones", label: "Cotizaciones", count: report ? formatCount(report.quotes.sent.all.count) : undefined },
+                ]}
+                value={tab}
+                onChange={changeTab}
+            />
 
             {error ? <FormError className="adm-error">{error}</FormError> : null}
 

@@ -1,3 +1,4 @@
+import { DialogHead } from "@/components/dialog-head";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
@@ -98,7 +99,7 @@ export const SupplyToProductDialog = ({
     return (
         <div className="dlg" ref={dialog} role="dialog" aria-modal="true" aria-label="Pasar a producto">
             <form className="dlg__panel lot" onSubmit={submit}>
-                <h3 className="script">Pasar a producto</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Pasar a producto</DialogHead>
                 <p className="dlg__hint">{supply.name} deja de ser insumo y se maneja por lotes, como las galletas y los postres.</p>
 
                 {target ? (

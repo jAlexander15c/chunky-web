@@ -43,7 +43,7 @@ export const FundCard = ({ fund, onMove }: IFundCardProps) => (
 
         <div className="ges-fund__acts">
             <button type="button" className="ges-btn" onClick={() => onMove("entrada")}>Entrada</button>
-            <button type="button" className="ges-btn" onClick={() => onMove("salida")}>Salida</button>
+            <button type="button" className="ges-btn" onClick={() => onMove("salida")}>Sacar efectivo</button>
             <button type="button" className="ges-btn" onClick={() => onMove("ajuste")}>Ajuste</button>
         </div>
     </section>

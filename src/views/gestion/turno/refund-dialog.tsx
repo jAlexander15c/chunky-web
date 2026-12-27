@@ -7,6 +7,7 @@ import { OpsSkeleton } from "@/components";
 import { useModalLock } from "@/hooks/useModalLock";
 import { TicketLinePricing } from "../ticket-pricing";
 import { roundMoney } from "./helpers";
+import { DialogHead } from "@/components/dialog-head";
 
 const REFUND_CHANNEL: Record<PaymentMethod, string> = {
     efectivo: "en efectivo del cajón",
@@ -76,7 +77,7 @@ export const RefundDialog = ({ token, ticket, onRefunded, onClose, onSessionExpi
     return (
         <div className="ges-modal" ref={dialog} role="dialog" aria-modal="true" aria-label={`Reembolsar ${ticket.label}`}>
             <div className="ges-modal__panel">
-                <h3 className="script">Reembolsar {ticket.label}</h3>
+                <DialogHead onClose={onClose} disabled={isSending}>Reembolsar {ticket.label}</DialogHead>
 
                 <div className="ges-rows">
                     {lines === null ? (
@@ -109,7 +110,7 @@ export const RefundDialog = ({ token, ticket, onRefunded, onClose, onSessionExpi
 
                 <p className="ges-note">
                     Queda un recibo de reembolso ligado al original. Los productos sin receta vuelven al stock; los que llevan receta se concilian a mano en Inventario.
-                    Si algo sí se entregó, regístralo como merma en Inventario. No se puede deshacer.
+                    Si algo sí se entregó, regístralo como «Se dañó» en Inventario. No se puede deshacer.
                 </p>
 
                 {error ? <p className="ges-error" role="alert">{error}</p> : null}

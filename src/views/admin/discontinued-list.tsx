@@ -42,7 +42,7 @@ const DiscontinuedCard = ({ name, tag, line, actionLabel, isBusy, onRestore }: I
 
 /** Tipo (o categoría) · desde cuándo · cuánto quedaba. */
 const getSupplyLine = (supply: ISupplyStatus) => {
-    const kind = isIntermediate(supply) ? "Elaborado" : supply.subcategoryName || SUPPLY_CATEGORY_LABEL[supply.category];
+    const kind = isIntermediate(supply) ? "Preparación" : supply.subcategoryName || SUPPLY_CATEGORY_LABEL[supply.category];
     const since = formatDiscontinuedSince(supply.discontinuedAt);
     return [kind, since, `quedan ${formatQuantity(supply.stock)} ${supply.unit}`].filter(Boolean).join(" · ");
 };

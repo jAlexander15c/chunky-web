@@ -5,16 +5,19 @@ import type { IWebPoint } from "@/helpers";
 /* ============ Gráfico de visitas ============ */
 
 // Más angosto que el de finanzas: comparte fila con el embudo y el texto no debe achicarse tanto
+import { getLabelCount, useChartWidth } from "./use-chart-width";
+
 const VISITS_CHART = { width: 520, height: 240, left: 34, right: 30, top: 12, bottom: 28 };
 const CHART_LABELS = 5;
 
 /** Sesiones y carritos en línea, pedidos pagados en barras. Los tres son conteos: mismo eje. */
 export const VisitsChart = ({ points, granularity }: { points: IWebPoint[]; granularity: "day" | "week" }) => {
+    const [chartRef, width] = useChartWidth(VISITS_CHART.width);
     const chart = useMemo(() => {
         const highest = Math.max(4, ...points.map((point) => point.sessions));
         const step = Math.max(1, Math.ceil(highest / 4));
         const top = step * 4;
-        const plotWidth = VISITS_CHART.width - VISITS_CHART.left - VISITS_CHART.right;
+        const plotWidth = width - VISITS_CHART.left - VISITS_CHART.right;
 
         const getX = (index: number) => VISITS_CHART.left + (index * plotWidth) / Math.max(1, points.length - 1);
         const getY = (value: number) =>
@@ -25,7 +28,7 @@ export const VisitsChart = ({ points, granularity }: { points: IWebPoint[]; gran
 
         const barWidth = Math.max(3, Math.min(18, (plotWidth / Math.max(1, points.length)) * 0.5));
         const lastIndex = points.length - 1;
-        const labelStep = Math.max(1, Math.ceil(points.length / CHART_LABELS));
+        const labelStep = Math.max(1, Math.ceil(points.length / getLabelCount(width, CHART_LABELS)));
 
         return {
             sessions: buildPath("sessions"),
@@ -47,18 +50,19 @@ export const VisitsChart = ({ points, granularity }: { points: IWebPoint[]; gran
                 }))
                 .filter((entry) => entry.index % labelStep === 0),
         };
-    }, [points, granularity]);
+    }, [points, granularity, width]);
 
     return (
         <svg
             className="adm-chart"
-            viewBox={`0 0 ${VISITS_CHART.width} ${VISITS_CHART.height}`}
+            ref={chartRef}
+            viewBox={`0 0 ${width} ${VISITS_CHART.height}`}
             role="img"
             aria-label={`Sesiones, carritos y pedidos pagados por ${granularity === "day" ? "día" : "semana"}`}
         >
             {chart.gridLines.map((line) => (
                 <g key={line.value}>
-                    <line x1={VISITS_CHART.left} y1={line.y} x2={VISITS_CHART.width - VISITS_CHART.right} y2={line.y} className="adm-chart__grid" />
+                    <line x1={VISITS_CHART.left} y1={line.y} x2={width - VISITS_CHART.right} y2={line.y} className="adm-chart__grid" />
                     <text x={VISITS_CHART.left - 9} y={line.y + 4} textAnchor="end" className="adm-chart__axis">{line.value}</text>
                 </g>
             ))}

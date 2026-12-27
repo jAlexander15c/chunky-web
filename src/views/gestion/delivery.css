@@ -127,14 +127,13 @@
 .dlv-carry b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 
 .dlv-dest { display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border-radius: 12px; background: var(--ges-panel-2); font-size: 0.85rem; }
-.dlv-dest b { font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
+.dlv-dest b { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ges-text-3); }
 
 .dlv-track { display: grid; gap: 0.4rem; padding: 0.7rem; border-radius: 14px; background: var(--sky); }
-.dlv-track code { font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem; overflow-wrap: anywhere; }
+.dlv-track code { font-family: ui-monospace, Consolas, monospace; font-size: 0.75rem; overflow-wrap: anywhere; }
 .dlv-track .ges-acts { grid-template-columns: 1fr 1.6fr; }
 .dlv-track a { text-decoration: none; text-align: center; }
 
-.dlv-acts:has(> :only-child) { grid-template-columns: 1fr; }
 
 .dlv-minor { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: space-between; align-items: center; }
 .dlv-minor:empty { display: none; }

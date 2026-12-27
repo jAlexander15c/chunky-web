@@ -560,7 +560,7 @@ export const AdminHomeSlides = ({ token, onSessionExpired }: { token: string; on
                 <>
                     <div className="ahs-toolbar">
                         <span className="ahs-toolbar__count">{activeCount} de {HOME_SLIDES_MAX_ACTIVE} activas</span>
-                        <button type="button" className="ahs-primary ahs-primary--sm" onClick={() => setSheet({ slide: null })}>+ Nueva lámina</button>
+                        <button type="button" className="adm-btn adm-btn--solid" onClick={() => setSheet({ slide: null })}>+ Nueva lámina</button>
                     </div>
 
                     <ol className="ahs-list">
