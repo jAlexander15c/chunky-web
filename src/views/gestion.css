@@ -1060,7 +1060,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     border: 1.5px solid var(--sky);
     background: transparent;
     border-radius: var(--radius-pill);
-    min-width: 40px;
+    min-width: 44px;
     height: var(--ops-tap, 44px);
     font-weight: 800;
     color: var(--ink);
@@ -1078,6 +1078,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
     color: var(--ges-crit);
     font-weight: 800;
     font-size: var(--fs-xs);
+    min-width: 44px;
+    min-height: var(--ops-tap, 44px);
     padding: 0.3rem 0.5rem;
     cursor: pointer;
 }

@@ -380,6 +380,7 @@ textarea.pa-input { min-height: 4.5rem; resize: vertical; }
 .pa-line__missing { color: var(--pa-crit); font-weight: 700; }
 
 .pa-cost-btn {
+    min-height: var(--ops-tap, 44px);
     max-width: 100%;
     padding: 0.25rem 0.6rem;
     border: 1px dashed var(--mora);
@@ -403,6 +404,8 @@ textarea.pa-input { min-height: 4.5rem; resize: vertical; }
 .pa-cost-edit .pa-input { width: 5.5rem; min-height: var(--ops-tap, 44px); }
 
 .pa-link {
+    min-width: 44px;
+    min-height: var(--ops-tap, 44px);
     padding: 0;
     border: 0;
     background: none;

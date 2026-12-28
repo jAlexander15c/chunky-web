@@ -574,7 +574,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                 <div className="adm-card">
                     {tab === "comprados" ? (
                         <p className="adm-note">
-                            Compras, conteos y mermas se registran en <Link className="adm-link" to="/gestion?s=inventario">Gestión → Inventario</Link>.
+                            Compras, conteos y mermas se registran en <Link className="adm-link adm-link--tap" to="/gestion?s=inventario">Gestión → Inventario</Link>.
                         </p>
                     ) : null}
                     <div className="adm-toolbar">

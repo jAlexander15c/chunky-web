@@ -94,6 +94,7 @@
 }
 
 .mq-fs legend small {
+    font-size: var(--fs-sm);
     margin-left: 0.4rem;
     font-weight: 600;
     letter-spacing: 0;
@@ -179,6 +180,7 @@
 }
 
 .mq-field label small {
+    font-size: var(--fs-xs);
     font-weight: 600;
 }
 
@@ -224,7 +226,8 @@
     margin: 0;
     font-size: var(--fs-sm);
     font-weight: 700;
-    color: var(--qp-warn);
+    /* Mas oscuro que --qp-warn: sobre mantequilla ese no llega a 4.5:1 */
+    color: #6b4a00;
 }
 
 .mq-actions {

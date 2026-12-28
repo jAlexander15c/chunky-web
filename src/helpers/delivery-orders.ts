@@ -16,8 +16,8 @@ export interface IDeliveryOrder extends IKitchenOrder {
     cashReceived?: number | null;
     /** Cuando el repartidor llegó cerca de la casa. */
     nearAt?: string | null;
-    /** /pedido/:id?t=…: se arma la URL con el dominio de la web. */
-    trackingPath: string;
+    /** /pedido/:id?t=…: se arma la URL con el dominio de la web. Solo lo recibe caja. */
+    trackingPath: string | null;
     trackingSharedAt: string | null;
 }
 
@@ -92,7 +92,7 @@ export const getChangeToCarry = (order: Pick<IDeliveryOrder, "cashTendered" | "t
     order.cashTendered && order.cashTendered > order.total + 0.005 ? Math.round((order.cashTendered - order.total) * 100) / 100 : 0;
 
 /** Enlace completo de seguimiento, con el dominio donde está abierta la web. */
-export const getTrackingUrl = (order: Pick<IDeliveryOrder, "trackingPath">) => `${window.location.origin}${order.trackingPath}`;
+export const getTrackingUrl = (order: Pick<IDeliveryOrder, "trackingPath">) => `${window.location.origin}${order.trackingPath ?? ""}`;
 
 /** WhatsApp del cliente con el mensaje ya escrito. */
 export const getCustomerWhatsAppUrl = (phone: string, message?: string) =>

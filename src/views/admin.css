@@ -1243,6 +1243,7 @@ a.adm-btn { display: inline-flex; align-items: center; text-decoration: none; }
     text-underline-offset: 0.2em;
 }
 
+.adm-link--tap { display: inline-flex; align-items: center; min-height: var(--ops-tap); }
 .adm-link:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .adm-card-head a.adm-link { display: inline-flex; align-items: center; min-height: var(--ops-tap); }
 .adm-tile__link { align-self: flex-start; margin-top: 0.3rem; font-size: var(--fs-xs); }

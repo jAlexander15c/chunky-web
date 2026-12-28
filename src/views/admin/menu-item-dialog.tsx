@@ -231,7 +231,11 @@ export const ItemDialog = ({ editing, categories, modifiers, initialCategoryId, 
                     <span className="adm-switch__track" aria-hidden />
                     <span>
                         <b>A la venta</b>
-                        <em>{isAvailable ? "Se ve en la web" : "Oculto en la web"}</em>
+                        <em>
+                            {isDiscontinued
+                                ? isAvailable ? "Oculto porque ya no se prepara. Vuelve a la venta si lo preparas otra vez" : "Oculto en la web"
+                                : isAvailable ? "Se ve en la web" : "Oculto en la web"}
+                        </em>
                     </span>
                 </label>
 

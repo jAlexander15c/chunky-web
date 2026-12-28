@@ -151,8 +151,7 @@ export const GestionTurno = ({ token, onSessionExpired, onShiftChange, onOpened,
                     <section className="ges-card">
                         <h2>Abrir turno</h2>
                         <p className="ges-note">
-                            Cuánto efectivo pasa al cajón para empezar. Sin turno abierto se pueden tomar mesas,
-                            pero no cobrar.
+                            Cuánto efectivo pasa al cajón para empezar. Sin turno abierto no se toman pedidos ni se cobra.
                         </p>
                         <label className="ges-field">
                             <span>Fondo inicial</span>
