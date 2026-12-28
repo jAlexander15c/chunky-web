@@ -2859,3 +2859,24 @@ span.adm-optchip { display: inline-flex; align-items: center; cursor: default; }
 .fsheet .adm-cust-card { position: static; max-height: none; }
 
 .adm-tiles--today { grid-template-columns: minmax(0, 1fr); }
+
+/* ============ Listas cortas en el teléfono (OpsRow) ============ */
+
+.adm-row-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.adm-row-actions .adm-btn { flex: 1 1 8rem; justify-content: center; text-align: center; min-height: var(--ops-tap); }
+.adm-rows-group { margin: 1rem 0 0.2rem; font-size: var(--fs-sm); font-weight: 700; color: var(--adm-text-2); }
+.adm-rows-group small { font-size: var(--fs-xs); font-weight: 600; }
+.ops-row .adm-pill + .adm-pill { margin-left: 0; }
+
+@media (max-width: 720px) {
+    .adm-filter-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+
+    .adm-inv__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+    .adm-inv__actions .adm-btn { justify-content: center; padding-inline: 0.5rem; }
+
+    /* Las cuatro cifras de Visitas, de un vistazo */
+    .adm-tiles--web { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+    .adm-tiles--web .adm-spark { display: none; }
+    .adm-tiles--web .adm-tile { padding: 0.8rem; }
+    .adm-tiles--web .adm-tile__value { font-size: var(--fs-lg); white-space: normal; overflow-wrap: anywhere; }
+}

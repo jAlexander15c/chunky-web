@@ -14,7 +14,8 @@ import {
     updateCollaborator,
 } from "@/helpers";
 import type { CollaboratorRole, ICollaborator } from "@/helpers";
-import { OpsEmpty } from "@/components";
+import { FullSheet, OpsEmpty, OpsFacts, OpsRow } from "@/components";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModalLock } from "@/hooks/useModalLock";
 import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
@@ -242,6 +243,10 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
     const [selfId, setSelfId] = useState<number | null>(null);
     const [confirming, setConfirming] = useState<IAccessChange | null>(null);
     const [busyId, setBusyId] = useState<number | null>(null);
+    // En el teléfono y el iPad vertical la lista es corta y las acciones van dentro de cada persona
+    const isCompact = useMediaQuery("(max-width: 1000px)");
+    const [openId, setOpenId] = useState<number | null>(null);
+    const opened = isCompact ? collaborators.find((collaborator) => collaborator.id === openId) : undefined;
 
     const load = useCallback(
         async (signal?: AbortSignal) => {
@@ -291,6 +296,15 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
         }
     };
 
+    const getName = (collaborator: ICollaborator) => `${collaborator.name}${collaborator.id === selfId ? " (tú)" : ""}`;
+
+    const renderRoles = (collaborator: ICollaborator) =>
+        collaborator.roles.length === 0 ? (
+            <span className="adm-pill is-crit">Sin permisos</span>
+        ) : (
+            collaborator.roles.map((role) => <span className="adm-pill is-idle" key={role}>{ROLE_LABEL[role]}</span>)
+        );
+
     return (
         <section className="adm-band">
 
@@ -309,6 +323,19 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
 
                 {collaborators.length === 0 ? (
                     <OpsEmpty title="Nadie todavía. Al crear al primero, el sistema genera su PIN y con él entra a /gestion a cargar inventario, atender mesas o las dos cosas." />
+                ) : isCompact ? (
+                    <ul className="ops-rows">
+                        {collaborators.map((collaborator) => (
+                            <li key={collaborator.id}>
+                                <OpsRow
+                                    title={getName(collaborator)}
+                                    detail={!collaborator.isActive ? "Desactivado" : collaborator.lastLoginAt ? `Entró ${formatLastLogin(collaborator.lastLoginAt)}` : "Nunca ha entrado"}
+                                    aside={renderRoles(collaborator)}
+                                    onClick={() => setOpenId(collaborator.id)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
                 ) : (
                     <div className="adm-scroll">
                         <table className="adm-table ops-stack">
@@ -325,17 +352,9 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                             <tbody>
                                 {collaborators.map((collaborator) => (
                                     <tr key={collaborator.id} className={collaborator.isActive ? undefined : "is-off"}>
-                                        <td className="adm-name" data-label="Nombre">{collaborator.name}{collaborator.id === selfId ? " (tú)" : ""}</td>
+                                        <td className="adm-name" data-label="Nombre">{getName(collaborator)}</td>
                                         <td data-label="Puede">
-                                            <span className="ops-stack__value">
-                                                {collaborator.roles.length === 0 ? (
-                                                    <span className="adm-pill is-crit">Sin permisos</span>
-                                                ) : (
-                                                    collaborator.roles.map((role) => (
-                                                        <span className="adm-pill is-idle" key={role}>{ROLE_LABEL[role]}</span>
-                                                    ))
-                                                )}
-                                            </span>
+                                            <span className="ops-stack__value">{renderRoles(collaborator)}</span>
                                         </td>
                                         <td data-label="Estado">
                                             <span className={`adm-pill is-${collaborator.isActive ? "ok" : "idle"}`}>
@@ -385,6 +404,48 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                     </div>
                 )}
             </div>
+
+            {opened ? (
+                <FullSheet
+                    title={getName(opened)}
+                    onClose={() => setOpenId(null)}
+                    footer={(close) => (
+                        <div className="adm-row-actions">
+                            <button type="button" className="adm-btn adm-btn--solid" onClick={() => close(() => setEditing(opened))}>Editar</button>
+                            {opened.id === selfId ? (
+                                <Link className="adm-btn" to="/gestion?s=acceso">Cambiar mi PIN</Link>
+                            ) : (
+                                <>
+                                    <button type="button" className="adm-btn" onClick={() => close(() => setConfirming({ kind: "pin", collaborator: opened }))}>
+                                        Regenerar PIN
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="adm-btn"
+                                        onClick={() => close(() => {
+                                            if (opened.isActive) setConfirming({ kind: "off", collaborator: opened });
+                                            else void reactivate(opened);
+                                        })}
+                                    >
+                                        {opened.isActive ? "Desactivar" : "Reactivar"}
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                    )}
+                >
+                    {() => (
+                        <OpsFacts
+                            items={[
+                                { label: "Puede", value: renderRoles(opened) },
+                                { label: "Estado", value: opened.isActive ? "Activo" : "Desactivado" },
+                                { label: "Último acceso", value: formatLastLogin(opened.lastLoginAt) },
+                                { label: "Registros hoy", value: opened.movementsToday },
+                            ]}
+                        />
+                    )}
+                </FullSheet>
+            ) : null}
 
             {isCreating || editing ? (
                 <CollaboratorDialog

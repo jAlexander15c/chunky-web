@@ -9,7 +9,8 @@ import type { IWasteMovement } from "@/helpers/product-waste";
 import { isIntermediate } from "@/helpers/inventory";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { OpsEmpty, OpsSkeleton, SheetSelect } from "@/components";
+import { FullSheet, OpsEmpty, OpsFacts, OpsRow, OpsSkeleton, SheetSelect } from "@/components";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { SectionTabs } from "./admin/section-tabs";
 import {
     HttpError,
@@ -90,14 +91,7 @@ type SupplyCategoryFilter = SupplyCategory | "todos";
 type MovementTypeFilter = MovementType | "todos";
 type MovementKindFilter = "supply" | "product" | "todos";
 
-/** Las filas de Comprados y Elaborados son las mismas; cambian el texto bajo el nombre y los filtros. */
-const SupplyTable = ({
-    supplies,
-    groups,
-    nameLabel,
-    onEdit,
-    onBatches,
-}: {
+interface ISupplyListProps {
     supplies: ISupplyStatus[];
     /** Con grupos, cada uno lleva su encabezado ("Lácteos · 9") y `supplies` no se usa. */
     groups?: ISupplyPageGroup[];
@@ -105,7 +99,80 @@ const SupplyTable = ({
     nameLabel: string;
     onEdit: (supply: ISupplyStatus) => void;
     onBatches: (supply: ISupplyStatus) => void;
-}) => (
+}
+
+/** Lo que hay que atender, para la fila corta del teléfono; lo que está bien no lleva etiqueta. */
+const renderSupplyTag = (supply: ISupplyStatus) => {
+    if (supply.stock <= 0) return <span className="adm-pill is-crit">Se acabó</span>;
+    if (supply.state === "comprar" || supply.state === "pedir") {
+        return <span className="adm-pill is-warn">{isIntermediate(supply) ? "Por preparar" : "Por comprar"}</span>;
+    }
+    return null;
+};
+
+/** Comprados y Elaborados en el teléfono: dos líneas por insumo; Editar y Lotes van dentro. */
+const SupplyRows = ({ supplies, groups, onEdit, onBatches }: Omit<ISupplyListProps, "nameLabel">) => {
+    const [openId, setOpenId] = useState<number | null>(null);
+    const lists = groups ?? [{ key: "todos", label: "", total: 0, supplies }];
+    const opened = lists.flatMap((group) => group.supplies).find((supply) => supply.id === openId);
+    const quantity = opened ? `${formatQuantity(opened.stock)} ${opened.unit}` : "";
+    const presentation = opened ? getPresentation(opened) : null;
+    const inPresentation = opened && presentation ? formatInPresentation(opened.stock, presentation, opened.unit) : quantity;
+
+    return (
+        <>
+            {lists.map((group) => (
+                <Fragment key={group.key}>
+                    {groups ? <h3 className="adm-rows-group">{group.label} <small>· {group.total}</small></h3> : null}
+                    <ul className="ops-rows">
+                        {group.supplies.map((supply) => (
+                            <li key={supply.id}>
+                                <OpsRow
+                                    title={supply.name}
+                                    detail={isIntermediate(supply) ? "Preparado en el local" : supply.supplier ?? "Sin proveedor"}
+                                    aside={<>{formatQuantity(supply.stock)} {supply.unit}{renderSupplyTag(supply)}</>}
+                                    onClick={() => setOpenId(supply.id)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </Fragment>
+            ))}
+            {opened ? (
+                <FullSheet
+                    title={opened.name}
+                    onClose={() => setOpenId(null)}
+                    footer={(close) => (
+                        <div className="adm-row-actions">
+                            <button type="button" className="adm-btn adm-btn--solid" onClick={() => close(() => onEdit(opened))}>Editar</button>
+                            <button type="button" className="adm-btn" onClick={() => close(() => onBatches(opened))}>Lotes</button>
+                        </div>
+                    )}
+                >
+                    {() => (
+                        <OpsFacts
+                            items={[
+                                { label: "Quedan", value: quantity },
+                                ...(inPresentation !== quantity ? [{ label: "En presentaciones", value: inPresentation }] : []),
+                                { label: "Alcanza", value: <CoverageRing supply={opened} /> },
+                                { label: isIntermediate(opened) ? "Origen" : "Proveedor", value: isIntermediate(opened) ? "Preparado en el local" : opened.supplier ?? "Sin proveedor" },
+                            ]}
+                        />
+                    )}
+                </FullSheet>
+            ) : null}
+        </>
+    );
+};
+
+/** Las filas de Comprados y Elaborados son las mismas; cambian el texto bajo el nombre y los filtros. */
+const SupplyTable = ({
+    supplies,
+    groups,
+    nameLabel,
+    onEdit,
+    onBatches,
+}: ISupplyListProps) => (
     <div className="adm-scroll">
         <table className="adm-table adm-table--compact adm-table--cards adm-inv-table">
             <thead>
@@ -179,6 +246,8 @@ const getProductProgress = (product: IProductStatus) => {
 
 export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }: IAdminInventoryProps) => {
     const [receiptFailures,setReceiptFailures]=useState<InventoryReceiptFailure[]>([]);
+    const isPhone = useMediaQuery("(max-width: 720px)");
+    const SupplyList = isPhone ? SupplyRows : SupplyTable;
     const [supplies, setSupplies] = useState<ISupplyStatus[]>([]);
     const [products, setProducts] = useState<IProductStatus[]>([]);
     const [error, setError] = useState("");
@@ -516,7 +585,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                             onChange={changeSupplyFilter(setSupplySearch)}
                             placeholder={tab === "comprados" ? "Buscar por nombre o proveedor…" : "Buscar elaborado…"}
                         />
-                        {isShowingDiscontinued ? null : (
+                        {isShowingDiscontinued || (isPhone && tab === "comprados") ? null : (
                             <>
                                 <label htmlFor="adm-supply-sort" className="adm-sr-only">Ordenar insumos</label>
                                 <select
@@ -553,6 +622,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                     ]}
                                 />
                             </div>
+                            <div className="adm-filter-pair">
                             <SheetSelect<SupplyCategoryFilter>
                                 label="Categoría"
                                 value={supplyCategory}
@@ -566,6 +636,15 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                     })),
                                 ]}
                             />
+                            {isPhone ? (
+                                <SheetSelect<SupplySort>
+                                    label="Orden"
+                                    value={supplySort}
+                                    onChange={changeSupplyFilter(setSupplySort)}
+                                    options={SUPPLY_SORTS.map((option) => ({ id: option.id, label: option.label }))}
+                                />
+                            ) : null}
+                            </div>
                             {isTypeFilterVisible ? (
                                 <div className="adm-types-filter">
                                     <div className="fsheet-wide">
@@ -617,7 +696,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                         </p>
                     ) : (
                         <>
-                            <SupplyTable
+                            <SupplyList
                                 supplies={getPageSlice(filteredSupplies, currentSupplyPage, TABLE_PAGE_SIZE)}
                                 groups={isGroupedByType ? getGroupedPage(supplyGroups, currentSupplyPage, TABLE_PAGE_SIZE) : undefined}
                                 nameLabel={tab === "elaborados" ? "Preparación" : "Insumo"}

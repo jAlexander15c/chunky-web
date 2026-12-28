@@ -13,6 +13,7 @@ import {PurchaseDialog} from "../inventory-purchase-dialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { AmountDialog, FullSheet, OpsEmpty, OpsSkeleton, SheetSelect } from "@/components";
 import {
     HttpError,
@@ -161,6 +162,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     const [movements, setMovements] = useState<IWasteMovement[]>([]);
     const [expiredLots, setExpiredLots] = useState<IExpiredLot[]>([]);
     const [view, setView] = useState<View>("productos");
+    const isPhone = useMediaQuery("(max-width: 720px)");
+    const [isHappenedOpen, setIsHappenedOpen] = useState(false);
     const [category, setCategory] = useState<SupplyCategory>("alimento");
     const [isShoppingListOpen, setIsShoppingListOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -310,75 +313,79 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         ) : null;
 
     // Lo que pasó va primero: no hay que saber en qué lista vive cada cosa
+    const renderHappenedGrid = (choose: (next: PendingAction) => void) => (
+        <div className="ges-happened__grid">
+            <button type="button" className="ges-happened__btn" onClick={() => choose({ kind: "arrival" })}>
+                <QuickIcon>
+                    <path d="M3 7l9-4 9 4v10l-9 4-9-4z" />
+                    <path d="M3 7l9 4 9-4M12 11v10" />
+                </QuickIcon>
+                <span>
+                    <b>Llegó un lote</b>
+                    <small>Galletas, postres o lo que llega listo</small>
+                </span>
+            </button>
+            <button type="button" className="ges-happened__btn" onClick={() => choose({ kind: "pick", action: "purchase" })}>
+                <QuickIcon>
+                    <path d="M6 6h15l-1.5 9h-12z" />
+                    <path d="M6 6L5 3H2" />
+                    <circle cx="9" cy="20" r="1.4" />
+                    <circle cx="18" cy="20" r="1.4" />
+                </QuickIcon>
+                <span>
+                    <b>Compré insumos</b>
+                    <small>Leche, café, vasos…</small>
+                </span>
+            </button>
+            <button type="button" className="ges-happened__btn is-prep" onClick={() => choose({ kind: "produce" })}>
+                <QuickIcon>
+                    <path d="M4 11h16a8 8 0 0 1-16 0z" />
+                    <path d="M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3" />
+                </QuickIcon>
+                <span>
+                    <b>Preparé</b>
+                    <small>Una vez por lote guardado</small>
+                </span>
+            </button>
+            <button type="button" className="ges-happened__btn" onClick={() => choose({ kind: "counts" })}>
+                <QuickIcon>
+                    <path d="M9 11l3 3 8-8" />
+                    <path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
+                </QuickIcon>
+                <span>
+                    <b>Conté</b>
+                    <small>Total físico · calculamos la diferencia</small>
+                </span>
+            </button>
+            <button type="button" className="ges-happened__btn" onClick={() => choose({ kind: "product-waste" })}>
+                <QuickIcon>
+                    <path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15" />
+                </QuickIcon>
+                <span>
+                    <b>Se dañó</b>
+                    <small>Productos o insumos</small>
+                </span>
+            </button>
+            {hasCaja ? null : (
+            <button type="button" className="ges-happened__btn is-exit" onClick={() => choose({ kind: "exit" })}>
+                <QuickIcon>
+                    <path d="M20 12v9H4v-9" />
+                    <path d="M2 7h20v5H2zM12 21V7" />
+                    <path d="M12 7H8a2.5 2.5 0 0 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 0 0 0-5c-3 0-4 5-4 5z" />
+                </QuickIcon>
+                <span>
+                    <b>Sacar producto (sin cobrar)</b>
+                    <small>Pruebas, Marketing, PedidosYa</small>
+                </span>
+            </button>
+            )}
+        </div>
+    );
+
     const quickActions = (
         <section className="ges-happened" aria-labelledby="ges-happened-title">
             <h2 id="ges-happened-title">¿Qué pasó?</h2>
-            <div className="ges-happened__grid">
-                <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "arrival" })}>
-                    <QuickIcon>
-                        <path d="M3 7l9-4 9 4v10l-9 4-9-4z" />
-                        <path d="M3 7l9 4 9-4M12 11v10" />
-                    </QuickIcon>
-                    <span>
-                        <b>Llegó un lote</b>
-                        <small>Galletas, postres o lo que llega listo</small>
-                    </span>
-                </button>
-                <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "pick", action: "purchase" })}>
-                    <QuickIcon>
-                        <path d="M6 6h15l-1.5 9h-12z" />
-                        <path d="M6 6L5 3H2" />
-                        <circle cx="9" cy="20" r="1.4" />
-                        <circle cx="18" cy="20" r="1.4" />
-                    </QuickIcon>
-                    <span>
-                        <b>Compré insumos</b>
-                        <small>Leche, café, vasos…</small>
-                    </span>
-                </button>
-                <button type="button" className="ges-happened__btn is-prep" onClick={() => setPending({ kind: "produce" })}>
-                    <QuickIcon>
-                        <path d="M4 11h16a8 8 0 0 1-16 0z" />
-                        <path d="M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3" />
-                    </QuickIcon>
-                    <span>
-                        <b>Preparé</b>
-                        <small>Una vez por lote guardado</small>
-                    </span>
-                </button>
-                <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "counts" })}>
-                    <QuickIcon>
-                        <path d="M9 11l3 3 8-8" />
-                        <path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9" />
-                    </QuickIcon>
-                    <span>
-                        <b>Conté</b>
-                        <small>Total físico · calculamos la diferencia</small>
-                    </span>
-                </button>
-                <button type="button" className="ges-happened__btn" onClick={() => setPending({ kind: "product-waste" })}>
-                    <QuickIcon>
-                        <path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15" />
-                    </QuickIcon>
-                    <span>
-                        <b>Se dañó</b>
-                        <small>Productos o insumos</small>
-                    </span>
-                </button>
-                {hasCaja ? null : (
-                <button type="button" className="ges-happened__btn is-exit" onClick={() => setPending({ kind: "exit" })}>
-                    <QuickIcon>
-                        <path d="M20 12v9H4v-9" />
-                        <path d="M2 7h20v5H2zM12 21V7" />
-                        <path d="M12 7H8a2.5 2.5 0 0 1 0-5c3 0 4 5 4 5zM12 7h4a2.5 2.5 0 0 0 0-5c-3 0-4 5-4 5z" />
-                    </QuickIcon>
-                    <span>
-                        <b>Sacar producto (sin cobrar)</b>
-                        <small>Pruebas, Marketing, PedidosYa</small>
-                    </span>
-                </button>
-                )}
-            </div>
+            {renderHappenedGrid(setPending)}
         </section>
     );
 
@@ -602,8 +609,18 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     return (
         <>
             {expiredAlert}
-            {quickActions}
-            {shoppingButton}
+            {isPhone && view === "disponibilidad" ? (
+                // Aquí se viene a buscar y apagar: registrar queda a un toque y la lista sube
+                <div className="ges-happened-bar">
+                    <button type="button" className="ges-btn" aria-haspopup="dialog" onClick={() => setIsHappenedOpen(true)}>Registrar</button>
+                    <button type="button" className="ges-btn ges-btn--solid" onClick={() => setIsShoppingListOpen(true)}>Compras · {shoppingCount}</button>
+                </div>
+            ) : (
+                <>
+                    {quickActions}
+                    {shoppingButton}
+                </>
+            )}
             {viewSwitch}
             {content}
 
@@ -657,6 +674,12 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                     onClose={() => setIsShoppingListOpen(false)}
                     onRegisterPurchase={(supply) => setPending({ kind: "purchase", supply })}
                 />
+            ) : null}
+
+            {isHappenedOpen ? (
+                <FullSheet title="¿Qué pasó?" onClose={() => setIsHappenedOpen(false)}>
+                    {(close) => renderHappenedGrid((next) => close(() => setPending(next)))}
+                </FullSheet>
             ) : null}
 
             {pending?.kind === "void" ? (

@@ -1,8 +1,11 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { formatHour } from "@/helpers";
 import type { IWebReport, IPromoClick } from "@/helpers";
 import { PAGE_LABEL, MIN_OPENS_FOR_RATE, formatCount } from "./web-helpers";
-import { OpsEmpty } from "@/components";
+import { FullSheet, OpsEmpty, OpsFacts, OpsRow } from "@/components";
+import { ShowMoreButton } from "@/components/show-more";
+import { useShowMore } from "@/helpers/use-show-more";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 /** Cuánta gente tocó el botón de cada lámina del carrusel del inicio. */
 export const PromosCard = ({ promos }: { promos: IPromoClick[] }) => {
@@ -32,9 +35,23 @@ export const PromosCard = ({ promos }: { promos: IPromoClick[] }) => {
     );
 };
 
+/** Cuántos productos se ven en el teléfono antes de "Ver más". */
+const PRODUCTS_STEP = 5;
+
 export const ProductsCard = ({ report }: { report: IWebReport }) => {
     const products = report.topProducts;
     const topAdds = Math.max(1, ...products.map((product) => product.adds));
+    const isPhone = useMediaQuery("(max-width: 720px)");
+    const { visible, hiddenCount, showMore } = useShowMore(products, report, PRODUCTS_STEP);
+    const [openId, setOpenId] = useState<string | null>(null);
+    const opened = isPhone ? products.find((product) => product.id === openId) : undefined;
+
+    const renderRate = (product: (typeof products)[number]) => {
+        if (product.opens === 0) return <span className="adm-web-table__muted">directo</span>;
+        if (product.opens < MIN_OPENS_FOR_RATE) return <span className="adm-web-table__muted">pocas aperturas</span>;
+        const rate = Math.min(1, product.adds / product.opens);
+        return <span className={`adm-pill ${rate >= 0.5 ? "is-ok" : "is-warn"}`}>{Math.round(rate * 100)} %</span>;
+    };
 
     return (
         <div className="adm-card adm-web-grid__wide">
@@ -43,6 +60,21 @@ export const ProductsCard = ({ report }: { report: IWebReport }) => {
 
             {products.length === 0 ? (
                 <OpsEmpty title="Nadie abrió ni agregó productos en este período." />
+            ) : isPhone ? (
+                <>
+                    <ul className="ops-rows">
+                        {visible.map((product) => (
+                            <li key={product.id}>
+                                <OpsRow
+                                    title={product.name}
+                                    aside={<>{formatCount(product.adds)}<small>al carrito</small></>}
+                                    onClick={() => setOpenId(product.id)}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                    <ShowMoreButton hiddenCount={hiddenCount} onClick={showMore} step={PRODUCTS_STEP} />
+                </>
             ) : (
                 <div className="adm-scroll">
                     <table className="adm-web-table ops-stack">
@@ -55,9 +87,7 @@ export const ProductsCard = ({ report }: { report: IWebReport }) => {
                             </tr>
                         </thead>
                         <tbody>
-                            {products.map((product) => {
-                                const rate = product.opens >= MIN_OPENS_FOR_RATE ? Math.min(1, product.adds / product.opens) : null;
-                                return (
+                            {products.map((product) => (
                                     <tr key={product.id}>
                                         <td>
                                             {product.name}
@@ -67,22 +97,27 @@ export const ProductsCard = ({ report }: { report: IWebReport }) => {
                                         </td>
                                         <td data-label="Aperturas" className="is-num">{product.opens > 0 ? formatCount(product.opens) : "—"}</td>
                                         <td data-label="Al carrito" className="is-num"><b>{formatCount(product.adds)}</b></td>
-                                        <td data-label="Agregado / abierto" className="is-num">
-                                            {product.opens === 0 ? (
-                                                <span className="adm-web-table__muted">directo</span>
-                                            ) : rate === null ? (
-                                                <span className="adm-web-table__muted">pocas aperturas</span>
-                                            ) : (
-                                                <span className={`adm-pill ${rate >= 0.5 ? "is-ok" : "is-warn"}`}>{Math.round(rate * 100)} %</span>
-                                            )}
-                                        </td>
+                                        <td data-label="Agregado / abierto" className="is-num">{renderRate(product)}</td>
                                     </tr>
-                                );
-                            })}
+                            ))}
                         </tbody>
                     </table>
                 </div>
             )}
+
+            {opened ? (
+                <FullSheet title={opened.name} onClose={() => setOpenId(null)}>
+                    {() => (
+                        <OpsFacts
+                            items={[
+                                { label: "Aperturas", value: opened.opens > 0 ? formatCount(opened.opens) : "—" },
+                                { label: "Al carrito", value: formatCount(opened.adds) },
+                                { label: "Agregado / abierto", value: renderRate(opened) },
+                            ]}
+                        />
+                    )}
+                </FullSheet>
+            ) : null}
         </div>
     );
 };

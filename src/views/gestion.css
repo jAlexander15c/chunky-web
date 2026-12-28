@@ -565,6 +565,16 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-avail__body { flex: 1; min-width: 0; }
 .ges-avail__name { font-weight: 800; font-size: var(--fs-md); line-height: 1.25; }
 .ges-avail__name em { font-style: normal; font-weight: 600; color: var(--ges-text-2); }
+.ges-happened-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; padding: 1rem var(--gutter) 0; }
+
+/* Teléfono: dos líneas por producto y el detalle al tocar el nombre */
+.ges-avail-list.is-short .ges-avail { align-items: center; padding-block: 0.35rem; }
+.ges-avail-list.is-short .ges-check__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.ges-avail-list.is-short .ges-check { justify-content: center; min-width: 44px; min-height: 44px; }
+.ges-avail__open { display: grid; align-content: center; width: 100%; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; line-height: 1.3; cursor: pointer; }
+.ges-avail__open:focus-visible { outline: 3px solid var(--mora); outline-offset: 2px; border-radius: 8px; }
+.ges-avail__short { font-size: var(--fs-sm); color: var(--ges-text-2); }
+.ges-avail__low { flex: none; padding: 0.2rem 0.55rem; border-radius: var(--radius-pill); background: #fbf0d2; color: var(--ges-warn); font-size: var(--fs-xs); font-weight: 700; }
 .ges-avail.is-off .ges-avail__name { color: var(--ges-text-3); }
 .ges-avail__quick { margin-top: 0.5rem; }
 
@@ -728,6 +738,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 
 /* ============ Lo de hoy ============ */
+
+.ges-mine small { font-size: var(--fs-xs); }
 
 .ges-mine {
     background: var(--ges-panel-2);

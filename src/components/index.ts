@@ -32,6 +32,7 @@ export * from "./use-catalog";
 export * from "./update-banner";
 export * from "./full-sheet";
 export * from "./ops-states";
+export * from "./ops-row";
 export * from "./home-carousel";
 export * from "./quote-gallery";
 export * from "./product-photo";
