@@ -132,7 +132,7 @@
 
 .ops-empty img { width: 56px; height: 56px; object-fit: contain; flex: none; }
 .ops-empty b { display: block; font-size: var(--fs-md); font-weight: 700; }
-.ops-empty p { margin: 0.2rem 0 0; font-size: 0.85rem; color: var(--ops-text-2); }
+.ops-empty p { margin: 0.2rem 0 0; font-size: var(--fs-sm); color: var(--ops-text-2); }
 
 /* Tabla que en el teléfono pasa a tarjetas: cada celda lleva data-label con su columna.
    Así nada se desliza de lado. */
@@ -167,7 +167,7 @@
 
     .ops-stack tbody td[data-label]::before {
         content: attr(data-label);
-        font-size: 0.75rem;
+        font-size: var(--fs-xs);
         font-weight: 600;
         color: var(--ops-text-2);
         text-align: left;

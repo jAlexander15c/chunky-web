@@ -1694,7 +1694,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-promo-total > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* La llave de recuperación del tablero: discreta, debajo del teclado */
-.ges-login__recover { display: block; text-align: center; text-decoration: underline; }
+.ges-login__recover { display: flex; align-items: center; justify-content: center; min-height: 44px; text-align: center; text-decoration: underline; }
 
 /* En las hojas de gestión, la fila de acciones que cierra el formulario queda pegada abajo (Preparé, lotes…) */
 .fsheet__body .ges-rec-sheet > .ges-rec-acts:last-child {

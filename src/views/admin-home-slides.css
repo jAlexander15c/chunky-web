@@ -35,8 +35,8 @@
 .ahs-cover__icon svg { width: 22px; height: 22px; }
 
 .ahs-cover > div:last-child { min-width: 0; display: grid; gap: 2px; }
-.ahs-cover b { font-size: 0.95rem; font-weight: 800; }
-.ahs-cover span { font-size: 0.82rem; line-height: 1.4; color: var(--text-soft); }
+.ahs-cover b { font-size: var(--fs-md); font-weight: 800; }
+.ahs-cover span { font-size: var(--fs-sm); line-height: 1.4; color: var(--text-soft); }
 
 /* ============ Barra de arriba ============ */
 .ahs-toolbar {
@@ -46,7 +46,7 @@
     gap: 12px;
 }
 
-.ahs-toolbar__count { font-size: 0.9rem; font-weight: 700; }
+.ahs-toolbar__count { font-size: var(--fs-sm); font-weight: 700; }
 
 /* ============ Botones ============ */
 .ahs-primary {
@@ -61,13 +61,13 @@
     background: var(--mora);
     color: var(--crema);
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--fs-md);
     font-weight: 800;
     cursor: pointer;
     transition: transform 160ms var(--ease-out), background-color 150ms ease;
 }
 
-.ahs-primary--sm { min-height: 44px; padding: 0 18px; font-size: 0.95rem; }
+.ahs-primary--sm { min-height: 44px; padding: 0 18px; font-size: var(--fs-md); }
 .ahs-primary:active { transform: scale(0.97); }
 .ahs-primary:disabled { opacity: 0.6; cursor: default; }
 
@@ -81,7 +81,7 @@
     padding: 0 18px;
     border-radius: var(--radius-pill);
     font: inherit;
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     cursor: pointer;
 }
@@ -101,7 +101,7 @@
     background: transparent;
     color: var(--mora);
     font: inherit;
-    font-size: 0.9rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
     cursor: pointer;
 }
@@ -222,8 +222,8 @@
     gap: 4px;
 }
 
-.ahs-card__title { font-size: 0.95rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
-.ahs-card__dest { font-size: 0.82rem; color: var(--text-soft); overflow-wrap: anywhere; }
+.ahs-card__title { font-size: var(--fs-md); font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.ahs-card__dest { font-size: var(--fs-sm); color: var(--text-soft); overflow-wrap: anywhere; }
 
 .ahs-card__meta {
     display: flex;
@@ -232,12 +232,12 @@
     gap: 6px;
 }
 
-.ahs-card__clicks { font-size: 0.75rem; color: var(--text-soft); }
+.ahs-card__clicks { font-size: var(--fs-xs); color: var(--text-soft); }
 
 .ahs-chip {
     padding: 4px 8px;
     border-radius: var(--radius-pill);
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -269,8 +269,8 @@
 }
 
 .ahs-empty__mascot { width: 150px; height: auto; }
-.ahs-empty h2 { margin: 0; font-size: 1.4rem; font-weight: 800; }
-.ahs-empty p { margin: 0; max-width: 40ch; font-size: 0.95rem; line-height: 1.55; color: var(--text-soft); }
+.ahs-empty h2 { margin: 0; font-size: var(--fs-xl); font-weight: 800; }
+.ahs-empty p { margin: 0; max-width: 40ch; font-size: var(--fs-md); line-height: 1.55; color: var(--text-soft); }
 
 /* ============ Hoja de edición ============ */
 .ahs-form {
@@ -284,7 +284,7 @@
 
 .ahs-form__eyebrow {
     margin-bottom: 8px;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -298,7 +298,7 @@
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    font-size: 0.875rem;
+    font-size: var(--fs-sm);
     font-weight: 800;
 }
 
@@ -321,7 +321,7 @@
     background: var(--adm-panel);
     color: var(--ink);
     font: inherit;
-    font-size: 1rem;
+    font-size: var(--fs-md);
 }
 
 .ahs-field textarea { resize: none; line-height: 1.5; }
@@ -334,7 +334,7 @@
 }
 
 .ahs-fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
-.ahs-fieldset legend { padding: 0; margin-bottom: 8px; font-size: 0.875rem; font-weight: 800; }
+.ahs-fieldset legend { padding: 0; margin-bottom: 8px; font-size: var(--fs-sm); font-weight: 800; }
 
 .ahs-themes {
     display: grid;
@@ -354,7 +354,7 @@
     border-radius: 12px;
     color: var(--ink);
     font: inherit;
-    font-size: 0.75rem;
+    font-size: var(--fs-xs);
     font-weight: 800;
     cursor: pointer;
 }
@@ -381,14 +381,14 @@
     border-radius: 12px;
     background: var(--adm-panel);
     color: var(--mora);
-    font-size: 0.95rem;
+    font-size: var(--fs-md);
     font-weight: 800;
     cursor: pointer;
 }
 
 .ahs-photo-btn svg { width: 18px; height: 18px; }
 
-.ahs-hint { margin: 0; font-size: 0.8125rem; line-height: 1.45; color: var(--text-soft); }
+.ahs-hint { margin: 0; font-size: var(--fs-xs); line-height: 1.45; color: var(--text-soft); }
 .ahs-fieldset .ahs-hint { margin-top: 8px; }
 
 .ahs-dates {
@@ -397,7 +397,7 @@
     gap: 10px;
 }
 
-.ahs-dates .ahs-field label { font-size: 0.8125rem; font-weight: 700; }
+.ahs-dates .ahs-field label { font-size: var(--fs-xs); font-weight: 700; }
 
 .ahs-active {
     display: flex;
@@ -408,8 +408,8 @@
 }
 
 .ahs-active > div { display: grid; gap: 2px; }
-.ahs-active b { font-size: 0.95rem; font-weight: 800; }
-.ahs-active span { font-size: 0.8125rem; color: var(--text-soft); }
+.ahs-active b { font-size: var(--fs-md); font-weight: 800; }
+.ahs-active span { font-size: var(--fs-xs); color: var(--text-soft); }
 
 .ahs-error {
     margin: 0;
@@ -417,7 +417,7 @@
     border-radius: 12px;
     background: var(--adm-crit-bg);
     color: var(--adm-crit);
-    font-size: 0.875rem;
+    font-size: var(--fs-sm);
     font-weight: 700;
 }
 
@@ -434,7 +434,7 @@
     background: transparent;
     color: var(--adm-crit);
     font: inherit;
-    font-size: 0.95rem;
+    font-size: var(--fs-md);
     font-weight: 800;
     cursor: pointer;
 }
@@ -448,8 +448,8 @@
     background: var(--adm-crit-bg);
 }
 
-.ahs-confirm b { font-size: 1rem; }
-.ahs-confirm p { margin: 0; font-size: 0.875rem; line-height: 1.5; }
+.ahs-confirm b { font-size: var(--fs-md); }
+.ahs-confirm p { margin: 0; font-size: var(--fs-sm); line-height: 1.5; }
 
 .ahs-confirm__actions {
     display: flex;

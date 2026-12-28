@@ -1,14 +1,14 @@
 /* Galería del cotizador en el tablero (/admin › Web › Cotizador).
    Reusa las clases ahs-* de admin-home-slides.css; aquí solo lo que cambia. */
 
-.aqg-lede { margin: 0; min-width: 0; font-size: 0.85rem; line-height: 1.4; color: var(--text-soft); }
+.aqg-lede { margin: 0; min-width: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--text-soft); }
 
 .aqg-empty {
     margin: 0;
     padding: 16px;
     border: 2px dashed var(--sky);
     border-radius: 16px;
-    font-size: 0.88rem;
+    font-size: var(--fs-sm);
     color: var(--text-soft);
 }
 

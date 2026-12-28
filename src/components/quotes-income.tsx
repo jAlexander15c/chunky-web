@@ -168,7 +168,7 @@ const IncomeBody = ({ summary }: { summary: IQuoteSummary }) => {
             <section className="qi-card">
                 <h2 className="qi-h">Por producto</h2>
                 {summary.byProduct.length ? (
-                    <div className="qi-table-wrap">
+                    <div className="qi-table-wrap" role="region" aria-label="Ingresos por producto" tabIndex={0}>
                         <table className="qi-table">
                             <thead>
                                 <tr>

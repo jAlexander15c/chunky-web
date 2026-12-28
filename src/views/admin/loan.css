@@ -10,17 +10,17 @@
 
 .loan-card__total {
     display: block;
-    font-size: 2.1rem;
+    font-size: var(--fs-2xl);
     font-weight: 800;
     letter-spacing: -0.02em;
     line-height: 1.1;
 }
 
-.loan-card__note { font-size: 0.75rem; color: var(--adm-text-2); }
+.loan-card__note { font-size: var(--fs-xs); color: var(--adm-text-2); }
 
 .loan-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin-top: 1rem; }
 
-.loan-asof { font-size: 0.75rem; color: var(--adm-text-3); }
+.loan-asof { font-size: var(--fs-xs); color: var(--adm-text-3); }
 
 /* Préstamo con el banco (capital pagado) y, aparte, el reembolso de Chunky a quien tiene el descuento */
 .loan-progress { display: grid; gap: 0.35rem; margin-top: 0.9rem; }
@@ -32,27 +32,27 @@
 .loan-progress__track i.is-reimbursed { background: var(--adm-web); }
 
 .loan-reimb { display: grid; gap: 0.35rem; margin-top: 0.9rem; padding-top: 0.75rem; border-top: 1px dashed var(--adm-line); }
-.loan-reimb__head { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.78rem; color: var(--adm-text-2); }
+.loan-reimb__head { display: flex; justify-content: space-between; gap: 0.6rem; font-size: var(--fs-xs); color: var(--adm-text-2); }
 .loan-reimb__head b { color: var(--ink); }
 .loan-progress__meta .is-warn { color: var(--adm-warn); font-weight: 800; white-space: nowrap; }
 
-.loan-progress__meta { display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.75rem; color: var(--adm-text-2); }
+.loan-progress__meta { display: flex; justify-content: space-between; gap: 0.6rem; font-size: var(--fs-xs); color: var(--adm-text-2); }
 
 /* Datos sueltos en dos columnas */
 .loan-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; align-content: start; }
 
 .loan-fact { display: flex; flex-direction: column; gap: 0.05rem; padding: 0.6rem 0; border-top: 1px solid var(--adm-line); min-width: 0; }
 .loan-fact:nth-child(-n + 2) { border-top: 0; }
-.loan-fact__label { font-size: 0.75rem; font-weight: 600; color: var(--adm-text-3); }
-.loan-fact__value { font-size: 1rem; font-weight: 800; color: var(--ink); }
+.loan-fact__label { font-size: var(--fs-xs); font-weight: 600; color: var(--adm-text-3); }
+.loan-fact__value { font-size: var(--fs-md); font-weight: 800; color: var(--ink); }
 .loan-fact__value.is-warn { color: var(--adm-warn); }
 .loan-fact__value.is-muted { color: var(--adm-text-3); }
-.loan-fact__note { font-size: 0.75rem; color: var(--adm-text-2); overflow-wrap: anywhere; }
+.loan-fact__note { font-size: var(--fs-xs); color: var(--adm-text-2); overflow-wrap: anywhere; }
 
 /* Sin datos: lo dice en vez de mostrar ceros */
 .loan-unavailable { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.9rem; border-radius: var(--ops-radius); background: var(--adm-panel-2); }
-.loan-unavailable b { display: block; font-size: 0.92rem; }
-.loan-unavailable span { font-size: 0.8rem; color: var(--adm-text-2); }
+.loan-unavailable b { display: block; font-size: var(--fs-sm); }
+.loan-unavailable span { font-size: var(--fs-xs); color: var(--adm-text-2); }
 
 .loan-unavailable__icon {
     flex: none;
@@ -74,8 +74,8 @@
 .loan-sheet .loan-asof { margin: 0; }
 
 .loan-box { padding: 0.4rem 1rem 0.8rem; border: 1px solid var(--adm-line); border-radius: var(--ops-radius); background: var(--ops-card); }
-.loan-box h4 { margin: 0.6rem 0 0.1rem; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--adm-text-3); }
-.loan-box__sub { margin: 0.5rem 0 0.2rem; font-size: 0.75rem; font-weight: 600; color: var(--adm-text-3); }
+.loan-box h4 { margin: 0.6rem 0 0.1rem; font-size: var(--fs-xs); font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--adm-text-3); }
+.loan-box__sub { margin: 0.5rem 0 0.2rem; font-size: var(--fs-xs); font-weight: 600; color: var(--adm-text-3); }
 
 .loan-tabs { min-width: 0; }
 .loan-tabs .adm-tab { flex: 1 1 auto; justify-content: center; padding-inline: 0.4rem; }
@@ -83,16 +83,16 @@
 .loan-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 
 .loan-item { padding: 0.7rem 0.9rem; border: 1px solid var(--adm-line); border-radius: var(--ops-radius); background: var(--ops-card); }
-.loan-item b { font-size: 0.9rem; }
-.loan-item small { display: block; font-size: 0.75rem; color: var(--adm-text-2); }
+.loan-item b { font-size: var(--fs-sm); }
+.loan-item small { display: block; font-size: var(--fs-xs); color: var(--adm-text-2); }
 .loan-item__top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 .loan-item--row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
 
 .loan-split { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.3rem 0.6rem; margin: 0.5rem 0 0; }
 .loan-split--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .loan-split div { min-width: 0; }
-.loan-split dt { font-size: 0.75rem; color: var(--adm-text-3); }
-.loan-split dd { margin: 0; font-size: 0.86rem; font-weight: 800; color: var(--ink); }
+.loan-split dt { font-size: var(--fs-xs); color: var(--adm-text-3); }
+.loan-split dd { margin: 0; font-size: var(--fs-sm); font-weight: 800; color: var(--ink); }
 .loan-split dd.is-warn { color: var(--adm-warn); }
 
 .loan-meter { display: flex; height: 6px; margin-top: 0.55rem; border-radius: 3px; overflow: hidden; background: var(--adm-panel-2); }
@@ -107,7 +107,7 @@
 @media (max-width: 480px) {
     .loan-split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .loan-split--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .loan-card__total { font-size: 1.8rem; }
+    .loan-card__total { font-size: var(--fs-2xl); }
 }
 
 /* Saldo actual y pagado desde el inicio, lado a lado */

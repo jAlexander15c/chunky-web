@@ -2,7 +2,7 @@
 .adm-promo { padding: 20px; overflow-wrap: anywhere; }
 .adm-promo p { margin: 8px 0; }
 .adm-promo__head, .adm-promo__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.adm-promo__chip { border-radius: 20px; background: #eee8d5; padding: 4px 10px; font-size: .8rem; }
+.adm-promo__chip { border-radius: 20px; background: #eee8d5; padding: 4px 10px; font-size: var(--fs-xs); }
 .adm-promo-editor { display: grid; gap: 16px; width: 100%; max-width: 600px; margin: auto; }
 /* Solo los campos propios del formulario: el selector de productos y las casillas traen su estilo */
 .adm-promo-editor > label:not(.adm-combo-form__check) { display: block; overflow-wrap: anywhere; }
