@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 
 import "./saved-notice.css";
 
-import { SAVED_NOTICE_EVENT } from "@/helpers/saved-notice";
+import { SAVED_NOTICE_EVENT, getSavedNoticeAction, subscribeSavedNoticeAction } from "@/helpers/saved-notice";
 
 export const SavedNotice = () => {
     const [message, setMessage] = useState("");
     const [host, setHost] = useState<HTMLElement | null>(null);
+    const action = useSyncExternalStore(subscribeSavedNoticeAction, getSavedNoticeAction);
     useEffect(() => {
         const onSaved = (event: Event) => setMessage((event as CustomEvent<string>).detail);
         window.addEventListener(SAVED_NOTICE_EVENT, onSaved);
@@ -40,6 +41,12 @@ export const SavedNotice = () => {
             <button type="button" onClick={() => setMessage("")} aria-label={`${message}. Cerrar aviso`}>
                 <span>{message}</span><span aria-hidden="true">×</span>
             </button>
+            {/* Dentro de una ventana abierta no: abriría otra encima */}
+            {action && !host ? (
+                <button type="button" className="saved-notice__action" onClick={() => { setMessage(""); action.onClick(); }}>
+                    {action.label}
+                </button>
+            ) : null}
         </div>
     ) : null;
     return host && message ? createPortal(notice, host) : notice;

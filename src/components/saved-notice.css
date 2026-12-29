@@ -6,6 +6,8 @@
     transform: translateX(-50%);
     width: min(560px, calc(100% - 24px));
 }
+.saved-notice:has(.saved-notice__action) { display: flex; gap: 8px; }
+.saved-notice button.saved-notice__action { flex: none; width: auto; border-color: var(--mora); background: var(--mora); color: var(--crema); }
 .saved-notice--embedded {
     position: relative;
     top: auto;

@@ -1,6 +1,6 @@
 import { handleTabKeys } from "@/helpers/tab-keys";
 import { normalizeSearchText } from "@/helpers/search-picker";
-import { showSavedNotice } from "@/helpers/saved-notice";
+import { setSavedNoticeAction, showSavedNotice } from "@/helpers/saved-notice";
 import { confirmUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { CountSheet } from "./count-sheet";
 import { useInventoryRevision } from "@/helpers/inventory-live";
@@ -90,7 +90,8 @@ type PendingAction =
     | { kind: "product-waste" }
     | { kind: "counts" }
     // Confirmar que se anula un registro propio de hoy
-    | { kind: "void"; movement: IWasteMovement }
+    // isFromSheet: al terminar se vuelve a la hoja de registros
+    | { kind: "void"; movement: IWasteMovement; isFromSheet: boolean }
     // Confirmar que se botan los lotes vencidos del aviso
     | { kind: "expired" }
     // Sin producto: se elige del menú (el primer lote activa una galleta o un postre)
@@ -164,6 +165,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
     const [view, setView] = useState<View>("productos");
     const isPhone = useMediaQuery("(max-width: 720px)");
     const [isHappenedOpen, setIsHappenedOpen] = useState(false);
+    // "Tus registros de hoy" en una hoja: se abre con "Hoy" o desde el aviso de guardado
+    const [isMineOpen, setIsMineOpen] = useState(false);
     const [category, setCategory] = useState<SupplyCategory>("alimento");
     const [isShoppingListOpen, setIsShoppingListOpen] = useState(false);
     const [search, setSearch] = useState("");
@@ -263,12 +266,23 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
 
     const closePending = useCallback(() => setPending(null), []);
 
-    const askVoid = (movement: IWasteMovement) => {
+    const openMine = useCallback(() => {
+        setMinePage(1);
+        setIsMineOpen(true);
+    }, []);
+    useEffect(() => setSavedNoticeAction({ label: "Ver o anular", onClick: openMine }), [openMine]);
+
+    const askVoid = (movement: IWasteMovement, isFromSheet: boolean) => {
         setVoidErrors((current) => ({ ...current, [movement.id]: "" }));
-        setPending({ kind: "void", movement });
+        setPending({ kind: "void", movement, isFromSheet });
     };
 
-    const voidMovement = async (movement: IWasteMovement) => {
+    const closeVoid = (isFromSheet: boolean) => {
+        setPending(null);
+        if (isFromSheet) setIsMineOpen(true);
+    };
+
+    const voidMovement = async (movement: IWasteMovement, isFromSheet: boolean) => {
         try {
             await voidGestionMovement(token, movement.id);
         } catch (requestError) {
@@ -277,10 +291,10 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
             // El API explica por qué no se puede (lote usado, conteo posterior…): su texto va junto a la fila
             const { message } = requestError;
             setVoidErrors((current) => ({ ...current, [movement.id]: message }));
-            setPending(null);
+            closeVoid(isFromSheet);
             return;
         }
-        setPending(null);
+        closeVoid(isFromSheet);
         showSavedNotice("Registro anulado.");
         await loadAll();
     };
@@ -419,10 +433,19 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         </>
     );
 
-    const shoppingButton = (
-        <button type="button" className="ges-btn ges-btn--solid ges-shop" onClick={() => setIsShoppingListOpen(true)}>
-            Lista de compras · {shoppingCount}
+    const todayButton = (
+        <button type="button" className="ges-btn" aria-haspopup="dialog" aria-label={`Tus registros de hoy: ${movements.length}`} onClick={openMine}>
+            Hoy · {movements.length}
         </button>
+    );
+
+    const shoppingButton = (
+        <div className="ges-shop">
+            {todayButton}
+            <button type="button" className="ges-btn ges-btn--solid" onClick={() => setIsShoppingListOpen(true)}>
+                Lista de compras · {shoppingCount}
+            </button>
+        </div>
     );
 
     const renderProduct = (product: IBatchProductStatus) => {
@@ -603,6 +626,52 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
         );
     }
 
+    /** Lo mismo al pie de la pantalla ancha y en la hoja; `leave` cierra la hoja antes de abrir otra ventana. */
+    const renderMine = (leave: (next: () => void) => void, isSheet: boolean) => (
+        <>
+            <p className="ropt-hint">Para comprobar una venta automática, busca su recibo en Admin → Inventario → Historial.</p>
+            {movements.length === 0 ? (
+                <OpsEmpty title="Nada todavía. Lo que cargues aparece aquí." />
+            ) : (
+                <ul>
+                    {getPageSlice(movements, currentMinePage).map((movement) => {
+                        const recount = getRecountSupply(movement, supplies);
+                        const label = getMovementLabel(movement);
+                        return (
+                        <li key={movement.id}>
+                            <span className="ges-mine__what">
+                                <span className={movement.voidedAt ? "is-void" : undefined}>
+                                    <b>{label}</b> · {movement.name}{" "}
+                                    {movement.reference && movement.referenceType !== "INVENTORY_EXIT" ? <small> · {movement.reference}</small> : null}
+                                    {movement.note && movement.referenceType !== "PRODUCT_EXPIRY_EXTENDED" ? <small> · {movement.note}</small> : null}{" "}
+                                    <em>{getMovementAmount(movement)}</em>
+                                </span>{" "}
+                                {movement.wasteReason ? <span className="ges-tag is-crit">{WASTE_REASON_LABEL[movement.wasteReason]}</span> : null}
+                            </span>
+                            <span className="ges-mine__end">
+                                <time dateTime={movement.createdAt}>{formatClock(movement.createdAt)}</time>
+                                {movement.voidedAt ? (
+                                    <span className="ges-tag">Anulado</span>
+                                ) : recount ? (
+                                    <button type="button" className="ges-btn ges-btn--sm" aria-label={`Contar otra vez ${movement.name}`} onClick={() => leave(() => setPending({ kind: "count", supply: recount }))}>
+                                        Contar otra vez
+                                    </button>
+                                ) : movement.canVoid ? (
+                                    <button type="button" className="ges-btn ges-btn--sm" aria-label={`Anular ${label} de ${movement.name}`} onClick={() => leave(() => askVoid(movement, isSheet))}>
+                                        Anular
+                                    </button>
+                                ) : null}
+                            </span>
+                            {voidErrors[movement.id] ? <p className="ges-error" role="alert">{voidErrors[movement.id]}</p> : null}
+                        </li>
+                        );
+                    })}
+                </ul>
+            )}
+            <GestionPager page={currentMinePage} pageCount={minePageCount} onChange={setMinePage} />
+        </>
+    );
+
     // Productos con unidades utilizables: lo único que se puede dar de baja como merma
     const wasteProducts = products.filter((product) => product.productionMode === "BATCH" && product.stock > 0);
 
@@ -613,6 +682,7 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 // Aquí se viene a buscar y apagar: registrar queda a un toque y la lista sube
                 <div className="ges-happened-bar">
                     <button type="button" className="ges-btn" aria-haspopup="dialog" onClick={() => setIsHappenedOpen(true)}>Registrar</button>
+                    {todayButton}
                     <button type="button" className="ges-btn ges-btn--solid" onClick={() => setIsShoppingListOpen(true)}>Compras · {shoppingCount}</button>
                 </div>
             ) : (
@@ -624,49 +694,18 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
             {viewSwitch}
             {content}
 
-            <section className="ges-mine">
-                <h2>Tus registros de hoy</h2>
-                <p className="ropt-hint">Para comprobar una venta automática, busca su recibo en Admin → Inventario → Historial.</p>
-                {movements.length === 0 ? (
-                    <OpsEmpty title="Nada todavía. Lo que cargues aparece aquí." />
-                ) : (
-                    <ul>
-                        {getPageSlice(movements, currentMinePage).map((movement) => {
-                            const recount = getRecountSupply(movement, supplies);
-                            const label = getMovementLabel(movement);
-                            return (
-                            <li key={movement.id}>
-                                <span className="ges-mine__what">
-                                    <span className={movement.voidedAt ? "is-void" : undefined}>
-                                        <b>{label}</b> · {movement.name}{" "}
-                                        {movement.reference && movement.referenceType !== "INVENTORY_EXIT" ? <small> · {movement.reference}</small> : null}
-                                        {movement.note && movement.referenceType !== "PRODUCT_EXPIRY_EXTENDED" ? <small> · {movement.note}</small> : null}{" "}
-                                        <em>{getMovementAmount(movement)}</em>
-                                    </span>{" "}
-                                    {movement.wasteReason ? <span className="ges-tag is-crit">{WASTE_REASON_LABEL[movement.wasteReason]}</span> : null}
-                                </span>
-                                <span className="ges-mine__end">
-                                    <time dateTime={movement.createdAt}>{formatClock(movement.createdAt)}</time>
-                                    {movement.voidedAt ? (
-                                        <span className="ges-tag">Anulado</span>
-                                    ) : recount ? (
-                                        <button type="button" className="ges-btn ges-btn--sm" aria-label={`Contar otra vez ${movement.name}`} onClick={() => setPending({ kind: "count", supply: recount })}>
-                                            Contar otra vez
-                                        </button>
-                                    ) : movement.canVoid ? (
-                                        <button type="button" className="ges-btn ges-btn--sm" aria-label={`Anular ${label} de ${movement.name}`} onClick={() => askVoid(movement)}>
-                                            Anular
-                                        </button>
-                                    ) : null}
-                                </span>
-                                {voidErrors[movement.id] ? <p className="ges-error" role="alert">{voidErrors[movement.id]}</p> : null}
-                            </li>
-                            );
-                        })}
-                    </ul>
-                )}
-                <GestionPager page={currentMinePage} pageCount={minePageCount} onChange={setMinePage} />
-            </section>
+            {isPhone ? null : (
+                <section className="ges-mine">
+                    <h2>Tus registros de hoy</h2>
+                    {renderMine((next) => next(), false)}
+                </section>
+            )}
+
+            {isMineOpen ? (
+                <FullSheet title="Tus registros de hoy" onClose={() => setIsMineOpen(false)}>
+                    {(close) => <div className="ges-mine ges-mine--sheet">{renderMine((next) => close(next), true)}</div>}
+                </FullSheet>
+            ) : null}
 
             {isShoppingListOpen ? (
                 <ShoppingListSheet
@@ -686,8 +725,8 @@ export const GestionInventario = ({ token, onSessionExpired, hasCaja = false }: 
                 <VoidMovementDialog
                     title={`${getMovementLabel(pending.movement)} · ${pending.movement.name}`}
                     explanation={getVoidExplanation(pending.movement, movements)}
-                    onVoid={() => voidMovement(pending.movement)}
-                    onClose={closePending}
+                    onVoid={() => voidMovement(pending.movement, pending.isFromSheet)}
+                    onClose={() => closeVoid(pending.isFromSheet)}
                 />
             ) : null}
 

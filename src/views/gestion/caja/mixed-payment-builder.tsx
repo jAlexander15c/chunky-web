@@ -236,6 +236,14 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
                 ) : null}
             </div>
 
+            <p className="ges-note">
+                Nada se registra hasta cobrar. Sale un solo recibo con cada tipo de pago y su monto.
+            </p>
+
+            {beforeActions}
+
+            {/* Lo que falta y Cobrar quedan fijos abajo mientras se arman las partes */}
+            <div className="ges-mixed__foot">
             <div className="ges-paidsum ges-paidsum--three">
                 <div><span>Total</span><b>{formatCash(total)}</b></div>
                 <div><span>Suma</span><b>{formatCash(paid)}</b></div>
@@ -246,12 +254,6 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
             </div>
 
             {error ? <p className="ges-error" role="alert">{error}</p> : null}
-
-            <p className="ges-note">
-                Nada se registra hasta cobrar. Sale un solo recibo con cada tipo de pago y su monto.
-            </p>
-
-            {beforeActions}
 
             <div className="ges-modal__acts">
                 <button type="button" className="ges-btn" data-discard-close="true" onClick={onClose} disabled={isSending}>Cancelar</button>
@@ -264,6 +266,7 @@ export const MixedPaymentBuilder = ({ total, onPay, onClose, beforeActions }: IM
                             ? "Falta el monto de una parte"
                             : "Cuadra las partes para cobrar"}
                 </button>
+            </div>
             </div>
         </div>
     );

@@ -3,6 +3,7 @@ import { useInventoryRevision } from "@/helpers/inventory-live";
 import { RecipeDialog } from "./inventory-recipe-dialog";
 import { availabilityLabel, expirationLabel } from "@/helpers/inventory";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import {
     HttpError,
     createMenuCategory,
@@ -32,8 +33,31 @@ import { ItemDialog } from "./admin/menu-item-dialog";
 import type { IItemDraft } from "./admin/menu-item-dialog";
 import { ModifierDialog } from "./admin/menu-modifier-dialog";
 import { OpsEmpty, OpsSkeleton } from "@/components";
+import { ShowMoreButton } from "@/components/show-more";
 import { normalizeSearchText } from "@/helpers/search-picker";
+import { useShowMore } from "@/helpers/use-show-more";
 import { PRODUCT_DISCONTINUED_LABEL, getInUse, isDiscontinued, sortDiscontinuedLast } from "@/helpers/discontinued";
+
+/** Los primeros que se ven al abrir una categoría; el resto con "Ver más". */
+const FIRST_ITEMS = 8;
+
+/** Los productos de una categoría abierta. Lo recién creado va primero: así se ve aunque la lista sea larga. */
+const CategoryItems = ({ items, recentIds, resetKey, renderItem }: {
+    items: IMenuItem[];
+    recentIds: string[];
+    resetKey: string;
+    renderItem: (item: IMenuItem) => ReactNode;
+}) => {
+    const ordered = [...items.filter((item) => recentIds.includes(item.id)), ...items.filter((item) => !recentIds.includes(item.id))];
+    const { visible, hiddenCount, showMore } = useShowMore(ordered, resetKey, undefined, FIRST_ITEMS);
+
+    return (
+        <>
+            <ul className="adm-menu-items">{visible.map(renderItem)}</ul>
+            <ShowMoreButton hiddenCount={hiddenCount} onClick={showMore} />
+        </>
+    );
+};
 
 /* ============ Sección ============ */
 
@@ -280,6 +304,7 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
 
                             return (
                                 <li key={category.id} className="adm-menu-cat">
+                                    <div className="adm-menu-cat__top">
                                     <button
                                         type="button"
                                         className="adm-menu-cat__head"
@@ -304,14 +329,27 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                                         <span className="adm-menu-cat__count">{getProductCountLabel(getInUse(categoryItems).length)}</span>
                                         <svg className="adm-menu-cat__chev" viewBox="0 0 24 24" aria-hidden><path d="M9 6l6 6-6 6" /></svg>
                                     </button>
+                                    {isOpen && isRealCategory ? (
+                                        <button
+                                            type="button"
+                                            className="adm-btn adm-btn--sm adm-menu-cat__edit"
+                                            onClick={() => setDialog({ kind: "category", editing: category })}
+                                        >
+                                            Editar categoría
+                                        </button>
+                                    ) : null}
+                                    </div>
 
                                     {isOpen ? (
                                         <div className="adm-menu-cat__body">
                                             {categoryItems.length === 0 ? (
                                                 <OpsEmpty title="Sin productos todavía." />
                                             ) : (
-                                                <ul className="adm-menu-items">
-                                                    {categoryItems.map((item) => (
+                                                <CategoryItems
+                                                    items={categoryItems}
+                                                    recentIds={recentIds}
+                                                    resetKey={search}
+                                                    renderItem={(item) => (
                                                         <li key={item.id} className={isDiscontinued(item) ? "is-discontinued" : undefined}>
                                                             {item.imageUrl ? (
                                                                 <img className="adm-menu-items__thumb" src={item.imageUrl} alt="" loading="lazy" />
@@ -345,18 +383,9 @@ export const AdminMenu = ({ token, onSessionExpired }: { token: string; onSessio
                                                                 Editar
                                                             </button>
                                                         </li>
-                                                    ))}
-                                                </ul>
+                                                    )}
+                                                />
                                             )}
-                                            {isRealCategory ? (
-                                                <button
-                                                    type="button"
-                                                    className="adm-btn adm-btn--sm adm-menu-cat__edit"
-                                                    onClick={() => setDialog({ kind: "category", editing: category })}
-                                                >
-                                                    Editar categoría
-                                                </button>
-                                            ) : null}
                                         </div>
                                     ) : null}
                                 </li>

@@ -5,9 +5,13 @@ import type { CSSProperties } from "react";
 import { HttpError, formatUsd, formatQuantity } from "@/helpers";
 import { fetchWasteReport } from "@/helpers/inventory";
 import { WASTE_REASON_LABEL, formatWastePercent, getWasteTone } from "@/helpers/product-waste";
-import type { IWasteReport, WasteByReason, WasteReason } from "@/helpers/product-waste";
-import { OpsEmpty, OpsSkeleton } from "@/components";
-
+import type { IWasteProduct, IWasteReport, WasteByReason, WasteReason } from "@/helpers/product-waste";
+import { normalizeSearchText } from "@/helpers/search-picker";
+import { useShowMore } from "@/helpers/use-show-more";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { FullSheet, OpsEmpty, OpsFacts, OpsRow, OpsSkeleton } from "@/components";
+import { ShowMoreButton } from "@/components/show-more";
+import { FilterChips, SearchInput } from "./admin/inventory-filters";
 
 interface IAdminWasteProps {
     token: string;
@@ -45,6 +49,115 @@ const ReasonLegend = ({ byReason, short = false }: { byReason: WasteByReason; sh
         ))}
     </div>
 );
+
+type WasteFilter = "con-merma" | "todos";
+
+/** Los primeros que se ven; el resto con "Ver más". */
+const FIRST_PRODUCTS = 8;
+
+const getCostLabel = (product: IWasteProduct) =>
+    product.cost === null
+        ? "sin costo"
+        : `${formatUsd(product.cost)}${product.unitsWithoutCost > 0 ? ` · ${formatQuantity(product.unitsWithoutCost)} u. sin costo` : ""}`;
+
+const WastePercent = ({ percent }: { percent: number | null }) => (
+    <span className={`adm-waste__pct is-${getWasteTone(percent)}`}>{formatWastePercent(percent)}</span>
+);
+
+/** Producto por producto: primero lo que tuvo merma, con búsqueda. En el teléfono, dos líneas y el detalle al tocar. */
+const WasteProducts = ({ products }: { products: IWasteProduct[] }) => {
+    const isPhone = useMediaQuery("(max-width: 720px)");
+    const [filter, setFilter] = useState<WasteFilter>("con-merma");
+    const [search, setSearch] = useState("");
+    const [openId, setOpenId] = useState<string | null>(null);
+    const wasted = products.filter((product) => product.waste > 0);
+    const query = normalizeSearchText(search);
+    const matching = (filter === "con-merma" ? wasted : products).filter((product) => normalizeSearchText(product.name).includes(query));
+    const { visible, hiddenCount, showMore } = useShowMore(matching, `${filter}|${query}`, undefined, FIRST_PRODUCTS);
+    const opened = isPhone ? products.find((product) => product.variantId === openId) : undefined;
+
+    return (
+        <>
+            <div className="adm-toolbar adm-waste__tools">
+                <SearchInput id="adm-waste-search" label="Buscar producto" value={search} onChange={setSearch} placeholder="Buscar producto…" />
+                <FilterChips<WasteFilter>
+                    label="Ver"
+                    value={filter}
+                    onChange={setFilter}
+                    options={[
+                        { id: "con-merma", label: "Con merma", count: wasted.length },
+                        { id: "todos", label: "Todos", count: products.length },
+                    ]}
+                />
+            </div>
+
+            {matching.length === 0 ? (
+                <p className="adm-empty">
+                    {query ? "Ningún producto con esa búsqueda. " : "Ningún producto tuvo merma en este período. "}
+                    {filter === "con-merma" ? (
+                        <button type="button" className="adm-link" onClick={() => setFilter("todos")}>Buscar en todos</button>
+                    ) : null}
+                </p>
+            ) : isPhone ? (
+                <ul className="ops-rows">
+                    {visible.map((product) => (
+                        <li key={product.variantId}>
+                            <OpsRow
+                                title={product.name}
+                                detail={`${formatQuantity(product.waste)} de ${formatQuantity(product.produced)} producidas`}
+                                aside={<WastePercent percent={product.percent} />}
+                                onClick={() => setOpenId(product.variantId)}
+                            />
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <div className="adm-waste__cards">
+                    {visible.map((product) => (
+                        <article className="adm-waste__card" key={product.variantId}>
+                            <div className="adm-waste__top">
+                                <h3>{product.name}</h3>
+                                <WastePercent percent={product.percent} />
+                            </div>
+                            <div className="adm-waste__stats">
+                                <span>
+                                    Producidas<b>{formatQuantity(product.produced)}</b>
+                                </span>
+                                <span>
+                                    Merma<b>{formatQuantity(product.waste)}</b>
+                                </span>
+                                <span>
+                                    Costo<b>{product.cost === null ? "sin costo" : `${formatUsd(product.cost)}`}</b>
+                                    {product.cost !== null && product.unitsWithoutCost > 0 ? <em>{formatQuantity(product.unitsWithoutCost)} u. sin costo</em> : null}
+                                </span>
+                            </div>
+                            {product.waste > 0 ? <ReasonLegend byReason={product.byReason} short /> : null}
+                        </article>
+                    ))}
+                </div>
+            )}
+            <ShowMoreButton hiddenCount={hiddenCount} onClick={showMore} />
+
+            {opened ? (
+                <FullSheet title={opened.name} onClose={() => setOpenId(null)}>
+                    {() => (
+                        <OpsFacts
+                            items={[
+                                { label: "Producidas", value: formatQuantity(opened.produced) },
+                                { label: "Merma", value: <>{formatQuantity(opened.waste)} <WastePercent percent={opened.percent} /></> },
+                                { label: "Costo", value: getCostLabel(opened) },
+                                ...REASONS.filter((reason) => opened.byReason[reason] > 0).map((reason) => ({
+                                    label: WASTE_REASON_LABEL[reason],
+                                    value: formatQuantity(opened.byReason[reason]),
+                                })),
+                            ]}
+                        />
+                    )}
+                </FullSheet>
+            ) : null}
+        </>
+    );
+};
 
 /** Cuánto producto por lotes se pierde en el período: unidades, % de lo producido y dinero. */
 export const AdminWaste = ({ token, onSessionExpired, refreshKey, from, to }: IAdminWasteProps) => {
@@ -130,29 +243,7 @@ export const AdminWaste = ({ token, onSessionExpired, refreshKey, from, to }: IA
                                     </>
                                 ) : null}
 
-                                <div className="adm-waste__cards">
-                                    {report.products.map((product) => (
-                                        <article className="adm-waste__card" key={product.variantId}>
-                                            <div className="adm-waste__top">
-                                                <h3>{product.name}</h3>
-                                                <span className={`adm-waste__pct is-${getWasteTone(product.percent)}`}>{formatWastePercent(product.percent)}</span>
-                                            </div>
-                                            <div className="adm-waste__stats">
-                                                <span>
-                                                    Producidas<b>{formatQuantity(product.produced)}</b>
-                                                </span>
-                                                <span>
-                                                    Merma<b>{formatQuantity(product.waste)}</b>
-                                                </span>
-                                                <span>
-                                                    Costo<b>{product.cost === null ? "sin costo" : `${formatUsd(product.cost)}`}</b>
-                                                    {product.cost !== null && product.unitsWithoutCost > 0 ? <em>{formatQuantity(product.unitsWithoutCost)} u. sin costo</em> : null}
-                                                </span>
-                                            </div>
-                                            {product.waste > 0 ? <ReasonLegend byReason={product.byReason} short /> : null}
-                                        </article>
-                                    ))}
-                                </div>
+                                <WasteProducts products={report.products} />
                             </>
                         )}
                     </div>

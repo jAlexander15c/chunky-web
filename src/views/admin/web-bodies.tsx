@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { StatTile } from "../admin/stat-tile";
 import { formatUsd, formatShortDate, getDelta } from "@/helpers";
 import type { IWebReport } from "@/helpers";
@@ -7,8 +9,20 @@ import { QuoteSourcesCard, SourcesCard } from "./web-cards-sources";
 import { FunnelCard, QuoteFunnelCard, QuoteTopCard, QuoteDropOffCard } from "./web-cards-funnel";
 import { PromosCard, ProductsCard, CategoriesCard, HoursCard, ButtonsCard } from "./web-cards-activity";
 
+/** En el teléfono las tarjetas van por partes en vez de una debajo de otra. */
+type WebPart = "resumen" | "origen" | "productos" | "horas";
+const WEB_PARTS: { id: WebPart; label: string }[] = [
+    { id: "resumen", label: "Resumen" },
+    { id: "origen", label: "Origen" },
+    { id: "productos", label: "Productos" },
+    { id: "horas", label: "Horas" },
+];
+
 export const WebBody = ({ report }: { report: IWebReport }) => {
     const { totals, previous, range, dataSince } = report;
+    const isPhone = useMediaQuery("(max-width: 720px)");
+    const [part, setPart] = useState<WebPart>("resumen");
+    const isShown = (one: WebPart) => !isPhone || part === one;
 
     if (dataSince === null) {
         return (
@@ -33,6 +47,17 @@ export const WebBody = ({ report }: { report: IWebReport }) => {
                 </p>
             ) : null}
 
+            {isPhone ? (
+                <div className="adm-seg adm-web-parts" role="group" aria-label="Qué parte ver">
+                    {WEB_PARTS.map((one) => (
+                        <button key={one.id} type="button" className="adm-seg__btn" aria-pressed={part === one.id} onClick={() => setPart(one.id)}>
+                            {one.label}
+                        </button>
+                    ))}
+                </div>
+            ) : null}
+
+            {isShown("resumen") ? (
             <div className="adm-tiles adm-tiles--web">
                 <StatTile
                     label="Visitas"
@@ -60,8 +85,11 @@ export const WebBody = ({ report }: { report: IWebReport }) => {
                     detail={topAdded ? `${formatCount(topAdded.adds)} ${topAdded.adds === 1 ? "vez" : "veces"} al carrito` : "nadie agregó nada todavía"}
                 />
             </div>
+            ) : null}
 
             <div className="adm-web-grid">
+                {isShown("resumen") ? (
+                <>
                 <FunnelCard report={report} />
 
                 <div className="adm-card">
@@ -78,14 +106,20 @@ export const WebBody = ({ report }: { report: IWebReport }) => {
                     </div>
                     <VisitsChart points={report.series} granularity={range.granularity} />
                 </div>
+                </>
+                ) : null}
 
-                {report.sources ? <SourcesCard sources={report.sources} /> : null}
+                {isShown("origen") && report.sources ? <SourcesCard sources={report.sources} /> : null}
 
+                {isShown("productos") ? (
+                <>
                 <ProductsCard report={report} />
                 <CategoriesCard report={report} />
-                {report.promoClicks ? <PromosCard promos={report.promoClicks} /> : null}
-                <HoursCard report={report} />
-                <ButtonsCard report={report} />
+                </>
+                ) : null}
+                {isShown("origen") && report.promoClicks ? <PromosCard promos={report.promoClicks} /> : null}
+                {isShown("horas") ? <HoursCard report={report} /> : null}
+                {isShown("origen") ? <ButtonsCard report={report} /> : null}
             </div>
         </>
     );

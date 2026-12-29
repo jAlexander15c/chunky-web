@@ -99,6 +99,8 @@ interface ISupplyListProps {
     nameLabel: string;
     onEdit: (supply: ISupplyStatus) => void;
     onBatches: (supply: ISupplyStatus) => void;
+    /** Abre Historial con los movimientos de este insumo. */
+    onHistory: (supply: ISupplyStatus) => void;
 }
 
 /** Lo que hay que atender, para la fila corta del teléfono; lo que está bien no lleva etiqueta. */
@@ -111,7 +113,7 @@ const renderSupplyTag = (supply: ISupplyStatus) => {
 };
 
 /** Comprados y Elaborados en el teléfono: dos líneas por insumo; Editar y Lotes van dentro. */
-const SupplyRows = ({ supplies, groups, onEdit, onBatches }: Omit<ISupplyListProps, "nameLabel">) => {
+const SupplyRows = ({ supplies, groups, onEdit, onBatches, onHistory }: Omit<ISupplyListProps, "nameLabel">) => {
     const [openId, setOpenId] = useState<number | null>(null);
     const lists = groups ?? [{ key: "todos", label: "", total: 0, supplies }];
     const opened = lists.flatMap((group) => group.supplies).find((supply) => supply.id === openId);
@@ -146,6 +148,7 @@ const SupplyRows = ({ supplies, groups, onEdit, onBatches }: Omit<ISupplyListPro
                         <div className="adm-row-actions">
                             <button type="button" className="adm-btn adm-btn--solid" onClick={() => close(() => onEdit(opened))}>Editar</button>
                             <button type="button" className="adm-btn" onClick={() => close(() => onBatches(opened))}>Lotes</button>
+                            <button type="button" className="adm-btn" onClick={() => close(() => onHistory(opened))}>Ver historial</button>
                         </div>
                     )}
                 >
@@ -281,6 +284,9 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
     const [movementType, setMovementType] = useState<MovementTypeFilter>("todos");
     const [movementKind, setMovementKind] = useState<MovementKindFilter>("todos");
     const [movementPage, setMovementPage] = useState(1);
+    // El insumo desde el que se abrió Historial y la pestaña a la que se vuelve
+    const [historyOf, setHistoryOf] = useState<{ supply: ISupplyStatus; from: InventoryTab } | null>(null);
+    const historySupplyId = historyOf?.supply.id;
     const [movementsVersion, setMovementsVersion] = useState(0);
     const debouncedMovementSearch = useDebouncedValue(movementSearch.trim(), SEARCH_DEBOUNCE_MS);
 
@@ -347,6 +353,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                 offset: (movementPage - 1) * MOVEMENTS_PAGE_SIZE,
                 type: movementType === "todos" ? undefined : movementType,
                 kind: movementKind === "todos" ? undefined : movementKind,
+                supplyId: historySupplyId,
                 search: debouncedMovementSearch || undefined,
             },
             controller.signal
@@ -364,7 +371,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
             });
 
         return () => controller.abort();
-    }, [token, movementPage, movementType, movementKind, debouncedMovementSearch, movementsVersion, refreshKey, handleError, revision]);
+    }, [token, movementPage, movementType, movementKind, historySupplyId, debouncedMovementSearch, movementsVersion, refreshKey, handleError, revision]);
 
     /** Después de registrar algo cambian el stock y los movimientos. */
     const reloadAll = async () => {
@@ -494,7 +501,24 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
         }
     };
 
+    const openHistory = (supply: ISupplyStatus) => {
+        setHistoryOf({ supply, from: tab });
+        clearMovementFilters();
+        setHistoryView("movimientos");
+        setTab("historial");
+        window.scrollTo({ top: 0 });
+    };
+
+    // Vuelve a la lista como estaba: misma búsqueda, categoría y página
+    const closeHistoryOf = () => {
+        if (historyOf) setTab(historyOf.from);
+        setHistoryOf(null);
+        setMovementPage(1);
+    };
+
     const changeTab = (next: InventoryTab) => {
+        setHistoryOf(null);
+        setMovementPage(1);
         setTab(next);
         setShowDiscontinued(false);
         setSupplyPage(1);
@@ -702,6 +726,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                 nameLabel={tab === "elaborados" ? "Preparación" : "Insumo"}
                                 onEdit={(supply) => setPending({ kind: "edit", supply })}
                                 onBatches={(supply) => setPending({ kind: "batches", supply })}
+                                onHistory={openHistory}
                             />
                             <AdminPagination
                                 page={currentSupplyPage}
@@ -818,6 +843,15 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                         </div>
 
                         <div className="adm-card">
+                            {historyOf ? (
+                                <div className="adm-history-of">
+                                    <b>{historyOf.supply.name}</b>
+                                    <button type="button" className="adm-btn adm-btn--sm" onClick={() => { setHistoryOf(null); setMovementPage(1); }}>Ver todos</button>
+                                    <button type="button" className="adm-btn adm-btn--sm" onClick={closeHistoryOf}>
+                                        Volver a {historyOf.from === "elaborados" ? "Preparaciones" : "Comprados"}
+                                    </button>
+                                </div>
+                            ) : (
                             <div className="adm-toolbar">
                                 <SearchInput
                                     id="adm-movement-search"
@@ -838,6 +872,7 @@ export const AdminInventory = ({ token, onSessionExpired, refreshKey, from, to }
                                     <option value="product">Solo productos</option>
                                 </select>
                             </div>
+                            )}
                             <div className="adm-filters">
                                 <FilterChips<MovementTypeFilter>
                                     label="Tipo"

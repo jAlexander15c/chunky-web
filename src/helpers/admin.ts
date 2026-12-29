@@ -252,6 +252,8 @@ interface IMovementQuery {
     offset?: number;
     type?: MovementType;
     kind?: "supply" | "product";
+    /** Solo los de este insumo. */
+    supplyId?: number;
     /** Parte del nombre del insumo o producto. */
     search?: string;
 }
@@ -261,6 +263,7 @@ export const fetchMovements = (token: string, query: IMovementQuery, signal?: Ab
     const params = new URLSearchParams({ limit: String(query.limit), offset: String(query.offset ?? 0) });
     if (query.type) params.set("type", query.type);
     if (query.kind) params.set("kind", query.kind);
+    if (query.supplyId) params.set("supplyId", String(query.supplyId));
     if (query.search) params.set("q", query.search);
 
     return httpGet<{ movements: IMovement[]; total: number }>(`/admin/movements?${params.toString()}`, {

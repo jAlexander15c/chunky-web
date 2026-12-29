@@ -363,24 +363,25 @@ export const ManualQuoteForm = ({ token, onSaved, onCancel, onSessionExpired }: 
                                     ) : null}
                                 </>
                             ) : null}
-                            <li className="qp-spec__sum">
-                                <span>Total</span>
-                                <span>{formatPrice(total)}</span>
-                            </li>
                         </ul>
-
-                        {error ? <p className="qp-error" role="alert">{error}</p> : null}
-                        {missing.length ? <p className="mq-missing">{missing[0]}</p> : null}
-
-                        <div className="mq-actions">
-                            <button type="button" className="qp-btn" data-discard-close="true" onClick={onCancel} disabled={isSaving}>
-                                Cancelar
-                            </button>
-                            <button type="submit" className="qp-btn qp-btn--solid" disabled={isSaving || missing.length > 0}>
-                                {isSaving ? "Guardando…" : "Guardar"}
-                            </button>
-                        </div>
                     </div>
+                </div>
+            </div>
+
+            {/* El precio y Guardar siempre a la vista: cambian con cada opción */}
+            <div className="mq-foot">
+                {error ? <p className="qp-error" role="alert">{error}</p> : null}
+                <p className="mq-foot__total" aria-live="polite">
+                    <span>Total</span>
+                    <b>{formatPrice(total)}</b>
+                </p>
+                <div className="mq-actions">
+                    <button type="button" className="qp-btn" data-discard-close="true" onClick={onCancel} disabled={isSaving}>
+                        Cancelar
+                    </button>
+                    <button type="submit" className="qp-btn qp-btn--solid" disabled={isSaving || missing.length > 0}>
+                        {isSaving ? "Guardando…" : missing[0] ?? "Guardar"}
+                    </button>
                 </div>
             </div>
         </form>

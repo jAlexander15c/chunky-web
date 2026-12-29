@@ -15,6 +15,8 @@ import {
 } from "@/helpers";
 import type { CollaboratorRole, ICollaborator } from "@/helpers";
 import { FullSheet, OpsEmpty, OpsFacts, OpsRow } from "@/components";
+import { normalizeSearchText } from "@/helpers/search-picker";
+import { FilterChips, SearchInput } from "./admin/inventory-filters";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useModalLock } from "@/hooks/useModalLock";
 import { useHasChanges, useUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -36,6 +38,8 @@ const formatLastLogin = (value: string | null) => {
     if (days === 1) return `ayer ${clock}`;
     return `hace ${days} d`;
 };
+
+type AccessFilter = "activos" | "desactivados";
 
 const ROLE_HINT: Record<CollaboratorRole, string> = {
     inventario: "Compras, conteos y mermas",
@@ -246,6 +250,15 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
     // En el teléfono y el iPad vertical la lista es corta y las acciones van dentro de cada persona
     const isCompact = useMediaQuery("(max-width: 1000px)");
     const [openId, setOpenId] = useState<number | null>(null);
+    const [search, setSearch] = useState("");
+    const [accessFilter, setAccessFilter] = useState<AccessFilter>("activos");
+    const query = normalizeSearchText(search);
+    const named = collaborators.filter((collaborator) => normalizeSearchText(collaborator.name).includes(query));
+    const listed = named.filter((collaborator) => collaborator.isActive === (accessFilter === "activos"));
+    // Lo buscado puede estar del otro lado del filtro: se ofrece en vez de decir que no existe
+    const otherFilter: AccessFilter = accessFilter === "activos" ? "desactivados" : "activos";
+    const otherCount = named.length - listed.length;
+    const activeCount = collaborators.filter((collaborator) => collaborator.isActive).length;
     const opened = isCompact ? collaborators.find((collaborator) => collaborator.id === openId) : undefined;
 
     const load = useCallback(
@@ -321,11 +334,35 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
 
                 {error ? <FormError className="adm-error">{error}</FormError> : null}
 
+                {collaborators.length > 0 ? (
+                    <div className="adm-toolbar">
+                        <SearchInput id="adm-team-search" label="Buscar por nombre" value={search} onChange={setSearch} placeholder="Buscar por nombre…" />
+                        <FilterChips<AccessFilter>
+                            label="Ver"
+                            value={accessFilter}
+                            onChange={setAccessFilter}
+                            options={[
+                                { id: "activos", label: "Activos", count: activeCount },
+                                { id: "desactivados", label: "Desactivados", count: collaborators.length - activeCount },
+                            ]}
+                        />
+                    </div>
+                ) : null}
+
                 {collaborators.length === 0 ? (
                     <OpsEmpty title="Nadie todavía. Al crear al primero, el sistema genera su PIN y con él entra a /gestion a cargar inventario, atender mesas o las dos cosas." />
+                ) : listed.length === 0 ? (
+                    <p className="adm-empty">
+                        {query ? "Nadie con ese nombre aquí. " : accessFilter === "activos" ? "Nadie activo. " : "Nadie desactivado. "}
+                        {query && otherCount > 0 ? (
+                            <button type="button" className="adm-link" onClick={() => setAccessFilter(otherFilter)}>
+                                Hay {otherCount} en {otherFilter === "activos" ? "Activos" : "Desactivados"}
+                            </button>
+                        ) : null}
+                    </p>
                 ) : isCompact ? (
                     <ul className="ops-rows">
-                        {collaborators.map((collaborator) => (
+                        {listed.map((collaborator) => (
                             <li key={collaborator.id}>
                                 <OpsRow
                                     title={getName(collaborator)}
@@ -350,7 +387,7 @@ export const AdminCollaborators = ({ token, onSessionExpired }: { token: string;
                                 </tr>
                             </thead>
                             <tbody>
-                                {collaborators.map((collaborator) => (
+                                {listed.map((collaborator) => (
                                     <tr key={collaborator.id} className={collaborator.isActive ? undefined : "is-off"}>
                                         <td className="adm-name" data-label="Nombre">{getName(collaborator)}</td>
                                         <td data-label="Puede">

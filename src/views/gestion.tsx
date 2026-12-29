@@ -329,6 +329,11 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                 <FullSheet title="Ir a…" onClose={closeMore}>
                     {(close) => (
                         <>
+                            {isAdmin ? (
+                                <button type="button" className="ges-btn ges-btn--solid ges-back-admin" onClick={() => close(() => navigate(getAdminSectionHref("resumen")))}>
+                                    Volver al tablero
+                                </button>
+                            ) : null}
                             <div className="fsheet__group">
                                 {available.map((one) => (
                                     <button
@@ -356,12 +361,12 @@ const GestionShell = ({ token, meId, name, roles, onLogout, onTokenChange }: IGe
                                         aria-controls="ges-sheet-admin-list"
                                         onClick={toggleAdmin}
                                     >
-                                        Administración
+                                        Otras secciones del tablero
                                         <ChevronIcon isOpen={isAdminOpen} />
                                     </button>
                                     {isAdminOpen ? (
-                                        <div id="ges-sheet-admin-list" role="group" aria-label="Administración">
-                                            {ADMIN_SECTIONS.map((one) => (
+                                        <div id="ges-sheet-admin-list" role="group" aria-label="Otras secciones del tablero">
+                                            {ADMIN_SECTIONS.filter((one) => one.id !== "resumen").map((one) => (
                                                 <button
                                                     key={one.id}
                                                     type="button"

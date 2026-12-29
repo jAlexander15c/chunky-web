@@ -222,12 +222,42 @@
     border-bottom-color: rgb(38 48 92 / 0.18);
 }
 
-.mq-missing {
-    margin: 0;
-    font-size: var(--fs-sm);
-    font-weight: 700;
-    /* Mas oscuro que --qp-warn: sobre mantequilla ese no llega a 4.5:1 */
-    color: #6b4a00;
+/* Fijo abajo mientras se arma; en el teléfono queda sobre la barra de secciones */
+.mq-foot {
+    position: sticky;
+    bottom: 0.6rem;
+    z-index: 5;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    margin-inline: -0.4rem;
+    padding: 0.7rem 0.9rem;
+    border: 1px solid var(--qp-line);
+    border-radius: 18px;
+    background: var(--qp-panel);
+    box-shadow: 0 10px 26px -10px rgb(var(--shadow-tint) / 0.45);
+}
+
+/* El campo que se está llenando no queda tapado por el pie */
+.mq :is(input, textarea, button) { scroll-margin-bottom: 14rem; }
+
+.mq-foot .qp-error { flex: 1 1 100%; margin: 0; }
+.mq-foot__total { display: flex; align-items: baseline; gap: 0.6rem; margin: 0; font-size: var(--fs-sm); font-weight: 700; color: var(--text-soft); }
+.mq-foot__total b { font-size: var(--fs-xl); font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Deshabilitado dice qué falta: tiene que leerse */
+.mq-foot .qp-btn--solid:disabled { opacity: 1; border-color: var(--qp-line); background: var(--qp-panel-2); color: var(--text-soft); }
+
+@media (max-width: 899px) {
+    .mq-foot { bottom: calc(5.4rem + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 520px) {
+    .mq-foot__total { flex: 1 1 100%; justify-content: space-between; }
+    .mq-foot .mq-actions { flex: 1 1 100%; flex-wrap: nowrap; }
+    .mq-foot .qp-btn--solid { flex: 1; }
 }
 
 .mq-actions {

@@ -1066,6 +1066,10 @@ button.adm-link { min-height: var(--ops-tap); }
 .adm-seg__btn[aria-pressed="true"] { background: var(--mora); color: var(--crema); }
 .adm-seg__btn--closed[aria-pressed="true"] { background: var(--adm-crit); }
 .adm-seg__btn:disabled { cursor: default; }
+
+/* Las partes de Visitas en el teléfono: cuatro a lo ancho */
+.adm-web-parts { display: grid; grid-template-columns: repeat(4, auto); }
+.adm-web-parts .adm-seg__btn { padding-inline: 0.3rem; }
 .adm-seg__btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 .adm-hours__reset {
@@ -1276,6 +1280,10 @@ a.adm-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .adm-search:focus-visible, .adm-select:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
 
 .adm-filters { display: grid; gap: 0.5rem; margin-bottom: 0.9rem; }
+
+/* Historial abierto desde un insumo: de quién es y cómo volver */
+.adm-history-of { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.9rem; }
+.adm-history-of b { flex: 1 1 100%; font-size: var(--fs-lg); overflow-wrap: anywhere; }
 .adm-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 
 .adm-filter__label {
@@ -1647,6 +1655,9 @@ a.adm-btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* Lista de categorías, cada una se abre para ver sus productos */
 .adm-menu-cats { list-style: none; margin: 0; padding: 0; }
 .adm-menu-cat + .adm-menu-cat { border-top: 1.5px solid var(--adm-line); }
+
+.adm-menu-cat__top { display: flex; align-items: center; gap: 0.6rem; }
+.adm-menu-cat__edit { flex: none; }
 
 .adm-menu-cat__head {
     display: flex;

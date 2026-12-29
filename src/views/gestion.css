@@ -565,7 +565,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-avail__body { flex: 1; min-width: 0; }
 .ges-avail__name { font-weight: 800; font-size: var(--fs-md); line-height: 1.25; }
 .ges-avail__name em { font-style: normal; font-weight: 600; color: var(--ges-text-2); }
-.ges-happened-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; padding: 1rem var(--gutter) 0; }
+.ges-happened-bar { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); gap: 0.6rem; padding: 1rem var(--gutter) 0; }
 
 /* Teléfono: dos líneas por producto y el detalle al tocar el nombre */
 .ges-avail-list.is-short .ges-avail { align-items: center; padding-block: 0.35rem; }
@@ -775,6 +775,9 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-mine b { font-weight: 800; }
 .ges-mine em { font-style: normal; color: var(--ges-text-3); font-variant-numeric: tabular-nums; }
 .ges-mine .ges-pager { padding-bottom: 0; }
+/* En la hoja no hace falta el fondo ni el borde de la franja */
+.ges-mine--sheet { padding: 0 0.4rem; border: 0; background: none; }
+.ges-mine--sheet li { padding: 0.5rem 0; border-bottom: 1px solid var(--ges-line); }
 
 /* En pantalla ancha la lista no se estira de lado a lado */
 @media (min-width: 720px) {
@@ -902,6 +905,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 
 /* Las acciones quedan pegadas abajo del panel mientras el contenido se desplaza (van al final del panel o del form) */
 .ges-modal__panel > .ges-modal__acts,
+.ges-mixed__foot,
 .ges-modal__panel > form > .ges-modal__acts:last-child {
     position: sticky;
     /* El borde fijo se mide sin el relleno del panel: en 0 taparía lo último del contenido */
@@ -1068,6 +1072,8 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 }
 
 .ges-mixed { display: grid; gap: 0.5rem; }
+.ges-mixed__foot { display: grid; gap: 0.6rem; }
+.ges-back-admin { width: 100%; margin-bottom: 0.8rem; }
 .ges-mixed .ges-part { border-top: 0; padding: 0.7rem; background: var(--ges-panel-2); border-radius: 14px; }
 .ges-part__head { display: flex; justify-content: space-between; align-items: center; min-height: 28px; }
 
@@ -1511,7 +1517,7 @@ button.ges-chip:disabled { opacity: 0.6; cursor: default; }
 .ges-seg--five button { min-height: 44px; line-height: 1.15; }
 
 /* Lista de compras, en la cabecera de Inventario */
-.ges-shop { display: flex; align-items: center; justify-content: center; width: calc(100% - 2 * var(--gutter)); margin: 0.8rem var(--gutter) 0; box-sizing: border-box; }
+.ges-shop { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.6rem; width: calc(100% - 2 * var(--gutter)); margin: 0.8rem var(--gutter) 0; box-sizing: border-box; }
 
 /* Producto de menú: cuánto queda de lo hecho hoy, barra neutra */
 /* Lo que queda va al lado del nombre; con la letra grande baja a su propia fila */
